@@ -1,5 +1,10 @@
 #[derive(Debug)]
 pub enum NetCommand {
+    MediaControl(crate::net::wire::MediaControl),
+    Webhook {
+        operation: WebhookOperation,
+        request: crate::net::wire::WebhookRequest,
+    },
     Connect {
         address: String,
         auto_reconnect: bool,
@@ -175,4 +180,23 @@ pub enum NetCommand {
         limit: Option<i64>,
     },
     Disconnect,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WebhookOperation {
+    Create,
+    List,
+    Rotate,
+    Revoke,
+}
+impl WebhookOperation {
+    pub fn packet_id(self) -> u16 {
+        use crate::net::payloads::*;
+        match self {
+            Self::Create => PID_WEBHOOK_CREATE,
+            Self::List => PID_WEBHOOK_LIST,
+            Self::Rotate => PID_WEBHOOK_ROTATE,
+            Self::Revoke => PID_WEBHOOK_REVOKE,
+        }
+    }
 }

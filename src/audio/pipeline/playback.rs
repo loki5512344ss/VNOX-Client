@@ -18,6 +18,7 @@ pub struct JitterConfig {
     pub adaptive: bool,
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn run(
     device: cpal::Device,
     cfg: AudioConfig,
@@ -25,6 +26,7 @@ pub fn run(
     output_volume: Arc<Mutex<f32>>,
     jitter_cfg: Arc<Mutex<JitterConfig>>,
     last_remote_voice_ms: Arc<AtomicU64>,
+    media_mixer: super::media::MediaMixer,
 ) -> Result<()> {
     let mut decoder = opus::Decoder::new(OPUS_RATE, opus::Channels::Mono)?;
     let pb: Arc<Mutex<Vec<f32>>> = Arc::new(Mutex::new(Vec::new()));
@@ -34,6 +36,7 @@ pub fn run(
     let needs_resample = cfg.sample_rate != OPUS_RATE;
     let opus_frame = config::frame_samples(OPUS_RATE);
 
+    let media_queues = media_mixer.queues.clone();
     let stream = device.build_output_stream(
         cfg.stream,
         move |out: &mut [f32], _| {
@@ -56,6 +59,23 @@ pub fn run(
                 }
                 let drain_n = frames.min(buf.len());
                 buf.drain(..drain_n);
+            }
+            if let Ok(mut queues) = media_queues.lock() {
+                for frame in out.chunks_mut(out_channels) {
+                    let mut mixed = [0.0f32; 2];
+                    for samples in queues.values_mut().filter_map(|queue| queue.pop_front()) {
+                        mixed[0] += samples[0];
+                        mixed[1] += samples[1];
+                    }
+                    for (channel, sample) in frame.iter_mut().enumerate() {
+                        let value = if out_channels == 1 || channel > 1 {
+                            (mixed[0] + mixed[1]) * 0.5
+                        } else {
+                            mixed[channel]
+                        };
+                        *sample = (*sample + value * gain).clamp(-1.0, 1.0);
+                    }
+                }
             }
         },
         |e| tracing::error!("output: {e}"),

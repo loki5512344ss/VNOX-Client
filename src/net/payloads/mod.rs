@@ -67,7 +67,7 @@ pub const PID_FRIEND_EVENT: u16 = 0x0158;
 pub const PID_ERROR: u16 = 0x00F0;
 pub const PID_DISCONNECT: u16 = 0x00FF;
 
-pub const LNEX_VERSION: &str = "v1";
+pub const LNEX_VERSION: &str = "v2";
 pub const HDR_SIZE: usize = 12;
 pub const MAX_PAYLOAD: u32 = 4 * 1024 * 1024;
 
@@ -78,3 +78,18 @@ mod guild;
 pub use channel::*;
 pub use dm::*;
 pub use guild::*;
+
+pub const PID_MEDIA_CONTROL: u16 = 0x0180;
+pub const PID_MEDIA_EVENT: u16 = 0x0181;
+pub const PID_WEBHOOK_CREATE: u16 = 0x0200;
+pub const PID_WEBHOOK_LIST: u16 = 0x0201;
+pub const PID_WEBHOOK_ROTATE: u16 = 0x0202;
+pub const PID_WEBHOOK_REVOKE: u16 = 0x0203;
+pub const PID_WEBHOOK_RESULT: u16 = 0x0204;
+pub const PID_WEBHOOK_LIST_RESULT: u16 = 0x0205;
+
+pub const PID_WEBHOOK_ERROR_RESULT: u16 = 0x0206;
+
+pub const PID_VOICE_SESSION: u16 = 0x0012;
+
+pub const PID_VOICE_STATE: u16 = 0x0011;

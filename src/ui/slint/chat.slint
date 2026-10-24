@@ -81,6 +81,7 @@ export component ChatPanel inherits Rectangle {
     in-out property <bool> members-visible: true;
     callback input-edited(string);
     callback toggle-members();
+    callback open-webhooks();
     callback send-message(string, string);
     callback load-more(string);
     callback react(string, string);
@@ -99,6 +100,7 @@ export component ChatPanel inherits Rectangle {
                 Text { text: root.is-dm ? root.dm-partner-name : root.active-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; vertical-alignment: center; }
                 if root.e2ee-enabled : Text { text: @tr("End-to-end encrypted"); color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); }
                 Rectangle { horizontal-stretch: 1; }
+                if !root.is-dm : ActionButton { text: @tr("Webhooks"); quiet: true; clicked => { root.open-webhooks(); } }
                 if !root.is-dm : ActionButton { text: @tr("Members"); active: root.members-visible; clicked => { root.toggle-members(); } }
             }
         }

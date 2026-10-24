@@ -12,14 +12,41 @@ use std::{
 };
 
 /// Latest owned preview frame and selected audio level; queues never grow.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct CaptureFeed {
-    video: Arc<Mutex<Option<VideoFrame>>>,
+    video: Arc<Mutex<Option<Arc<VideoFrame>>>>,
+    video_tx: Arc<tokio::sync::broadcast::Sender<Arc<VideoFrame>>>,
+    audio_tx: Arc<tokio::sync::broadcast::Sender<Arc<super::AudioFrame>>>,
     audio: Arc<Mutex<f32>>,
     received_audio: Arc<AtomicBool>,
 }
+impl Default for CaptureFeed {
+    fn default() -> Self {
+        Self {
+            video: Arc::default(),
+            audio: Arc::default(),
+            received_audio: Arc::default(),
+            video_tx: Arc::new(tokio::sync::broadcast::channel(2).0),
+            audio_tx: Arc::new(tokio::sync::broadcast::channel(8).0),
+        }
+    }
+}
 impl CaptureFeed {
-    pub fn take_frame(&self) -> Option<VideoFrame> {
+    #[cfg(test)]
+    pub(super) fn fixture_video(&self, frame: VideoFrame) {
+        let _ = self.video_tx.send(Arc::new(frame));
+    }
+    #[cfg(test)]
+    pub(super) fn fixture_audio(&self, frame: super::AudioFrame) {
+        let _ = self.audio_tx.send(Arc::new(frame));
+    }
+    pub fn subscribe_video(&self) -> tokio::sync::broadcast::Receiver<Arc<VideoFrame>> {
+        self.video_tx.subscribe()
+    }
+    pub fn subscribe_audio(&self) -> tokio::sync::broadcast::Receiver<Arc<super::AudioFrame>> {
+        self.audio_tx.subscribe()
+    }
+    pub fn take_frame(&self) -> Option<Arc<VideoFrame>> {
         self.video.lock().ok()?.take()
     }
     pub fn audio_level(&self) -> f32 {
@@ -87,6 +114,7 @@ impl CaptureSession {
             source.set_property("path", portal.node.to_string());
         }
         strict_source(&source);
+        source.set_property("keepalive-time", 500i32);
         let pipeline = video_pipeline(source, &session.feed, options)?;
         session.pipelines.push(pipeline);
         if let AudioChoice::Application(serial) | AudioChoice::System(serial) = options.audio {
@@ -177,11 +205,13 @@ fn video_pipeline(
         .sync(false)
         .build();
     let latest = feed.video.clone();
+    let tx = feed.video_tx.clone();
     sink.set_callbacks(
         gstreamer_app::AppSinkCallbacks::builder()
             .new_sample(move |sink| {
                 let sample = sink.pull_sample().map_err(|_| gst::FlowError::Eos)?;
-                let frame = copy_video(&sample).map_err(|_| gst::FlowError::Error)?;
+                let frame = Arc::new(copy_video(&sample).map_err(|_| gst::FlowError::Error)?);
+                let _ = tx.send(frame.clone());
                 *latest.lock().map_err(|_| gst::FlowError::Error)? = Some(frame);
                 Ok(gst::FlowSuccess::Ok)
             })
@@ -214,7 +244,7 @@ fn video_pipeline(
     Ok(pipeline)
 }
 
-fn copy_video(sample: &gst::Sample) -> Result<VideoFrame, String> {
+pub(super) fn copy_video(sample: &gst::Sample) -> Result<VideoFrame, String> {
     let caps = sample.caps().ok_or("Missing video caps")?;
     let info = gstreamer_video::VideoInfo::from_caps(caps).map_err(error)?;
     if info.format() != gstreamer_video::VideoFormat::Rgba
@@ -261,6 +291,7 @@ fn audio_pipeline(source: gst::Element, feed: &CaptureFeed) -> Result<gst::Pipel
         .build();
     let level = feed.audio.clone();
     let received = feed.received_audio.clone();
+    let tx = feed.audio_tx.clone();
     sink.set_callbacks(
         gstreamer_app::AppSinkCallbacks::builder()
             .new_sample(move |sink| {
@@ -273,15 +304,22 @@ fn audio_pipeline(source: gst::Element, feed: &CaptureFeed) -> Result<gst::Pipel
                 if map.len() > 48_000 * 8 {
                     return Err(gst::FlowError::Error);
                 }
+                let mut samples = Vec::with_capacity(map.len() / 4);
                 let mut sum = 0.0f64;
                 let mut count = 0u32;
                 for bytes in map.as_slice().as_chunks::<4>().0 {
                     let value = f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
                     if value.is_finite() {
+                        samples.push(value);
                         sum += f64::from(value) * f64::from(value);
                         count += 1;
                     }
                 }
+                let _ = tx.send(Arc::new(super::AudioFrame {
+                    samples,
+                    rate: 48_000,
+                    channels: 2,
+                }));
                 received.store(true, Ordering::Relaxed);
                 *level.lock().map_err(|_| gst::FlowError::Error)? = if count == 0 {
                     0.0
@@ -324,12 +362,12 @@ mod tests {
     #[test]
     fn silent_unavailable_source_times_out_and_drop_clears_preview() {
         let feed = CaptureFeed::default();
-        *feed.video.lock().expect("frame lock") = Some(VideoFrame {
+        *feed.video.lock().expect("frame lock") = Some(Arc::new(VideoFrame {
             width: 1,
             height: 1,
             rgba: vec![1, 2, 3, 255],
             timestamp_ns: None,
-        });
+        }));
         *feed.audio.lock().expect("level lock") = 0.5;
         let session = CaptureSession {
             pipelines: Vec::new(),

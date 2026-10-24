@@ -4,8 +4,8 @@ mod pipeline;
 mod processing;
 
 pub use devices::{DeviceLabel, DeviceLists};
-pub use pipeline::AudioPipeline;
 pub use pipeline::JitterConfig;
+pub use pipeline::{AudioPipeline, MediaMixer};
 pub use processing::{DenoiseState, TransmitGate};
 
 #[derive(Debug, Clone, Copy)]

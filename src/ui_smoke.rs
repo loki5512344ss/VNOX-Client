@@ -71,6 +71,8 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         timestamp: 0, edited: false, reactions: Default::default(), reply_to: None,
     }]);
     let state = Rc::new(RefCell::new(AppState {
+        webhooks: None,
+        connection_generation: 0,
         identity,
         net,
         ui,

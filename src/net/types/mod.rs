@@ -3,6 +3,6 @@ mod command;
 mod event;
 mod info;
 
-pub use command::NetCommand;
-pub use event::NetEvent;
+pub use command::{NetCommand, WebhookOperation};
+pub use event::{NetEvent, WebhookManagementResult};
 pub use info::{ChannelListItem, ChatMsg, FriendInfo, GuildInfo, MemberInfo, PresenceInfo};

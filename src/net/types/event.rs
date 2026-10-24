@@ -3,6 +3,13 @@ use std::net::SocketAddr;
 
 #[derive(Debug, Clone)]
 pub enum NetEvent {
+    VoiceRevoked {
+        channel_id: String,
+    },
+    MediaEvent(crate::net::wire::MediaEvent),
+    WebhookResult(WebhookManagementResult),
+    WebhookList(crate::net::wire::WebhookListResult),
+    WebhookError(crate::net::wire::WebhookErrorResult),
     Connected {
         session_id: String,
         node_name: String,
@@ -243,4 +250,20 @@ pub enum NetEvent {
         dm_id: String,
         messages: Vec<crate::net::payloads::E2eeDmMessagePayload>,
     },
+}
+
+/// One-time management secret. Debug deliberately omits it.
+#[derive(Clone)]
+pub struct WebhookManagementResult {
+    pub request_id: String,
+    pub hook: Option<crate::net::wire::WebhookInfo>,
+    pub secret: String,
+}
+impl std::fmt::Debug for WebhookManagementResult {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WebhookManagementResult")
+            .field("hook", &self.hook)
+            .field("secret", &"[REDACTED]")
+            .finish()
+    }
 }

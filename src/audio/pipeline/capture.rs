@@ -23,6 +23,7 @@ pub fn run(
     bitrate_bps: Arc<AtomicU32>,
     local_speaking: Arc<AtomicBool>,
     stopped: Arc<AtomicBool>,
+    microphone_tap: super::media::MicrophoneTap,
 ) -> Result<()> {
     let mut encoder = opus::Encoder::new(OPUS_RATE, opus::Channels::Mono, opus::Application::Voip)?;
     let mut last_bitrate_bps: u32 = 0;
@@ -91,6 +92,7 @@ pub fn run(
                 continue;
             }
 
+            microphone_tap.push(&pcm);
             apply_bitrate(&mut encoder, &bitrate_bps, &mut last_bitrate_bps)?;
 
             let mut out = vec![0u8; MAX_OPUS];

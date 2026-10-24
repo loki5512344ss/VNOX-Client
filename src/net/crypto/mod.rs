@@ -20,7 +20,7 @@ pub struct SessionCrypto {
 
 impl SessionCrypto {
     pub fn derive(shared_secret: &[u8; 32], session_id: &str) -> Self {
-        let salt = b"VNOX-LNEx-KDF-v1";
+        let salt = b"VNOX-LNEx-KDF-v2";
         let hk = Hkdf::<Sha256>::new(Some(salt), shared_secret);
 
         let mut keys = [0u8; 64];
@@ -40,24 +40,16 @@ impl SessionCrypto {
         }
     }
 
-    pub fn encrypt_c2s(&self, seq: u64, plaintext: &[u8]) -> Vec<u8> {
-        cipher::encrypt_with_key(&self.c2s_key, &self.cid, seq, plaintext)
+    pub fn encrypt_c2s_aad(&self, seq: u64, plaintext: &[u8], aad: &[u8]) -> Vec<u8> {
+        cipher::encrypt_with_aad(&self.c2s_key, &self.cid, seq, plaintext, aad)
     }
-
-    pub fn decrypt_s2c(&self, seq: u64, ciphertext: &[u8]) -> anyhow::Result<Vec<u8>> {
-        cipher::decrypt_with_key(&self.s2c_key, &self.cid, seq, ciphertext)
-    }
-
-    pub fn decrypt_c2s(&self, seq: u64, ciphertext: &[u8]) -> anyhow::Result<Vec<u8>> {
-        cipher::decrypt_with_key(&self.c2s_key, &self.cid, seq, ciphertext)
-    }
-
-    pub fn c2s_key(&self) -> &[u8; 32] {
-        &self.c2s_key
-    }
-
-    pub fn cid(&self) -> &[u8; 8] {
-        &self.cid
+    pub fn decrypt_s2c_aad(
+        &self,
+        seq: u64,
+        ciphertext: &[u8],
+        aad: &[u8],
+    ) -> anyhow::Result<Vec<u8>> {
+        cipher::decrypt_with_aad(&self.s2c_key, &self.cid, seq, ciphertext, aad)
     }
 
     pub fn new_ephemeral() -> (EphemeralSecret, PublicKey) {
@@ -82,8 +74,9 @@ mod tests {
         let crypto = SessionCrypto::derive(&shared_secret, "test-session");
 
         let plaintext = b"hello encrypted world";
-        let ct = crypto.encrypt_c2s(42, plaintext);
-        let decrypted = crypto.decrypt_c2s(42, &ct).unwrap();
+        let ct = crypto.encrypt_c2s_aad(42, plaintext, b"header");
+        let decrypted =
+            cipher::decrypt_with_aad(&crypto.c2s_key, &crypto.cid, 42, &ct, b"header").unwrap();
         assert_eq!(decrypted, plaintext);
     }
 
@@ -92,8 +85,8 @@ mod tests {
         let shared_secret = [0xABu8; 32];
         let crypto = SessionCrypto::derive(&shared_secret, "test-session");
 
-        let mut ct = crypto.encrypt_c2s(0, b"data");
+        let mut ct = crypto.encrypt_c2s_aad(0, b"data", b"header");
         ct[5] ^= 0xFF;
-        assert!(crypto.decrypt_c2s(0, &ct).is_err());
+        assert!(cipher::decrypt_with_aad(&crypto.c2s_key, &crypto.cid, 0, &ct, b"header").is_err());
     }
 }
