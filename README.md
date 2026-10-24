@@ -23,7 +23,7 @@ The official desktop client for [VNOX](https://github.com/loki5512344/Vnox) — 
 
 ### Implemented
 - **Auth:** Ed25519 keypair generation, challenge-response login, reconnect with exponential backoff
-- **Encryption:** ChaCha20-Poly1305 AEAD + X25519 ECDH key exchange
+- **Encryption:** TLS 1.3 (rustls) on the control connection with certificate pinning (trust on first use), ChaCha20-Poly1305 on UDP voice
 - **Text chat:** Persistent history, reactions, replies, edit, delete, typing indicators, read receipts
 - **Channel management:** Join, leave, create, delete; text and voice channels
 - **Guilds:** Create, list, leave, member list with roles, kick, audit log viewer
@@ -58,7 +58,7 @@ Phase 1 is implemented. Not production ready.
 | Direct Messages      | ✅ Working                  |
 | Friends & presence   | ✅ Working                  |
 | Voice (send/receive) | 🔧 Partial (audio pipeline) |
-| Encryption           | ✅ ChaCha20-Poly1305 + X25519 |
+| Encryption           | ✅ TLS 1.3 (TCP) + ChaCha20-Poly1305 (voice) |
 | In-game overlay      | 🔲 Phase 2                  |
 | Mobile client        | 🔲 Phase 3                  |
 
