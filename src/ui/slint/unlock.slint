@@ -1,0 +1,25 @@
+import { Theme, ActionButton } from "theme.slint";
+import { ThemeInput } from "controls.slint";
+
+export component UnlockWindow inherits Window {
+    title: "Vnox — разблокировка";
+    icon: @image-url("assets/vnox-mark.svg");
+    preferred-width: 480px;
+    preferred-height: 300px;
+    background: Theme.bg-base;
+    in-out property <string> error;
+    callback unlock(string);
+
+    VerticalLayout {
+        padding: 30px; spacing: 14px; alignment: start;
+        Text { text: "Разблокировать профиль"; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.375); font-weight: 600; }
+        Text { text: "Ключи на этом устройстве защищены паролем."; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125); wrap: word-wrap; }
+        password := ThemeInput {
+            input-type: InputType.password;
+            placeholder-text: "Пароль профиля";
+            accepted => { root.unlock(self.text); }
+        }
+        if root.error != "" : Text { text: root.error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; }
+        ActionButton { text: "Разблокировать"; clicked => { root.unlock(password.text); } }
+    }
+}

@@ -1,0 +1,8 @@
+# Preserve published upstream formatting and literal unified-diff context.
+# Application code and first-party patch tooling retain normal whitespace checks.
+patches/accesskit*/** -whitespace linguist-vendored
+patches/atspi*/** -whitespace linguist-vendored
+patches/i-slint-backend-winit/** -whitespace linguist-vendored
+patches/sctk-adwaita/** -whitespace linguist-vendored
+patches/zbus-lockstep*/** -whitespace linguist-vendored
+patches/changes/*.patch -whitespace

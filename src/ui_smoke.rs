@@ -1,0 +1,303 @@
+//! Headless checks for native editor/state bindings and renderable shell geometry.
+use super::*;
+use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
+use slint::platform::{Platform, PlatformError, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::{Model, PhysicalSize, Rgb8Pixel, SharedPixelBuffer};
+use std::io::Write;
+
+struct HeadlessPlatform(Rc<MinimalSoftwareWindow>);
+impl Platform for HeadlessPlatform {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
+        Ok(self.0.clone())
+    }
+}
+
+fn render(window: &MainWindow, surface: &MinimalSoftwareWindow, name: &str) {
+    window.window().request_redraw();
+    let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(1280, 800);
+    assert!(surface.draw_if_needed(|renderer| {
+        renderer.render(pixels.make_mut_slice(), 1280);
+    }));
+    if let Some(directory) = std::env::var_os("VNOX_UI_SNAPSHOT_DIR") {
+        std::fs::create_dir_all(&directory).unwrap();
+        let mut file =
+            std::fs::File::create(std::path::PathBuf::from(directory).join(format!("{name}.ppm")))
+                .unwrap();
+        write!(file, "P6\n1280 800\n255\n").unwrap();
+        file.write_all(pixels.as_bytes()).unwrap();
+    }
+}
+
+#[test]
+fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
+    let surface = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+    slint::platform::set_platform(Box::new(HeadlessPlatform(surface.clone()))).unwrap();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let _guard = runtime.enter();
+    let identity = identity::generate("Локи");
+    let net = net::spawn(identity.clone());
+    let mut ui = UiState {
+        conn: ConnState::Connected {
+            session_id: "ui-test-session".into(),
+            node_name: "Сервер Локи".into(),
+        },
+        ..UiState::default()
+    };
+    ui.channels = vec![
+        ui::state::Channel {
+            id: "general".into(),
+            name: "общий".into(),
+            kind: "text".into(),
+            guild_id: None,
+            members: vec!["Локи".into()],
+        },
+        ui::state::Channel {
+            id: "lounge".into(),
+            name: "Общая".into(),
+            kind: "voice".into(),
+            guild_id: None,
+            members: vec!["Локи".into()],
+        },
+    ];
+    ui.user_names
+        .insert(identity.pubkey_hex.clone(), identity.nickname.clone());
+    ui.select_text_channel("general".into());
+    ui.messages.insert("general".into(), vec![ui::state::ChatMessage {
+        message_id: "fixture-message".into(), sender_id: identity.pubkey_hex.clone(),
+        content: "Это содержимое создаётся только в headless-тесте. Длинное сообщение переносится по ширине окна и сохраняет естественную высоту строки без обрезки.\nНовая строка должна оставаться видимой.".into(),
+        timestamp: 0, edited: false, reactions: Default::default(), reply_to: None,
+    }]);
+    let state = Rc::new(RefCell::new(AppState {
+        identity,
+        net,
+        ui,
+        audio: None,
+        voice_channel: None,
+        last_pipeline_config: None,
+    }));
+    let window = MainWindow::new().unwrap();
+    wire_signals(&window, &state);
+    let sync = || {
+        let s = state.borrow();
+        ui::bridge::sync_ui(
+            &window,
+            &s.ui,
+            &s.identity.pubkey_hex,
+            &s.identity.nickname,
+            &s.identity.pubkey_hex,
+        );
+    };
+    sync();
+    window.show().unwrap();
+    surface.set_size(PhysicalSize::new(1280, 800));
+    render(&window, &surface, "native-chat");
+
+    // Drive the real native editor, not only the generated callback surface.
+    let position = slint::LogicalPosition::new(440.0, 740.0);
+    window.window().dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: "я".into() });
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text: "я".into() });
+    assert_eq!(
+        state.borrow().ui.chat_input,
+        "я",
+        "native typing must reach the draft state"
+    );
+    sync();
+    assert_eq!(window.get_input_text(), "я");
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: "\n".into() });
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text: "\n".into() });
+    sync();
+    assert!(
+        window.get_input_text().is_empty(),
+        "Enter must send and clear the editor"
+    );
+
+    window.set_input_text("черновик".into());
+    window.invoke_input_edited("черновик".into());
+    let previous_messages = window.get_messages();
+    for _ in 0..5 {
+        sync();
+    }
+    assert_eq!(window.get_input_text(), "черновик");
+    assert_eq!(state.borrow().ui.chat_input, "черновик");
+    assert_eq!(
+        window.get_messages(),
+        previous_messages,
+        "unchanged data must not recreate list models"
+    );
+    assert_eq!(window.get_messages().row_count(), 1);
+
+    window.set_active_tab("identity".into());
+    window.set_export_pass_input("not-clobbered".into());
+    window.invoke_open_settings();
+    sync();
+    sync();
+    assert!(window.get_settings_open());
+    assert_eq!(window.get_active_tab(), "identity");
+    assert_eq!(window.get_export_pass_input(), "not-clobbered");
+    window.set_active_tab("audio".into());
+    render(&window, &surface, "native-settings");
+    window.invoke_close_settings();
+    sync();
+
+    // Built-ins affect actual native settings and persist in controller state.
+    window.invoke_open_settings();
+    sync();
+    window.set_active_tab("appearance".into());
+    for mode in ["light", "dark", "black"] {
+        window.invoke_theme_selected(mode.into());
+        assert_eq!(state.borrow().ui.appearance.mode, mode);
+        let expected = ui::appearance::ThemeSpec::builtin(mode).colors[0].color();
+        assert_eq!(window.global::<ui::slint::Theme>().get_bg_base(), expected);
+        render(&window, &surface, &format!("settings-{mode}"));
+    }
+    window.invoke_theme_selected("dark".into());
+    let saved_background = window.global::<ui::slint::Theme>().get_bg_base();
+    window.invoke_theme_selected("custom".into());
+    let custom_css = include_str!("../examples/themes/forest.css");
+    window.set_theme_css(custom_css.into());
+    window.invoke_preview_theme(custom_css.into());
+    assert!(window.get_theme_preview());
+    assert_eq!(
+        state.borrow().ui.appearance.mode,
+        "dark",
+        "preview must not change applied preferences"
+    );
+    let custom_background = ui::appearance::parse_css(custom_css).unwrap().colors[0].color();
+    assert_eq!(
+        window.global::<ui::slint::Theme>().get_bg_base(),
+        custom_background
+    );
+    render(&window, &surface, "settings-custom");
+    window.invoke_close_settings();
+    sync();
+    assert_eq!(
+        window.global::<ui::slint::Theme>().get_bg_base(),
+        saved_background
+    );
+    assert!(!window.get_theme_preview());
+    window.invoke_open_settings();
+    sync();
+    window.set_active_tab("appearance".into());
+    window.invoke_theme_selected("custom".into());
+    window.invoke_apply_theme(custom_css.into());
+    assert_eq!(state.borrow().ui.appearance.mode, "custom");
+    window.invoke_preview_theme(":root { --vnox-bg: url(file:///no); }".into());
+    assert!(!window.get_theme_error().is_empty());
+    assert_eq!(
+        window.global::<ui::slint::Theme>().get_bg_base(),
+        custom_background,
+        "invalid CSS must leave the palette intact"
+    );
+    window.invoke_reset_theme();
+    assert_eq!(state.borrow().ui.appearance.mode, "dark");
+    window.set_active_tab("identity".into());
+    let rgba = (0..320 * 240)
+        .flat_map(|i| {
+            let x = (i % 320) as u8;
+            let y = (i / 320) as u8;
+            [x, y, 110u8, 255u8]
+        })
+        .collect::<Vec<_>>();
+    let photo = slint::Image::from_rgba8(
+        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, 320, 240),
+    );
+    window.set_own_avatar(photo.clone());
+    window.set_has_avatar(true);
+    render(&window, &surface, "settings-profile");
+    window.set_avatar_source(photo.clone());
+    window.set_avatar_source_width(320.0);
+    window.set_avatar_source_height(240.0);
+    window.set_avatar_zoom(1.2);
+    window.set_avatar_offset_x(0.1);
+    window.set_avatar_crop_open(true);
+    render(&window, &surface, "avatar-cropper");
+    window.invoke_cancel_avatar();
+    assert!(!window.get_avatar_crop_open());
+    assert_eq!(
+        window.get_own_avatar(),
+        photo,
+        "cancel must retain the current avatar"
+    );
+    window.invoke_close_settings();
+    sync();
+
+    state
+        .borrow_mut()
+        .ui
+        .dm_conversations
+        .push(ui::state::DmConversation {
+            dm_id: "stable-dm-id".into(),
+            other_nickname: "Одинаковый ник".into(),
+            unread_count: 1,
+            e2ee_enabled: false,
+            e2ee_peer_public_key: None,
+            e2ee_shared_secret: None,
+        });
+    window.invoke_dm_selected("stable-dm-id".into());
+    sync();
+    assert!(window.get_is_dm());
+    assert!(window.get_show_chat());
+    assert!(window.get_input_text().is_empty());
+    state.borrow_mut().ui.dm_conversations[0].e2ee_enabled = true;
+    state
+        .borrow_mut()
+        .ui
+        .remember_draft("encrypted draft".into());
+    window.invoke_send_message("".into(), "encrypted draft".into());
+    assert_eq!(
+        state.borrow().ui.chat_input,
+        "encrypted draft",
+        "unsupported encrypted sends must retain the draft rather than downgrade"
+    );
+    assert!(state.borrow().ui.status_msg.is_some());
+    state.borrow_mut().ui.status_msg = None;
+    state.borrow_mut().ui.dm_conversations[0].e2ee_enabled = false;
+    window.invoke_channel_selected("general".into());
+    sync();
+    assert_eq!(window.get_input_text(), "черновик");
+    {
+        let mut state = state.borrow_mut();
+        state.ui.voice_target = Some("lounge".into());
+        state.ui.voice = ui::state::VoiceUiState::Active {
+            channel: "lounge".into(),
+        };
+    }
+    window.invoke_show_voice_view();
+    sync();
+    assert!(window.get_show_voice());
+    assert!(window.get_voice_connected());
+    render(&window, &surface, "native-voice");
+    window.invoke_channel_selected("general".into());
+    sync();
+    assert!(window.get_show_chat());
+    assert!(
+        window.get_voice_connected(),
+        "text navigation must retain the local voice state"
+    );
+    state.borrow_mut().ui.conn = ConnState::Disconnected;
+    sync();
+    window.set_address_input("127.0.0.1:7600".into());
+    render(&window, &surface, "native-connect");
+    window.hide().unwrap();
+}

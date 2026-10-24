@@ -17,6 +17,7 @@ use crate::audio::{
 pub use playback::JitterConfig;
 
 pub struct AudioPipeline {
+    stopped: Arc<AtomicBool>,
     encoded_rx: Receiver<EncodedFrame>,
     voice_tx: Sender<IncomingVoice>,
     _encoded_tx: Sender<EncodedFrame>,
@@ -28,6 +29,13 @@ pub struct AudioPipeline {
     local_speaking: Arc<AtomicBool>,
     /// UNIX millisecond timestamp of the last voice packet received from a remote peer.
     last_remote_voice_ms: Arc<AtomicU64>,
+}
+
+impl Drop for AudioPipeline {
+    fn drop(&mut self) {
+        // Releasing a voice session must release its microphone even while muted.
+        self.stopped.store(true, Ordering::Release);
+    }
 }
 
 impl AudioPipeline {
@@ -125,6 +133,8 @@ pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
     let last_remote_voice_ms = Arc::new(AtomicU64::new(0));
     let last_remote_voice_play = last_remote_voice_ms.clone();
 
+    let stopped = Arc::new(AtomicBool::new(false));
+    let capture_stopped = stopped.clone();
     let channel_id = cfg.channel_key;
     let enc_tx = encoded_tx.clone();
     std::thread::spawn(move || {
@@ -137,6 +147,7 @@ pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
             frame_ms,
             bitrate_cap,
             local_speaking_cap,
+            capture_stopped,
         ) {
             tracing::error!("capture: {e}");
         }
@@ -155,6 +166,7 @@ pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
     });
 
     Ok(AudioPipeline {
+        stopped,
         encoded_rx,
         voice_tx,
         _encoded_tx: encoded_tx,

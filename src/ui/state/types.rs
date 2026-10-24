@@ -25,6 +25,7 @@ pub enum ConnState {
 }
 
 pub struct UiState {
+    pub appearance: crate::ui::appearance::AppearancePreferences,
     pub conn: ConnState,
     pub connect_input: String,
     pub bookmarks: Vec<super::NodeBookmark>,
@@ -35,6 +36,11 @@ pub struct UiState {
     pub active_channel: Option<String>,
     pub messages: HashMap<String, Vec<super::ChatMessage>>,
     pub chat_input: String,
+    pub drafts: HashMap<String, String>,
+    pub browsing_dms: bool,
+    pub showing_voice: bool,
+    pub voice_target: Option<String>,
+    pub vault_enabled: bool,
     pub scroll_bottom: bool,
 
     pub voice: VoiceUiState,
@@ -46,6 +52,7 @@ pub struct UiState {
     pub settings_open: bool,
 
     pub mic_enabled: bool,
+    pub ptt_held: bool,
     pub deafen: bool,
     pub vad_mode: usize,
     pub voice_bitrate: f32,
@@ -91,19 +98,10 @@ pub struct UiState {
     pub replying_to_content: String,
     pub editing_message_id: Option<String>,
 
-    pub settings_passphrase_open: bool,
-    pub settings_passphrase_input: String,
-    pub settings_passphrase_confirm: String,
     pub settings_passphrase_error: Option<String>,
 
-    pub settings_export_open: bool,
-    pub settings_export_pass: String,
-    pub settings_export_confirm: String,
     pub settings_export_output: Option<String>,
     pub settings_export_error: Option<String>,
 
-    pub settings_import_open: bool,
-    pub settings_import_input: String,
-    pub settings_import_pass: String,
     pub settings_import_error: Option<String>,
 }

@@ -1,5 +1,6 @@
 mod default;
 mod models;
+mod navigation;
 mod types;
 
 pub use models::{Channel, ChatMessage, DmConversation, FriendState, GuildState, NodeBookmark};
@@ -33,48 +34,5 @@ impl UiState {
             .get(sender_id)
             .map(|s| s.as_str())
             .unwrap_or(sender_id)
-    }
-
-    pub fn seed_default_channels(&mut self) {
-        if !self.channels.is_empty() {
-            return;
-        }
-        self.channels = vec![
-            Channel {
-                id: "general".into(),
-                name: "general".into(),
-                kind: "text".into(),
-                guild_id: None,
-                members: Vec::new(),
-            },
-            Channel {
-                id: "dev-talk".into(),
-                name: "dev-talk".into(),
-                kind: "text".into(),
-                guild_id: None,
-                members: Vec::new(),
-            },
-            Channel {
-                id: "plugins".into(),
-                name: "plugins".into(),
-                kind: "text".into(),
-                guild_id: None,
-                members: Vec::new(),
-            },
-            Channel {
-                id: "lobby".into(),
-                name: "lobby".into(),
-                kind: "voice".into(),
-                guild_id: None,
-                members: Vec::new(),
-            },
-            Channel {
-                id: "gaming".into(),
-                name: "gaming".into(),
-                kind: "voice".into(),
-                guild_id: None,
-                members: Vec::new(),
-            },
-        ];
     }
 }

@@ -1,243 +1,160 @@
-import { Theme } from "theme.slint";
+import { AvatarView } from "avatar-view.slint";
+import { Theme, ActionButton } from "theme.slint";
 
-export struct ChannelItem {
-    channel_id: string,
-    name: string,
-    kind: string,
-}
+export struct ChannelItem { channel_id: string, name: string, kind: string }
+export struct GuildItem { guild_id: string, name: string, short_name: string, selected: bool }
+export struct DmItem { dm_id: string, name: string, unread: int }
 
-export struct GuildItem {
-    guild_id: string,
-    name: string,
-    short_name: string,
-    selected: bool,
-}
-
-component GuildBar {
-    in-out property <[GuildItem]> guilds;
-    in-out property <int> active-guild-idx;
-
-    callback guild-selected(int);
-
-    width: 56px;
-    height: 100%;
-
-    Rectangle {
-        background: #111118;
-        width: 100%;
-        height: 100%;
-
-        VerticalLayout {
-            padding: 8px;
-            spacing: 4px;
-            alignment: start;
-
-            Rectangle {
-                width: 40px;
-                height: 40px;
-                border-radius: active-guild-idx == -1 ? 12px : 20px;
-                background: active-guild-idx == -1 ? Theme.accent : Theme.bg-surface;
-                TouchArea {
-                    clicked => { guild-selected(-1); }
-                }
-                Text {
-                    text: "@";
-                    color: Theme.text-primary;
-                    font-size: 18px;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
-
-            Rectangle {
-                height: 2px;
-                width: 32px;
-                background: Theme.bg-elevated;
-                border-radius: 1px;
-                x: 12px;
-            }
-
-            for g[idx] in guilds: Rectangle {
-                width: 40px;
-                height: 40px;
-                border-radius: g.selected ? 12px : 20px;
-                background: g.selected ? Theme.accent : Theme.bg-elevated;
-                TouchArea {
-                    clicked => { guild-selected(idx); }
-                }
-                Text {
-                    text: g.short_name;
-                    color: Theme.text-primary;
-                    font-size: 14px;
-                    font-weight: 700;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
+component NavRow inherits Rectangle {
+    in property <string> label;
+    in property <string> symbol: "#";
+    in property <bool> selected;
+    in property <int> unread;
+    callback clicked();
+    height: root.visible ? 36px : 0px;
+    border-radius: 6px;
+    background: selected ? Theme.selected : touch.has-hover ? Theme.bg-hover : transparent;
+    border-width: keyboard.has-focus ? 1px : 0px;
+    border-color: Theme.accent;
+    accessible-role: button;
+    accessible-label: label;
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 10px; spacing: 10px;
+        Text { text: root.symbol; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 1.125); width: 20px; }
+        Text { text: root.label; color: root.selected || root.unread > 0 ? Theme.text-primary : Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.875); horizontal-stretch: 1; overflow: elide; }
+        if root.unread > 0 : Text { text: root.unread; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.75); }
+    }
+    touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
+    keyboard := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" { root.clicked(); return accept; }
+            return reject;
         }
     }
 }
 
-component ChannelList {
-    in-out property <[ChannelItem]> channels;
-    in-out property <string> active-channel-id;
-    in-out property <string> section-title;
-
-    callback channel-selected(string);
-
-    VerticalLayout {
-        Rectangle {
-            height: 48px;
-            background: Theme.bg-surface;
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                Text { text: section-title; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
-            }
-        }
-
-        Flickable {
-            VerticalLayout {
-                for item in channels: Rectangle {
-                    height: 36px;
-                    background: item.channel_id == active-channel-id ? Theme.bg-elevated : Theme.bg-base;
-                    HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        spacing: 6px;
-                        Text {
-                            text: item.kind == "voice" ? "🔊 " : "# ";
-                            color: Theme.text-secondary;
-                            font-size: 14px;
-                        }
-                        Text {
-                            text: item.name;
-                            color: item.channel_id == active-channel-id ? Theme.text-primary : Theme.text-secondary;
-                            font-size: 14px;
-                        }
-                    }
-                    TouchArea {
-                        clicked => { channel-selected(item.channel_id); }
-                    }
-                }
-            }
-        }
-    }
-}
-
-component DmList {
-    in-out property <[string]> dm-conversations;
-
-    callback dm-selected(string);
-
-    VerticalLayout {
-        Rectangle {
-            height: 48px;
-            background: Theme.bg-surface;
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
-                Text { text: "Direct Messages"; color: Theme.text-primary; font-size: 15px; font-weight: 600; }
-            }
-        }
-
-        Flickable {
-            VerticalLayout {
-                for dm in dm-conversations: Rectangle {
-                    height: 36px;
-                    HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        spacing: 6px;
-                        Text { text: "@"; color: Theme.text-secondary; font-size: 14px; }
-                        Text { text: dm; color: Theme.text-secondary; font-size: 14px; }
-                    }
-                    TouchArea {
-                        clicked => { dm-selected(dm); }
-                    }
-                }
-            }
-        }
-    }
-}
-
-export component Sidebar {
+export component Sidebar inherits Rectangle {
     in-out property <[GuildItem]> guilds;
     in-out property <[ChannelItem]> channels;
-    in-out property <[string]> dm-conversations;
+    in-out property <[DmItem]> dm-conversations;
+    in property <image> own-avatar;
+    in property <bool> has-avatar;
     in-out property <string> username;
     in-out property <string> user-status;
     in-out property <string> active-channel-id;
+    in-out property <string> active-dm-id;
     in-out property <int> active-guild-idx;
     in-out property <bool> show-dms;
-
+    in-out property <bool> voice-connected;
+    in-out property <string> voice-channel-name;
+    in-out property <bool> mic-enabled;
+    in-out property <bool> deafened;
+    in-out property <string> node-name;
     callback channel-selected(string);
     callback guild-selected(int);
     callback dm-selected(string);
     callback disconnect();
-
-    width: 296px;
-    height: 100%;
-
+    callback open-settings();
+    callback toggle-mic();
+    callback toggle-deafen();
+    callback leave-voice();
+    callback show-voice();
+    callback show-friends();
+    width: 332px;
+    background: Theme.bg-surface;
     HorizontalLayout {
         spacing: 0;
-
-        GuildBar {
-            guilds: root.guilds;
-            active-guild-idx: root.active-guild-idx;
-            guild-selected(idx) => { root.guild-selected(idx); }
-        }
-
         Rectangle {
-            width: 240px;
-            height: 100%;
-            background: Theme.bg-base;
-
+            width: 64px;
+            background: Theme.bg-rail;
+            VerticalLayout {
+                padding: 9px; spacing: 11px;
+                ActionButton { text: "Личные сообщения"; icon: "home"; height: 44px; text-size: 20px; active: root.show-dms; clicked => { root.show-friends(); } }
+                Rectangle { height: 1px; background: Theme.border; }
+                ActionButton { text: "V"; height: 44px; text-size: 19px; active: !root.show-dms && root.active-guild-idx < 0; clicked => { root.guild-selected(-1); } }
+                for guild[index] in root.guilds: ActionButton {
+                    height: 44px;
+                    text: guild.short_name;
+                    active: guild.selected && !root.show-dms;
+                    clicked => { root.guild-selected(index); }
+                }
+                Rectangle { vertical-stretch: 1; }
+                ActionButton { text: "Настройки"; icon: "settings"; quiet: true; text-size: 19px; clicked => { root.open-settings(); } }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
             VerticalLayout {
                 spacing: 0;
-
-                if root.show-dms : DmList {
-                    dm-conversations: root.dm-conversations;
-                    dm-selected(id) => { root.dm-selected(id); }
-                }
-                if !root.show-dms : ChannelList {
-                    channels: root.channels;
-                    active-channel-id: root.active-channel-id;
-                    section-title: root.active-guild-idx >= 0 && root.active-guild-idx < root.guilds.length ? root.guilds[root.active-guild-idx].name : "Channels";
-                    channel-selected(id) => { root.channel-selected(id); }
-                }
-
                 Rectangle {
-                    height: 52px;
-                    background: Theme.bg-surface;
+                    height: 56px;
+                    border-width: 1px; border-color: Theme.border;
                     HorizontalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        spacing: 8px;
-                        Rectangle {
-                            width: 32px;
-                            height: 32px;
-                            border-radius: 16px;
-                            background: Theme.bg-elevated;
+                        padding-left: 17px; padding-right: 10px; spacing: 8px;
+                        Text { text: root.show-dms ? "Личные сообщения" : root.active-guild-idx >= 0 && root.active-guild-idx < root.guilds.length ? root.guilds[root.active-guild-idx].name : root.node-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+                        ActionButton { text: "Отключиться"; icon: "power"; width: 30px; quiet: true; clicked => { root.disconnect(); } }
+                    }
+                }
+                Flickable {
+                    content-width: self.width;
+                    VerticalLayout {
+                        padding: 10px; spacing: 3px;
+                        if root.show-dms : NavRow { label: "Друзья"; symbol: "@"; clicked => { root.show-friends(); } }
+                        if root.show-dms : Text { text: "Личные сообщения"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 32px; vertical-alignment: bottom; }
+                        if root.show-dms && root.dm-conversations.length == 0 : Text { text: "Открой профиль друга, чтобы написать ему."; wrap: word-wrap; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                        for dm in root.dm-conversations: NavRow {
+                            visible: root.show-dms;
+                            label: dm.name; symbol: "@"; unread: dm.unread;
+                            selected: root.active-dm-id == dm.dm_id;
+                            clicked => { root.dm-selected(dm.dm_id); }
                         }
-                        VerticalLayout {
-                            spacing: 2px;
-                            Text { text: root.username; color: Theme.text-primary; font-size: 14px; font-weight: 600; }
-                            Text { text: root.user-status; color: Theme.text-muted; font-size: 11px; }
+                        if !root.show-dms : Text { text: "Текстовые каналы"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 32px; vertical-alignment: bottom; }
+                        for ch in root.channels: NavRow {
+                            visible: !root.show-dms && ch.kind != "voice";
+                            label: ch.name;
+                            selected: root.active-channel-id == ch.channel_id;
+                            clicked => { root.channel-selected(ch.channel_id); }
                         }
+                        if !root.show-dms : Text { text: "Голосовые комнаты"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 40px; vertical-alignment: bottom; }
+                        for ch in root.channels: NavRow {
+                            visible: !root.show-dms && ch.kind == "voice";
+                            label: ch.name; symbol: "◖";
+                            selected: root.voice-connected && root.voice-channel-name == ch.name;
+                            clicked => { root.channel-selected(ch.channel_id); }
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                }
+                if root.voice-connected : Rectangle {
+                    height: 88px;
+                    background: Theme.voice-bg;
+                    border-radius: 8px;
+                    border-width: 1px; border-color: Theme.border;
+                    VerticalLayout {
+                        padding: 10px; spacing: 5px;
+                        Text { text: "● Голос подключён"; color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; }
+                        Text { text: root.voice-channel-name; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
                         HorizontalLayout {
-                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            ActionButton { text: "Открыть"; clicked => { root.show-voice(); } }
+                            ActionButton { text: "Выйти"; danger: true; clicked => { root.leave-voice(); } }
                         }
-                        Rectangle {
-                            width: 28px;
-                            height: 28px;
-                            border-radius: 6px;
-                            background: Theme.bg-interactive;
-                            TouchArea {
-                                clicked => { root.disconnect(); }
-                            }
-                            Text { text: "⏻"; color: Theme.text-muted; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+                Rectangle {
+                    height: 66px;
+                    background: Theme.bg-elevated;
+                    HorizontalLayout {
+                        padding: 9px; spacing: 5px;
+                        AvatarView { width: 30px; height: 30px; source: root.own-avatar; has-source: root.has-avatar; initials: "●"; mask: Theme.bg-elevated; }
+                        VerticalLayout {
+                            spacing: 1px; horizontal-stretch: 1;
+                            Text { text: root.username; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; overflow: elide; }
+                            Text { text: root.user-status; color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.625); overflow: elide; }
                         }
+                        ActionButton { text: root.mic-enabled ? "Выключить микрофон" : "Включить микрофон"; icon: "mic"; width: 30px; danger: !root.mic-enabled; quiet: true; clicked => { root.toggle-mic(); } }
+                        ActionButton { text: root.deafened ? "Включить звук" : "Выключить звук"; icon: "headphones"; width: 30px; danger: root.deafened; quiet: true; clicked => { root.toggle-deafen(); } }
+                        ActionButton { text: "Настройки"; icon: "settings"; width: 30px; quiet: true; clicked => { root.open-settings(); } }
                     }
                 }
             }

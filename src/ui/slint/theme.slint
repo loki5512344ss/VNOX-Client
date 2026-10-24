@@ -1,15 +1,70 @@
 export global Theme {
-    in-out property <color> bg-base: #181825;
-    in-out property <color> bg-surface: #1e1e2e;
-    in-out property <color> bg-hover: #2a2a3e;
-    in-out property <color> bg-elevated: #2a2a3e;
-    in-out property <color> bg-interactive: #313244;
-    in-out property <color> accent: #E67E22;
-    in-out property <color> text-primary: #cdd6f4;
-    in-out property <color> text-secondary: #a0a4b8;
-    in-out property <color> text-muted: #6c7086;
-    in-out property <color> text-disabled: #45475a;
-    in-out property <color> danger: #f38ba8;
-    in-out property <color> success: #a6e3a1;
-    in-out property <length> radius: 8px;
+    in-out property <color> bg-base: #272729;
+    in-out property <color> bg-surface: #202022;
+    in-out property <color> bg-rail: #151516;
+    in-out property <color> bg-hover: #38383c;
+    in-out property <color> bg-elevated: #303033;
+    in-out property <color> bg-interactive: #343336;
+    in-out property <color> selected: #3a393c;
+    in-out property <color> border: #ffffff12;
+    in-out property <color> accent: #d5b58a;
+    in-out property <color> text-primary: #e9e7e4;
+    in-out property <color> text-secondary: #b8b4b1;
+    in-out property <color> text-muted: #aaa29b;
+    in-out property <color> text-disabled: #85817f;
+    in-out property <color> danger: #e58b85;
+    in-out property <color> success: #a8c1a4;
+    in-out property <length> font-size: 16px;
+    out property <float> scale: font-size / 16px;
+    in-out property <color> on-accent: #29221b;
+    in-out property <color> avatar-bg: #49433d;
+    in-out property <color> voice-bg: #282c28;
+    in-out property <color> overlay: #00000080;
+    in-out property <length> radius: 7px;
+}
+
+export component Symbol inherits Rectangle {
+    in property <string> kind;
+    in property <color> ink: Theme.text-secondary;
+    if kind == "mic" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M9 11V5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 M5 10V12 A7 7 0 0 0 19 12 V10 M12 19V22 M8 22H16"; }
+    if kind == "headphones" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M3 14V11 A9 9 0 0 1 21 11 V14 M3 13H7V21H3Z M17 13H21V21H17Z"; }
+    if kind == "settings" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M9 3L8 6L5 7L3 10L5 12L4 15L7 17L10 16L12 18L15 16V13L17 11L16 8L13 7L12 3Z M14 11 A3 3 0 1 1 8 11 A3 3 0 1 1 14 11"; }
+    if kind == "power" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M12 2V12 M6 5 A9 9 0 1 0 18 5"; }
+    if kind == "home" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M2 10L12 2L22 10V22H2Z M9 22V13H15V22"; }
+}
+
+export component ActionButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> active: false;
+    in property <bool> danger: false;
+    in property <bool> quiet: false;
+    in property <length> text-size: 13px;
+    callback clicked();
+    min-width: 30px;
+    preferred-width: icon == "" ? label.preferred-width + 22px : 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: active ? Theme.selected : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
+    border-width: keyboard.has-focus ? 1px : 0px;
+    border-color: Theme.accent;
+    accessible-role: button;
+    accessible-label: text;
+    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.danger ? Theme.danger : Theme.text-secondary; width: 18px; height: 18px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    label := Text {
+        visible: root.icon == "";
+        text: root.text;
+        color: root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary;
+        font-size: Math.max(11px, root.text-size * Theme.scale);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
+    keyboard := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" { root.clicked(); return accept; }
+            return reject;
+        }
+    }
 }

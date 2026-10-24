@@ -1,0 +1,21 @@
+import { Theme } from "theme.slint";
+
+export component AvatarView inherits Rectangle {
+    in property <image> source;
+    in property <bool> has-source;
+    in property <string> initials;
+    in property <brush> mask: Theme.bg-base;
+    width: 34px; height: 34px;
+    border-radius: self.width / 2;
+    background: Theme.avatar-bg;
+    clip: true;
+    if root.has-source : Image { source: root.source; width: parent.width; height: parent.height; image-fit: cover; }
+    if !root.has-source : Text { text: root.initials; color: Theme.accent; font-size: Math.max(11px, Theme.font-size - 3px); horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+    // Explicit mask also works on software renderers that only clip rectangular bounds.
+    Path {
+        width: parent.width; height: parent.height;
+        viewbox-width: 320; viewbox-height: 320;
+        commands: "M0 0H320V320H0Z M320 160 A160 160 0 1 0 0 160 A160 160 0 1 0 320 160Z";
+        fill-rule: evenodd; fill: root.mask;
+    }
+}

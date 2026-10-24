@@ -1,10 +1,44 @@
-import { Theme } from "theme.slint";
-import { Button, LineEdit } from "std-widgets.slint";
+import { Theme, ActionButton, Symbol } from "theme.slint";
+import { AudioSettings } from "settings/audio.slint";
+import { AppearanceSettings } from "settings/appearance.slint";
+import { IdentitySettings } from "settings/identity.slint";
 
-export component SettingsWindow {
-    width: 640px;
-    height: 480px;
+component SettingsNav inherits Rectangle {
+    in property <string> label;
+    in property <string> detail;
+    in property <string> mark;
+    in property <bool> active;
+    callback clicked();
+    height: 58px;
+    border-radius: 7px;
+    background: root.active ? Theme.selected : touch.has-hover ? Theme.bg-hover : transparent;
+    border-width: keyboard.has-focus ? 1px : 0px;
+    border-color: Theme.accent;
+    accessible-role: button;
+    accessible-label: root.label;
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px; spacing: 11px;
+        Text { text: root.mark; color: root.active ? Theme.text-primary : Theme.text-muted; font-size: Theme.font-size + 2px; width: 23px; vertical-alignment: center; }
+        VerticalLayout {
+            spacing: 2px; alignment: center;
+            Text { text: root.label; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); font-weight: root.active ? 600 : 400; overflow: elide; }
+            Text { text: root.detail; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 5px, 11px); overflow: elide; }
+        }
+    }
+    touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
+    keyboard := FocusScope { key-pressed(event) => { if event.text == " " || event.text == "\n" { root.clicked(); return accept; } return reject; } }
+}
 
+export component SettingsWindow inherits Rectangle {
+    in property <image> own-avatar;
+    in property <bool> has-avatar;
+    in property <string> avatar-error;
+    callback choose-avatar();
+    callback remove-avatar();
+    in property <[string]> input-devices;
+    in property <[string]> output-devices;
+    in-out property <int> input-device-index;
+    in-out property <int> output-device-index;
     in-out property <string> identity-pubkey;
     in-out property <bool> vault-enabled;
     in-out property <string> voice-input-device;
@@ -12,180 +46,131 @@ export component SettingsWindow {
     in-out property <float> voice-bitrate;
     in-out property <int> vad-mode;
     in-out property <float> volume;
-    in-out property <string> active-tab;
-
+    in-out property <string> active-tab: "audio";
     in-out property <bool> passphrase-modal-open;
     in-out property <string> passphrase-input;
     in-out property <string> passphrase-confirm;
     in-out property <string> passphrase-error;
-
     in-out property <bool> export-modal-open;
     in-out property <string> export-pass-input;
     in-out property <string> export-pass-confirm;
     in-out property <string> export-output;
     in-out property <string> export-error;
-
     in-out property <bool> import-modal-open;
     in-out property <string> import-keyfile-input;
     in-out property <string> import-pass-input;
     in-out property <string> import-error;
-
+    in-out property <string> theme-mode;
+    in-out property <string> theme-css;
+    in-out property <string> theme-file-path;
+    in-out property <float> text-size;
+    in property <string> theme-error;
+    in property <string> theme-status;
+    in property <bool> theme-preview;
+    callback audio-changed();
     callback close();
     callback set-passphrase(string, string);
     callback remove-passphrase();
     callback export-keyfile(string, string);
     callback import-keyfile(string, string);
-
-    Rectangle {
-        background: Theme.bg-base;
-        width: 100%;
-        height: 100%;
-        border-radius: 12px;
-        border-width: 1px;
-        border-color: Theme.bg-elevated;
-
+    callback theme-selected(string);
+    callback text-size-changed(float);
+    callback preview-theme(string);
+    callback apply-theme(string);
+    callback reset-theme();
+    callback import-theme(string);
+    callback export-theme(string);
+    background: Theme.bg-base;
+    changed active-tab => { settings-scroll.content-y = 0px; }
+    HorizontalLayout {
+        spacing: 0;
+        Rectangle {
+            width: 236px; background: Theme.bg-surface;
+            VerticalLayout {
+                padding-left: 16px; padding-right: 16px; padding-top: 32px; padding-bottom: 20px; spacing: 7px;
+                Text { text: "Настройки"; color: Theme.text-primary; font-size: Theme.font-size + 6px; font-weight: 700; height: 46px; }
+                SettingsNav { label: "Звук и микрофон"; detail: "Устройства и передача"; mark: "◖"; active: root.active-tab == "audio"; clicked => { root.active-tab = "audio"; } }
+                SettingsNav { label: "Внешний вид"; detail: "Темы, цвета и текст"; mark: "Aa"; active: root.active-tab == "appearance"; clicked => { root.active-tab = "appearance"; } }
+                SettingsNav { label: "Профиль и ключи"; detail: "Защита и резервная копия"; mark: "◇"; active: root.active-tab == "identity"; clicked => { root.active-tab = "identity"; } }
+                Rectangle { vertical-stretch: 1; }
+                Rectangle { height: 1px; background: Theme.border; }
+                Text { text: "VNOX"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 3px, 11px); font-weight: 700; height: 30px; vertical-alignment: bottom; }
+                Text { text: "Настройки этого устройства"; color: Theme.text-disabled; font-size: Math.max(Theme.font-size - 5px, 11px); }
+                ActionButton { text: "Вернуться в приложение"; quiet: true; clicked => { root.close(); } }
+            }
+        }
+        Rectangle { width: 1px; background: Theme.border; }
         VerticalLayout {
-            padding: 0;
             spacing: 0;
-
             Rectangle {
-                height: 44px;
-                background: Theme.bg-surface;
-                border-radius: 12px;
+                height: 114px;
                 HorizontalLayout {
-                    padding: 8px;
-                    spacing: 4px;
-                    Rectangle {
-                        height: 28px;
-                        background: active-tab == "audio" ? Theme.accent : Theme.bg-interactive;
-                        border-radius: Theme.radius;
-                        TouchArea { clicked => { active-tab = "audio"; } }
-                        Text { text: "Audio"; color: Theme.text-primary; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+                    padding-left: 34px; padding-right: 28px; padding-top: 29px; padding-bottom: 20px; spacing: 18px;
+                    VerticalLayout {
+                        spacing: 6px;
+                        Text { text: root.active-tab == "appearance" ? "Внешний вид" : root.active-tab == "identity" ? "Профиль и ключи" : "Звук и микрофон"; color: Theme.text-primary; font-size: Theme.font-size + 12px; font-weight: 700; }
+                        Text { text: root.active-tab == "appearance" ? "Сделай Vnox своим." : root.active-tab == "identity" ? "Твой профиль и его сохранность." : "Голос должен звучать так, как тебе удобно."; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); }
                     }
-                    Rectangle {
-                        height: 28px;
-                        background: active-tab == "network" ? Theme.accent : Theme.bg-interactive;
-                        border-radius: Theme.radius;
-                        TouchArea { clicked => { active-tab = "network"; } }
-                        Text { text: "Network"; color: Theme.text-primary; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
-                    }
-                    Rectangle {
-                        height: 28px;
-                        background: active-tab == "identity" ? Theme.accent : Theme.bg-interactive;
-                        border-radius: Theme.radius;
-                        TouchArea { clicked => { active-tab = "identity"; } }
-                        Text { text: "Identity"; color: Theme.text-primary; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
-                    }
-                    HorizontalLayout { horizontal-stretch: 1; }
-                    Rectangle {
-                        height: 28px;
-                        width: 28px;
-                        border-radius: Theme.radius;
-                        background: Theme.bg-interactive;
-                        TouchArea { clicked => { close(); } }
-                        Text { text: "✕"; color: Theme.text-muted; font-size: 14px; horizontal-alignment: center; vertical-alignment: center; }
-                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    ActionButton { text: "×"; width: 34px; text-size: 21px; quiet: true; clicked => { root.close(); } }
                 }
             }
-
-            if active-tab == "audio" : VerticalLayout {
-                padding: 16px;
-                spacing: 12px;
-                Text { text: "Voice Settings"; color: Theme.text-primary; font-size: 16px; font-weight: 600; }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "Input Device:"; color: Theme.text-secondary; }
-                    Text { text: voice-input-device; color: Theme.text-primary; }
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "Output Device:"; color: Theme.text-secondary; }
-                    Text { text: voice-output-device; color: Theme.text-primary; }
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "Bitrate:"; color: Theme.text-secondary; }
-                    Text { text: voice-bitrate; color: Theme.text-primary; }
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "Mode:"; color: Theme.text-secondary; }
-                    Text { text: vad-mode == 0 ? "Push to Talk" : vad-mode == 1 ? "Voice Activity" : "Always On"; color: Theme.text-primary; }
-                }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "Volume:"; color: Theme.text-secondary; }
-                    Text { text: volume; color: Theme.text-primary; }
-                }
-            }
-
-            if active-tab == "network" : VerticalLayout {
-                padding: 16px;
-                spacing: 12px;
-                Text { text: "Network"; color: Theme.text-primary; font-size: 16px; font-weight: 600; }
-                Text { text: "Connection settings will appear here."; color: Theme.text-muted; }
-            }
-
-            if active-tab == "identity" : VerticalLayout {
-                padding: 16px;
-                spacing: 12px;
-                Text { text: "Identity"; color: Theme.text-primary; font-size: 16px; font-weight: 600; }
-                HorizontalLayout {
-                    spacing: 8px;
-                    Text { text: "Public Key:"; color: Theme.text-secondary; }
-                    Text { text: identity-pubkey; color: Theme.text-primary; font-family: "monospace"; }
-                }
-                Text { text: vault-enabled ? "Vault is encrypted" : "Vault is plaintext"; color: Theme.text-secondary; }
-
-                if !passphrase-modal-open && !export-modal-open && !import-modal-open : VerticalLayout {
-                    spacing: 8px;
-                    Rectangle { height: 28px; background: Theme.accent; border-radius: Theme.radius; TouchArea { clicked => { passphrase-modal-open = true; } } Text { text: vault-enabled ? "Change Passphrase" : "Set Passphrase"; color: Theme.text-primary; horizontal-alignment: center; vertical-alignment: center; } }
-                    if vault-enabled : Rectangle { height: 28px; background: Theme.danger; border-radius: Theme.radius; TouchArea { clicked => { remove-passphrase(); } } Text { text: "Remove Passphrase"; color: Theme.text-primary; horizontal-alignment: center; vertical-alignment: center; } }
-                    Rectangle { height: 28px; background: Theme.accent; border-radius: Theme.radius; TouchArea { clicked => { export-modal-open = true; } } Text { text: "Export Keyfile"; color: Theme.text-primary; horizontal-alignment: center; vertical-alignment: center; } }
-                    Rectangle { height: 28px; background: Theme.accent; border-radius: Theme.radius; TouchArea { clicked => { import-modal-open = true; } } Text { text: "Import Keyfile"; color: Theme.text-primary; horizontal-alignment: center; vertical-alignment: center; } }
-                }
-
-                if passphrase-modal-open : VerticalLayout {
-                    spacing: 8px;
-                    Rectangle { height: 1px; background: Theme.bg-elevated; }
-                    Text { text: vault-enabled ? "Change Passphrase" : "Set Passphrase"; color: Theme.text-primary; font-weight: 600; }
-                    LineEdit { text <=> passphrase-input; placeholder-text: "New passphrase"; }
-                    LineEdit { text <=> passphrase-confirm; placeholder-text: "Confirm passphrase"; }
-                    if passphrase-error != "" : Text { text: passphrase-error; color: Theme.danger; font-size: 12px; }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Button { text: "Cancel"; clicked => { passphrase-modal-open = false; } }
-                        Button { text: "Save"; clicked => { set-passphrase(passphrase-input, passphrase-confirm); } }
+            Rectangle { height: 1px; background: Theme.border; }
+            settings-scroll := Flickable {
+                content-width: self.width;
+                VerticalLayout {
+                    padding-left: 34px; padding-right: 34px; padding-top: 28px; padding-bottom: 16px; spacing: 0;
+                    if root.active-tab == "audio" || (root.active-tab != "appearance" && root.active-tab != "identity") : AudioSettings {
+                        input-devices: root.input-devices;
+                        output-devices: root.output-devices;
+                        input-device-index <=> root.input-device-index;
+                        output-device-index <=> root.output-device-index;
+                        voice-bitrate <=> root.voice-bitrate;
+                        vad-mode <=> root.vad-mode;
+                        volume <=> root.volume;
+                        audio-changed => { root.audio-changed(); }
                     }
-                }
-
-                if export-modal-open : VerticalLayout {
-                    spacing: 8px;
-                    Rectangle { height: 1px; background: Theme.bg-elevated; }
-                    Text { text: "Export Keyfile"; color: Theme.text-primary; font-weight: 600; }
-                    LineEdit { text <=> export-pass-input; placeholder-text: "Optional passphrase"; }
-                    LineEdit { text <=> export-pass-confirm; placeholder-text: "Confirm passphrase"; }
-                    if export-error != "" : Text { text: export-error; color: Theme.danger; font-size: 12px; }
-                    if export-output != "" : Text { text: export-output; color: Theme.text-muted; font-size: 11px; }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Button { text: "Cancel"; clicked => { export-modal-open = false; } }
-                        Button { text: "Generate"; clicked => { export-keyfile(export-pass-input, export-pass-confirm); } }
+                    if root.active-tab == "appearance" : AppearanceSettings {
+                        theme-mode <=> root.theme-mode;
+                        theme-css <=> root.theme-css;
+                        theme-file-path <=> root.theme-file-path;
+                        text-size <=> root.text-size;
+                        theme-error: root.theme-error;
+                        theme-status: root.theme-status;
+                        theme-preview: root.theme-preview;
+                        theme-selected(mode) => { root.theme-selected(mode); }
+                        text-size-changed(size) => { root.text-size-changed(size); }
+                        preview-theme(css) => { root.preview-theme(css); }
+                        apply-theme(css) => { root.apply-theme(css); }
+                        reset-theme => { root.reset-theme(); }
+                        import-theme(path) => { root.import-theme(path); }
+                        export-theme(path) => { root.export-theme(path); }
                     }
-                }
-
-                if import-modal-open : VerticalLayout {
-                    spacing: 8px;
-                    Rectangle { height: 1px; background: Theme.bg-elevated; }
-                    Text { text: "Import Keyfile"; color: Theme.text-primary; font-weight: 600; }
-                    Text { text: "Paste your keyfile JSON below:"; color: Theme.text-secondary; font-size: 12px; }
-                    TextInput { text <=> import-keyfile-input; height: 80px; }
-                    LineEdit { text <=> import-pass-input; placeholder-text: "Passphrase (if encrypted)"; }
-                    if import-error != "" : Text { text: import-error; color: Theme.danger; font-size: 12px; }
-                    HorizontalLayout {
-                        spacing: 8px;
-                        Button { text: "Cancel"; clicked => { import-modal-open = false; } }
-                        Button { text: "Import & Replace"; clicked => { import-keyfile(import-keyfile-input, import-pass-input); } }
+                    if root.active-tab == "identity" : IdentitySettings {
+                        own-avatar: root.own-avatar;
+                        has-avatar: root.has-avatar;
+                        avatar-error: root.avatar-error;
+                        choose-avatar => { root.choose-avatar(); }
+                        remove-avatar => { root.remove-avatar(); }
+                        identity-pubkey: root.identity-pubkey;
+                        vault-enabled: root.vault-enabled;
+                        passphrase-modal-open <=> root.passphrase-modal-open;
+                        passphrase-input <=> root.passphrase-input;
+                        passphrase-confirm <=> root.passphrase-confirm;
+                        passphrase-error: root.passphrase-error;
+                        export-modal-open <=> root.export-modal-open;
+                        export-pass-input <=> root.export-pass-input;
+                        export-pass-confirm <=> root.export-pass-confirm;
+                        export-output: root.export-output;
+                        export-error: root.export-error;
+                        import-modal-open <=> root.import-modal-open;
+                        import-keyfile-input <=> root.import-keyfile-input;
+                        import-pass-input <=> root.import-pass-input;
+                        import-error: root.import-error;
+                        set-passphrase(pass, confirm) => { root.set-passphrase(pass, confirm); }
+                        remove-passphrase => { root.remove-passphrase(); }
+                        export-keyfile(pass, confirm) => { root.export-keyfile(pass, confirm); }
+                        import-keyfile(input, pass) => { root.import-keyfile(input, pass); }
                     }
                 }
             }

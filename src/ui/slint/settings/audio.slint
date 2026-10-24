@@ -1,0 +1,71 @@
+import { Theme } from "../theme.slint";
+import { DeviceSelect, AudioSlider } from "../controls.slint";
+
+export component AudioSettings inherits Rectangle {
+    in property <[string]> input-devices;
+    in property <[string]> output-devices;
+    in-out property <int> input-device-index;
+    in-out property <int> output-device-index;
+    in-out property <float> voice-bitrate;
+    in-out property <int> vad-mode;
+    in-out property <float> volume;
+    callback audio-changed();
+    VerticalLayout {
+        spacing: 0;
+        alignment: start;
+        Text { text: "Устройства"; color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: "Выбери, откуда брать голос и куда выводить звук."; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 24px; }
+        Text { text: "Микрофон"; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
+        Rectangle { height: 9px; }
+        DeviceSelect {
+            model: root.input-devices;
+            current-index <=> root.input-device-index;
+            selected(value) => { root.audio-changed(); }
+        }
+        Rectangle { height: 19px; }
+        Text { text: "Наушники или колонки"; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
+        Rectangle { height: 9px; }
+        DeviceSelect {
+            model: root.output-devices;
+            current-index <=> root.output-device-index;
+            selected(value) => { root.audio-changed(); }
+        }
+        Rectangle { height: 29px; }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 26px; }
+        HorizontalLayout {
+            spacing: 20px;
+            Text { text: "Громкость"; color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: Math.round(root.volume) + "%"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
+        }
+        Text { text: "Общий уровень воспроизведения голосовых комнат."; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 10px; }
+        AudioSlider { minimum: 0; maximum: 100; value <=> root.volume; changed(value) => { root.audio-changed(); } }
+        Rectangle { height: 25px; }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 26px; }
+        Text { text: "Передача голоса"; color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: "Определи, когда тебя слышат остальные."; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 18px; }
+        DeviceSelect {
+            model: ["Нажми и говори", "Активация голосом", "Открытый микрофон"];
+            current-index <=> root.vad-mode;
+            selected(value) => { root.audio-changed(); }
+        }
+        Rectangle { height: 10px; }
+        Text {
+            text: root.vad-mode == 0 ? "Удерживай кнопку разговора в голосовой комнате. Отпусти — микрофон перестанет передавать звук." : root.vad-mode == 1 ? "Микрофон передаёт звук, когда обнаружен голос." : "Звук передаётся постоянно, пока микрофон включён.";
+            color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap;
+        }
+        Rectangle { height: 24px; }
+        HorizontalLayout {
+            Text { text: "Качество голоса"; color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: Math.round(root.voice-bitrate) + " кбит/с"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
+        }
+        Rectangle { height: 9px; }
+        AudioSlider { minimum: 8; maximum: 128; value <=> root.voice-bitrate; changed(value) => { root.audio-changed(); } }
+        Text { text: "Меньше трафика"; color: Theme.text-disabled; font-size: Math.max(Theme.font-size - 4px, 11px); }
+        Rectangle { height: 26px; }
+    }
+}

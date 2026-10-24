@@ -6,6 +6,7 @@ use super::types::{ConnState, UiState, VoiceUiState};
 impl Default for UiState {
     fn default() -> Self {
         Self {
+            appearance: crate::ui::appearance::AppearancePreferences::default(),
             conn: ConnState::Disconnected,
             connect_input: "127.0.0.1:7600".into(),
             bookmarks: default_bookmarks(),
@@ -15,6 +16,11 @@ impl Default for UiState {
             active_channel: None,
             messages: Default::default(),
             chat_input: String::new(),
+            drafts: HashMap::new(),
+            browsing_dms: false,
+            showing_voice: false,
+            voice_target: None,
+            vault_enabled: false,
             scroll_bottom: false,
             voice: VoiceUiState::Off,
             voice_joined_at: None,
@@ -24,6 +30,7 @@ impl Default for UiState {
             settings_open: false,
 
             mic_enabled: true,
+            ptt_held: false,
             deafen: false,
             vad_mode: 0,
             voice_bitrate: 64.0,
@@ -63,20 +70,11 @@ impl Default for UiState {
             replying_to_content: String::new(),
             editing_message_id: None,
 
-            settings_passphrase_open: false,
-            settings_passphrase_input: String::new(),
-            settings_passphrase_confirm: String::new(),
             settings_passphrase_error: None,
 
-            settings_export_open: false,
-            settings_export_pass: String::new(),
-            settings_export_confirm: String::new(),
             settings_export_output: None,
             settings_export_error: None,
 
-            settings_import_open: false,
-            settings_import_input: String::new(),
-            settings_import_pass: String::new(),
             settings_import_error: None,
         }
     }

@@ -1,0 +1,31 @@
+--- a/atspi/Cargo.toml
++++ b/atspi/Cargo.toml
+@@ -50,6 +50,7 @@
+ repository = "https://github.com/odilia-app/atspi"
+ 
+ [features]
++zbus = []
+ connection = ["dep:atspi-connection"]
+ default = [
+     "connection",
+@@ -80,9 +81,8 @@
+ optional = true
+ 
+ [dependencies.zbus]
+-version = "5.5"
+-features = ["async-io"]
+-optional = true
++version = "6.1"
++features = ["default-rt", "proxy", "service", "object-manager"]
+ default-features = false
+ 
+ [dev-dependencies.criterion]
+@@ -118,6 +118,6 @@
+ version = "0.1.1"
+ 
+ [dev-dependencies.zbus]
+-version = "5.5"
+-features = ["async-io"]
++version = "6.1"
++features = ["default-rt", "proxy", "service", "object-manager"]
+ default-features = false
