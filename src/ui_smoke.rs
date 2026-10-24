@@ -155,6 +155,29 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     assert!(window.get_settings_open());
     assert_eq!(window.get_active_tab(), "identity");
     assert_eq!(window.get_export_pass_input(), "not-clobbered");
+    // Switching native catalogs updates app messages without touching user data or drafts.
+    state.borrow_mut().ui.status_msg = Some(ui::i18n::Message::with(
+        "Connection lost: {reason}",
+        vec![("reason", "server {reason} Settings".into())],
+    ));
+    let current_theme = window.get_theme_css();
+    for (locale, expected) in [
+        ("ru", "Соединение потеряно: server {reason} Settings"),
+        ("en", "Connection lost: server {reason} Settings"),
+    ] {
+        slint::select_bundled_translation(locale).expect("native locale must be bundled");
+        window.invoke_language_selected(locale.into());
+        sync();
+        assert_eq!(window.get_status_text(), expected);
+        assert_eq!(window.get_input_text(), "черновик");
+        assert_eq!(window.get_export_pass_input(), "not-clobbered");
+        assert_eq!(window.get_theme_css(), current_theme);
+        render(&window, &surface, &format!("settings-identity-{locale}"));
+        window.set_active_tab("appearance".into());
+        render(&window, &surface, &format!("settings-appearance-{locale}"));
+        window.set_active_tab("identity".into());
+    }
+    state.borrow_mut().ui.status_msg = None;
     window.set_active_tab("audio".into());
     render(&window, &surface, "native-settings");
     window.invoke_close_settings();
@@ -231,6 +254,14 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     window.set_avatar_zoom(1.2);
     window.set_avatar_offset_x(0.1);
     window.set_avatar_crop_open(true);
+    for locale in ["ru", "en"] {
+        window.invoke_language_selected(locale.into());
+        assert_eq!(window.get_avatar_zoom(), 1.2);
+        assert_eq!(window.get_avatar_offset_x(), 0.1);
+        assert_eq!(window.get_own_avatar(), photo);
+        assert!(window.get_avatar_crop_open());
+        render(&window, &surface, &format!("avatar-cropper-{locale}"));
+    }
     render(&window, &surface, "avatar-cropper");
     window.invoke_cancel_avatar();
     assert!(!window.get_avatar_crop_open());

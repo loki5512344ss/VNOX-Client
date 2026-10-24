@@ -69,7 +69,7 @@ export component Sidebar inherits Rectangle {
             background: Theme.bg-rail;
             VerticalLayout {
                 padding: 9px; spacing: 11px;
-                ActionButton { text: "Личные сообщения"; icon: "home"; height: 44px; text-size: 20px; active: root.show-dms; clicked => { root.show-friends(); } }
+                ActionButton { text: @tr("Direct messages"); icon: "home"; height: 44px; text-size: 20px; active: root.show-dms; clicked => { root.show-friends(); } }
                 Rectangle { height: 1px; background: Theme.border; }
                 ActionButton { text: "V"; height: 44px; text-size: 19px; active: !root.show-dms && root.active-guild-idx < 0; clicked => { root.guild-selected(-1); } }
                 for guild[index] in root.guilds: ActionButton {
@@ -79,7 +79,7 @@ export component Sidebar inherits Rectangle {
                     clicked => { root.guild-selected(index); }
                 }
                 Rectangle { vertical-stretch: 1; }
-                ActionButton { text: "Настройки"; icon: "settings"; quiet: true; text-size: 19px; clicked => { root.open-settings(); } }
+                ActionButton { text: @tr("Settings"); icon: "settings"; quiet: true; text-size: 19px; clicked => { root.open-settings(); } }
             }
         }
         Rectangle {
@@ -91,31 +91,31 @@ export component Sidebar inherits Rectangle {
                     border-width: 1px; border-color: Theme.border;
                     HorizontalLayout {
                         padding-left: 17px; padding-right: 10px; spacing: 8px;
-                        Text { text: root.show-dms ? "Личные сообщения" : root.active-guild-idx >= 0 && root.active-guild-idx < root.guilds.length ? root.guilds[root.active-guild-idx].name : root.node-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
-                        ActionButton { text: "Отключиться"; icon: "power"; width: 30px; quiet: true; clicked => { root.disconnect(); } }
+                        Text { text: root.show-dms ? @tr("Direct messages") : root.active-guild-idx >= 0 && root.active-guild-idx < root.guilds.length ? root.guilds[root.active-guild-idx].name : root.node-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+                        ActionButton { text: @tr("Disconnect"); icon: "power"; width: 30px; quiet: true; clicked => { root.disconnect(); } }
                     }
                 }
                 Flickable {
                     content-width: self.width;
                     VerticalLayout {
                         padding: 10px; spacing: 3px;
-                        if root.show-dms : NavRow { label: "Друзья"; symbol: "@"; clicked => { root.show-friends(); } }
-                        if root.show-dms : Text { text: "Личные сообщения"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 32px; vertical-alignment: bottom; }
-                        if root.show-dms && root.dm-conversations.length == 0 : Text { text: "Открой профиль друга, чтобы написать ему."; wrap: word-wrap; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                        if root.show-dms : NavRow { label: @tr("Friends"); symbol: "@"; clicked => { root.show-friends(); } }
+                        if root.show-dms : Text { text: @tr("Direct messages"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 32px; vertical-alignment: bottom; }
+                        if root.show-dms && root.dm-conversations.length == 0 : Text { text: @tr("Open a friend's profile to send a message."); wrap: word-wrap; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
                         for dm in root.dm-conversations: NavRow {
                             visible: root.show-dms;
                             label: dm.name; symbol: "@"; unread: dm.unread;
                             selected: root.active-dm-id == dm.dm_id;
                             clicked => { root.dm-selected(dm.dm_id); }
                         }
-                        if !root.show-dms : Text { text: "Текстовые каналы"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 32px; vertical-alignment: bottom; }
+                        if !root.show-dms : Text { text: @tr("Text channels"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 32px; vertical-alignment: bottom; }
                         for ch in root.channels: NavRow {
                             visible: !root.show-dms && ch.kind != "voice";
                             label: ch.name;
                             selected: root.active-channel-id == ch.channel_id;
                             clicked => { root.channel-selected(ch.channel_id); }
                         }
-                        if !root.show-dms : Text { text: "Голосовые комнаты"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 40px; vertical-alignment: bottom; }
+                        if !root.show-dms : Text { text: @tr("Voice rooms"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 40px; vertical-alignment: bottom; }
                         for ch in root.channels: NavRow {
                             visible: !root.show-dms && ch.kind == "voice";
                             label: ch.name; symbol: "◖";
@@ -132,12 +132,12 @@ export component Sidebar inherits Rectangle {
                     border-width: 1px; border-color: Theme.border;
                     VerticalLayout {
                         padding: 10px; spacing: 5px;
-                        Text { text: "● Голос подключён"; color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; }
+                        Text { text: @tr("● Voice connected"); color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; }
                         Text { text: root.voice-channel-name; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
                         HorizontalLayout {
                             spacing: 6px;
-                            ActionButton { text: "Открыть"; clicked => { root.show-voice(); } }
-                            ActionButton { text: "Выйти"; danger: true; clicked => { root.leave-voice(); } }
+                            ActionButton { text: @tr("Open"); clicked => { root.show-voice(); } }
+                            ActionButton { text: @tr("Leave"); danger: true; clicked => { root.leave-voice(); } }
                         }
                     }
                 }
@@ -152,9 +152,9 @@ export component Sidebar inherits Rectangle {
                             Text { text: root.username; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; overflow: elide; }
                             Text { text: root.user-status; color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.625); overflow: elide; }
                         }
-                        ActionButton { text: root.mic-enabled ? "Выключить микрофон" : "Включить микрофон"; icon: "mic"; width: 30px; danger: !root.mic-enabled; quiet: true; clicked => { root.toggle-mic(); } }
-                        ActionButton { text: root.deafened ? "Включить звук" : "Выключить звук"; icon: "headphones"; width: 30px; danger: root.deafened; quiet: true; clicked => { root.toggle-deafen(); } }
-                        ActionButton { text: "Настройки"; icon: "settings"; width: 30px; quiet: true; clicked => { root.open-settings(); } }
+                        ActionButton { text: root.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); icon: "mic"; width: 30px; danger: !root.mic-enabled; quiet: true; clicked => { root.toggle-mic(); } }
+                        ActionButton { text: root.deafened ? @tr("Undeafen") : @tr("Deafen"); icon: "headphones"; width: 30px; danger: root.deafened; quiet: true; clicked => { root.toggle-deafen(); } }
+                        ActionButton { text: @tr("Settings"); icon: "settings"; width: 30px; quiet: true; clicked => { root.open-settings(); } }
                     }
                 }
             }

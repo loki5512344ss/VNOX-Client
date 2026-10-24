@@ -1,0 +1,31 @@
+//! User-consented local screen preview and explicitly selected application audio.
+//!
+//! Microphone capture remains owned by the voice pipeline. These types never
+//! substitute a system monitor for an unavailable application stream.
+mod policy;
+mod sources;
+
+pub use policy::{AudioChoice, AudioKind, AudioSource, CaptureOptions, VideoFrame};
+pub use sources::{audio_sources, parse_audio_sources, validate_audio_choice};
+
+#[cfg(all(target_os = "linux", feature = "screen-capture"))]
+mod capture;
+#[cfg(all(target_os = "linux", feature = "screen-capture"))]
+mod portal;
+
+#[cfg(all(target_os = "linux", feature = "screen-capture"))]
+pub use capture::{CaptureFeed, CaptureSession, check_backend};
+
+/// User-visible reason when this build cannot open a native screen preview.
+pub fn unavailable_reason() -> Option<&'static str> {
+    #[cfg(all(target_os = "linux", feature = "screen-capture"))]
+    {
+        None
+    }
+    #[cfg(not(all(target_os = "linux", feature = "screen-capture")))]
+    {
+        Some(
+            "Native capture requires a Linux build with the screen-capture feature. Other platform adapters are not implemented yet.",
+        )
+    }
+}

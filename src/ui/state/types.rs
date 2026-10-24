@@ -30,7 +30,7 @@ pub struct UiState {
     pub connect_input: String,
     pub bookmarks: Vec<super::NodeBookmark>,
     pub selected_bookmark: usize,
-    pub status_msg: Option<String>,
+    pub status_msg: Option<crate::ui::i18n::Message>,
 
     pub channels: Vec<super::Channel>,
     pub active_channel: Option<String>,
@@ -98,10 +98,10 @@ pub struct UiState {
     pub replying_to_content: String,
     pub editing_message_id: Option<String>,
 
-    pub settings_passphrase_error: Option<String>,
+    pub settings_passphrase_error: Option<crate::ui::i18n::Message>,
 
     pub settings_export_output: Option<String>,
-    pub settings_export_error: Option<String>,
+    pub settings_export_error: Option<crate::ui::i18n::Message>,
 
-    pub settings_import_error: Option<String>,
+    pub settings_import_error: Option<crate::ui::i18n::Message>,
 }

@@ -1,6 +1,8 @@
 pub mod appearance;
 pub mod avatar;
 pub mod bridge;
+pub mod i18n;
+pub mod media;
 pub mod preferences;
 pub mod slint;
 pub mod state;

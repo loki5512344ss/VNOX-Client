@@ -43,7 +43,7 @@ component MessageRow inherits Rectangle {
             if root.message.show_author : HorizontalLayout {
                 spacing: 9px;
                 Text { text: root.message.sender_name; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; overflow: elide; }
-                Text { text: root.message.timestamp + (root.message.edited ? " · изменено" : ""); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); }
+                Text { text: root.message.timestamp + (root.message.edited ? @tr(" · edited") : ""); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); }
                 Rectangle { horizontal-stretch: 1; }
             }
             Text { text: root.message.content; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); wrap: word-wrap; }
@@ -57,9 +57,9 @@ component MessageRow inherits Rectangle {
         HorizontalLayout {
             spacing: 3px;
             ActionButton { text: "👍"; quiet: true; clicked => { root.react(root.message.message_id, "👍"); } }
-            ActionButton { text: "Ответить"; quiet: true; clicked => { root.reply-to-msg(root.message.message_id); } }
-            if root.message.is_own : ActionButton { text: "Править"; quiet: true; clicked => { root.edit-msg(root.message.message_id); } }
-            if root.message.is_own : ActionButton { text: "Удалить"; danger: true; quiet: true; clicked => { root.delete-msg(root.message.message_id); } }
+            ActionButton { text: @tr("Reply"); quiet: true; clicked => { root.reply-to-msg(root.message.message_id); } }
+            if root.message.is_own : ActionButton { text: @tr("Edit"); quiet: true; clicked => { root.edit-msg(root.message.message_id); } }
+            if root.message.is_own : ActionButton { text: @tr("Delete"); danger: true; quiet: true; clicked => { root.delete-msg(root.message.message_id); } }
         }
     }
 }
@@ -97,9 +97,9 @@ export component ChatPanel inherits Rectangle {
                 padding-left: 22px; padding-right: 16px; spacing: 12px;
                 Text { text: root.is-dm ? "@" : "#"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 1.4375); width: 20px; vertical-alignment: center; }
                 Text { text: root.is-dm ? root.dm-partner-name : root.active-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; vertical-alignment: center; }
-                if root.e2ee-enabled : Text { text: "Сквозное шифрование"; color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); }
+                if root.e2ee-enabled : Text { text: @tr("End-to-end encrypted"); color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); }
                 Rectangle { horizontal-stretch: 1; }
-                if !root.is-dm : ActionButton { text: "Участники"; active: root.members-visible; clicked => { root.toggle-members(); } }
+                if !root.is-dm : ActionButton { text: @tr("Members"); active: root.members-visible; clicked => { root.toggle-members(); } }
             }
         }
         HorizontalLayout {
@@ -111,7 +111,7 @@ export component ChatPanel inherits Rectangle {
                     VerticalLayout {
                         spacing: 0;
                         if root.messages.length == 0 : Text {
-                            text: root.is-dm ? "Сообщений пока нет. Напиши первым." : "В этом канале пока нет сообщений.";
+                            text: root.is-dm ? @tr("No messages yet. Say hello.") : @tr("No messages in this channel yet.");
                             color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); wrap: word-wrap;
                         }
                         for msg in root.messages: MessageRow {
@@ -131,7 +131,7 @@ export component ChatPanel inherits Rectangle {
                     height: 34px; background: Theme.bg-elevated;
                     HorizontalLayout {
                         padding-left: 16px; padding-right: 16px; spacing: 9px;
-                        Text { text: "Ответ " + root.replying-to-sender; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                        Text { text: @tr("Reply to {}", root.replying-to-sender); color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.75); }
                         Text { text: root.replying-to-content; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-stretch: 1; overflow: elide; }
                         ActionButton { text: "×"; quiet: true; width: 28px; clicked => { root.cancel-reply(); } }
                     }
@@ -160,12 +160,12 @@ export component ChatPanel inherits Rectangle {
                                     }
                                 }
                                 ActionButton {
-                                    text: "Отправить";
+                                    text: @tr("Send");
                                     clicked => { root.send-message(root.is-dm ? "" : root.active-channel-id, root.input-text); }
                                 }
                             }
                         }
-                        Text { text: "Enter — отправить · Shift+Enter — новая строка"; color: Theme.text-disabled; font-size: Math.max(11px, Theme.font-size * 0.6875); height: 18px; }
+                        Text { text: @tr("Enter to send · Shift+Enter for a new line"); color: Theme.text-disabled; font-size: Math.max(11px, Theme.font-size * 0.6875); height: 18px; }
                     }
                 }
             }
@@ -175,7 +175,7 @@ export component ChatPanel inherits Rectangle {
                     content-width: self.width;
                     VerticalLayout {
                         padding: 16px; spacing: 12px;
-                        Text { text: "Участники — " + root.members.length; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 28px; }
+                        Text { text: @tr("Members — {}", root.members.length); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 28px; }
                         for member in root.members: HorizontalLayout {
                             height: 38px; spacing: 9px;
                             Rectangle { width: 28px; height: 28px; background: Theme.avatar-bg; border-radius: 11px; Text { text: member.avatar_text; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.6875); horizontal-alignment: center; vertical-alignment: center; } }
