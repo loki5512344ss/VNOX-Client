@@ -351,5 +351,18 @@
   "Starting broadcast…": "Запуск трансляции…",
   "WebRTC connection timed out": "Время ожидания соединения WebRTC истекло",
   "Broadcast authorization timed out": "Время ожидания разрешения на трансляцию истекло",
-  "Broadcast connection timed out": "Время ожидания подключения к трансляции истекло"
+  "Broadcast connection timed out": "Время ожидания подключения к трансляции истекло",
+  "Trust this server?": "Доверять этому серверу?",
+  "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match.": "Это первое подключение к этому серверу. Его сертификат выдан не публичным центром сертификации, поэтому Vnox не может проверить его автоматически. Сравни отпечаток с тем, что опубликовал владелец сервера, и доверяй, только если они совпадают.",
+  "Server fingerprint changed": "Отпечаток сервера изменился",
+  "The certificate of this server is different from the one you trusted before. This can mean an attack on your connection, or the owner reinstalled the server. The connection was blocked and nothing was sent. Ask the owner whether the change is expected.": "Сертификат этого сервера отличается от того, которому ты доверял раньше. Это может быть атакой на соединение, или владелец переустановил сервер. Соединение заблокировано, ничего не отправлено. Спроси у владельца, ожидаемо ли это изменение.",
+  "Server identity changed": "Ключ сервера изменился",
+  "The server proved a different identity key than the one you trusted before. The connection was blocked and nothing was sent. Ask the owner whether the change is expected.": "Сервер подтвердил другой ключ, чем тот, которому ты доверял раньше. Соединение заблокировано, ничего не отправлено. Спроси у владельца, ожидаемо ли это изменение.",
+  "Previously trusted fingerprint": "Ранее доверенный отпечаток",
+  "Fingerprint (SHA-256)": "Отпечаток (SHA-256)",
+  "Received fingerprint": "Полученный отпечаток",
+  "Forget this server": "Забыть этот сервер",
+  "Trust and connect": "Доверять и подключиться",
+  "Could not save the trusted fingerprint": "Не удалось сохранить доверенный отпечаток",
+  "Server forgotten. Connect again to review its fingerprint.": "Сервер забыт. Подключись снова, чтобы проверить его отпечаток."
 }

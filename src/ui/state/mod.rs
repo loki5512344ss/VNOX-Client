@@ -4,7 +4,7 @@ mod navigation;
 mod types;
 
 pub use models::{Channel, ChatMessage, DmConversation, FriendState, GuildState, NodeBookmark};
-pub use types::{ConnState, UiState, VoiceUiState};
+pub use types::{ConnState, TrustPrompt, TrustPromptKind, UiState, VoiceUiState};
 
 use models::bookmark_label_from_address;
 

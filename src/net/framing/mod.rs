@@ -39,7 +39,7 @@ pub fn decode_frame(bytes: &[u8]) -> Result<RawPacket> {
     let hdr: [u8; HDR_SIZE] = bytes[..HDR_SIZE].try_into().expect("header length");
     let (packet_id, flags, sequence, payload_length) = parse_header(&hdr)?;
     if flags != 0 {
-        return Err(anyhow!("unexpected handshake flags"));
+        return Err(anyhow!("unexpected frame flags"));
     }
     let end = HDR_SIZE + payload_length as usize;
     if bytes.len() < end {
@@ -57,7 +57,7 @@ pub async fn read(stream: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Ra
     stream.read_exact(&mut buf).await?;
     let (packet_id, flags, sequence, payload_length) = parse_header(&buf)?;
     if flags != 0 {
-        return Err(anyhow!("unexpected handshake flags"));
+        return Err(anyhow!("unexpected frame flags"));
     }
     let mut payload = vec![0u8; payload_length as usize];
     if !payload.is_empty() {
@@ -76,6 +76,9 @@ pub async fn write(
     seq: &mut u32,
     payload: &[u8],
 ) -> Result<()> {
+    if *seq == u32::MAX {
+        return Err(anyhow!("session sequence exhausted; reconnect required"));
+    }
     let frame = encode_frame(id, seq, payload);
     stream.write_all(&frame).await?;
     Ok(())

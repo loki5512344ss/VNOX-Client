@@ -24,6 +24,25 @@ pub enum ConnState {
     },
 }
 
+/// A pending server trust decision (first use or blocked fingerprint change).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrustPrompt {
+    pub kind: TrustPromptKind,
+    /// Trust store key, `host:port`.
+    pub address: String,
+    /// Lower-case hex value that was received.
+    pub received: String,
+    /// Lower-case hex value that was trusted before (changed fingerprint or identity).
+    pub expected: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrustPromptKind {
+    FirstUse,
+    FingerprintChanged,
+    IdentityChanged,
+}
+
 pub struct UiState {
     pub appearance: crate::ui::appearance::AppearancePreferences,
     pub conn: ConnState,
@@ -31,6 +50,7 @@ pub struct UiState {
     pub bookmarks: Vec<super::NodeBookmark>,
     pub selected_bookmark: usize,
     pub status_msg: Option<crate::ui::i18n::Message>,
+    pub trust_prompt: Option<TrustPrompt>,
 
     pub channels: Vec<super::Channel>,
     pub active_channel: Option<String>,

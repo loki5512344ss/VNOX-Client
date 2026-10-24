@@ -12,6 +12,7 @@ impl Default for UiState {
             bookmarks: default_bookmarks(),
             selected_bookmark: 0,
             status_msg: None,
+            trust_prompt: None,
             channels: Vec::new(),
             active_channel: None,
             messages: Default::default(),

@@ -3,6 +3,7 @@ use tokio::time::sleep;
 use tracing::{error, info};
 
 use crate::identity::Identity;
+use crate::net::trust::{TransportError, TrustStore};
 use crate::net::types::{NetCommand, NetEvent};
 
 use super::{
@@ -13,6 +14,7 @@ use super::{
 
 pub async fn net_task(
     identity: Identity,
+    trust: TrustStore,
     mut cmd_rx: mpsc::Receiver<NetCommand>,
     event_tx: mpsc::Sender<NetEvent>,
 ) {
@@ -71,6 +73,7 @@ pub async fn net_task(
         match session_loop(
             &identity,
             &session.address,
+            &trust,
             &mut session.channels,
             restored,
             &mut cmd_rx,
@@ -97,7 +100,12 @@ pub async fn net_task(
                     continue;
                 }
                 error!("session ended: {e}");
-                let retry = session.auto_reconnect;
+                // Trust failures and protocol mismatches never improve by retrying.
+                let transport = e.downcast_ref::<TransportError>();
+                if let Some(problem) = transport.and_then(TransportError::trust_problem) {
+                    let _ = event_tx.send(NetEvent::TrustProblem(problem)).await;
+                }
+                let retry = session.auto_reconnect && transport.is_none();
                 let _ = event_tx
                     .send(NetEvent::Disconnected {
                         reason: e.to_string(),

@@ -214,8 +214,14 @@ msgstr "Export keys"
 msgid "Extra dark"
 msgstr "Extra dark"
 
+msgid "Fingerprint (SHA-256)"
+msgstr "Fingerprint (SHA-256)"
+
 msgid "For example: /home/user/themes/my-vnox.css"
 msgstr "For example: /home/user/themes/my-vnox.css"
+
+msgid "Forget this server"
+msgstr "Forget this server"
 
 msgid "Friends"
 msgstr "Friends"
@@ -409,6 +415,9 @@ msgstr "Preview active · not broadcasting"
 msgid "Preview stays local until you start broadcasting. Only members of your voice channel can watch."
 msgstr "Preview stays local until you start broadcasting. Only members of your voice channel can watch."
 
+msgid "Previously trusted fingerprint"
+msgstr "Previously trusted fingerprint"
+
 msgid "Profile and keys"
 msgstr "Profile and keys"
 
@@ -423,6 +432,9 @@ msgstr "Push to talk"
 
 msgid "Receive updates here, or send signed channel events to your own service."
 msgstr "Receive updates here, or send signed channel events to your own service."
+
+msgid "Received fingerprint"
+msgstr "Received fingerprint"
 
 msgid "Reconnect automatically"
 msgstr "Reconnect automatically"
@@ -496,6 +508,12 @@ msgstr "Send"
 msgid "Server address"
 msgstr "Server address"
 
+msgid "Server fingerprint changed"
+msgstr "Server fingerprint changed"
+
+msgid "Server identity changed"
+msgstr "Server identity changed"
+
 msgid "Settings"
 msgstr "Settings"
 
@@ -541,8 +559,14 @@ msgstr "Text size"
 msgid "The backup passphrase is optional. Without it, your backup contains an unprotected secret key."
 msgstr "The backup passphrase is optional. Without it, your backup contains an unprotected secret key."
 
+msgid "The certificate of this server is different from the one you trusted before. This can mean an attack on your connection, or the owner reinstalled the server. The connection was blocked and nothing was sent. Ask the owner whether the change is expected."
+msgstr "The certificate of this server is different from the one you trusted before. This can mean an attack on your connection, or the owner reinstalled the server. The connection was blocked and nothing was sent. Ask the owner whether the change is expected."
+
 msgid "The old secret stops working. Update the external integration with the new secret."
 msgstr "The old secret stops working. Update the external integration with the new secret."
+
+msgid "The server proved a different identity key than the one you trusted before. The connection was blocked and nothing was sent. Ask the owner whether the change is expected."
+msgstr "The server proved a different identity key than the one you trusted before. The connection was blocked and nothing was sent. Ask the owner whether the change is expected."
 
 msgid "Theme editor"
 msgstr "Theme editor"
@@ -555,6 +579,15 @@ msgstr "Themes, colours and text"
 
 msgid "This cannot be undone."
 msgstr "This cannot be undone."
+
+msgid "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match."
+msgstr "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match."
+
+msgid "Trust and connect"
+msgstr "Trust and connect"
+
+msgid "Trust this server?"
+msgstr "Trust this server?"
 
 msgid "Undeafen"
 msgstr "Undeafen"
