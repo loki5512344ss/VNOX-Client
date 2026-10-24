@@ -1,12 +1,14 @@
 pub mod config;
 pub mod devices;
+pub mod diagnostics;
 mod pipeline;
 mod processing;
 
 pub use devices::{DeviceEntry, DeviceLists};
+pub use diagnostics::{AudioIssue, AudioStage, AudioStats};
 pub use pipeline::JitterConfig;
 pub use pipeline::{AudioPipeline, MediaMixer};
-pub use processing::{DenoiseState, TransmitGate};
+pub use processing::{DenoiseState, TransmitGate, VoiceActivity};
 
 #[derive(Debug, Clone, Copy)]
 pub struct AudioSync {

@@ -31,6 +31,7 @@ impl State {
         let events = event_tx.clone();
         let receiver = tokio::spawn(async move {
             let mut bytes = vec![0u8; voice::MAX_DATAGRAM + 1];
+            let mut rejected: u64 = 0;
             while let Ok((length, source)) = worker_udp.recv_from(&mut bytes).await {
                 let event = {
                     let Ok(mut state) = worker_state.lock() else {
@@ -40,12 +41,29 @@ impl State {
                         continue;
                     };
                     if source != state.endpoint {
+                        // A relay answering from another address looks exactly like silence.
+                        rejected += 1;
+                        if rejected == 1 || rejected % 500 == 0 {
+                            tracing::warn!(
+                                %source,
+                                expected = %state.endpoint,
+                                rejected,
+                                "voice datagram from an unexpected address ignored"
+                            );
+                        }
                         continue;
                     }
-                    let Ok((sequence, frame)) = voice::decode(&state.credentials, &bytes[..length])
-                    else {
-                        continue;
-                    };
+                    let (sequence, frame) =
+                        match voice::decode(&state.credentials, &bytes[..length]) {
+                            Ok(decoded) => decoded,
+                            Err(error) => {
+                                rejected += 1;
+                                if rejected == 1 || rejected % 500 == 0 {
+                                    tracing::warn!(%error, rejected, "voice datagram rejected");
+                                }
+                                continue;
+                            }
+                        };
                     if !state.replay.accept(sequence) || frame.opus.is_empty() {
                         continue;
                     }

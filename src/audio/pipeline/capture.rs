@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
 use cpal::traits::{DeviceTrait, StreamTrait};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -7,8 +7,12 @@ use tracing::{info, warn};
 use crate::audio::{
     EncodedFrame,
     config::{self, AudioConfig, OPUS_RATE},
-    processing::{DenoiseState, TransmitGate},
+    diagnostics::{AudioStage, Diagnostics},
+    processing::{DenoiseState, TransmitGate, VoiceActivity},
 };
+
+/// Seconds of exact digital silence after which the microphone is reported as dead.
+const SILENCE_WARNING_SECS: u32 = 4;
 
 const MAX_OPUS: usize = 4000;
 
@@ -24,6 +28,7 @@ pub fn run(
     local_speaking: Arc<AtomicBool>,
     stopped: Arc<AtomicBool>,
     microphone_tap: super::media::MicrophoneTap,
+    diagnostics: Arc<Diagnostics>,
 ) -> Result<()> {
     let mut encoder = opus::Encoder::new(OPUS_RATE, opus::Channels::Mono, opus::Application::Voip)?;
     let mut last_bitrate_bps: u32 = 0;
@@ -41,24 +46,38 @@ pub fn run(
     let mut voice_seq: u32 = 0;
     let mut timestamp: u32 = 0;
 
-    let stream = device.build_input_stream(
-        cfg.stream,
-        move |data: &[f32], _| {
-            let mut b = buf2.lock().unwrap();
-            if in_channels <= 1 {
-                b.extend_from_slice(data);
-            } else {
-                for frame in data.chunks(in_channels) {
-                    let sum: f32 = frame.iter().sum();
-                    b.push(sum / in_channels as f32);
+    let error_diagnostics = diagnostics.clone();
+    let stream = device
+        .build_input_stream(
+            cfg.stream,
+            move |data: &[f32], _| {
+                let mut b = buf2.lock().unwrap();
+                if in_channels <= 1 {
+                    b.extend_from_slice(data);
+                } else {
+                    for frame in data.chunks(in_channels) {
+                        let sum: f32 = frame.iter().sum();
+                        b.push(sum / in_channels as f32);
+                    }
                 }
-            }
-        },
-        |e| tracing::error!("input: {e}"),
-        None,
-    )?;
-    stream.play()?;
+            },
+            move |e| {
+                error_diagnostics.report(
+                    AudioStage::Capture,
+                    false,
+                    format!("microphone stream: {e}"),
+                )
+            },
+            None,
+        )
+        .context("cannot open the microphone stream")?;
+    stream
+        .play()
+        .context("cannot start the microphone stream")?;
     info!("capture started ({} Hz)", cfg.sample_rate);
+    let mut vad = VoiceActivity::default();
+    let mut silent_frames: u32 = 0;
+    let mut silence_reported = false;
 
     while !stopped.load(Ordering::Acquire) {
         std::thread::sleep(std::time::Duration::from_millis(5));
@@ -80,12 +99,29 @@ pub fn run(
                 padded
             };
 
+            let peak = raw_peak(&pcm);
+            diagnostics.count_captured(peak);
+            if peak == 0.0 {
+                silent_frames = silent_frames.saturating_add(1);
+                if !silence_reported && silent_frames * frame_ms >= SILENCE_WARNING_SECS * 1000 {
+                    silence_reported = true;
+                    diagnostics.report(
+                        AudioStage::Capture,
+                        false,
+                        "the microphone delivers only silence; check the input device and its mute switch",
+                    );
+                }
+            } else {
+                silent_frames = 0;
+                silence_reported = false;
+            }
+
             let gate_snapshot = gate.lock().unwrap().clone();
             TransmitGate::apply_input_volume(&mut pcm, gate_snapshot.input_volume);
             if gate_snapshot.noise_suppress {
                 denoise.process(&mut pcm);
             }
-            let speaking = TransmitGate::should_transmit(&gate_snapshot, &pcm);
+            let speaking = gate_snapshot.decide(&pcm, &mut vad, frame_ms);
             local_speaking.store(speaking, Ordering::Relaxed);
             if !speaking {
                 b = buf.lock().unwrap();
@@ -110,6 +146,7 @@ pub fn run(
                     {
                         return Ok(());
                     }
+                    diagnostics.count_transmitted();
                     voice_seq = voice_seq.wrapping_add(1);
                     timestamp = timestamp.wrapping_add(opus_frame as u32);
                 }
@@ -119,6 +156,10 @@ pub fn run(
         }
     }
     Ok(())
+}
+
+fn raw_peak(samples: &[f32]) -> f32 {
+    samples.iter().fold(0.0f32, |peak, s| peak.max(s.abs()))
 }
 
 fn frame_samples_at(sample_rate: u32, frame_ms: u32) -> usize {
