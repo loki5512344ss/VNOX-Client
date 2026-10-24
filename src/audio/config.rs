@@ -1,6 +1,6 @@
 use anyhow::{Result, anyhow};
 use cpal::traits::DeviceTrait;
-use cpal::{SampleFormat, StreamConfig};
+use cpal::{SampleFormat, StreamConfig, SupportedStreamConfigRange};
 use tracing::info;
 
 pub const OPUS_RATE: u32 = 48_000;
@@ -41,24 +41,19 @@ impl AudioConfig {
             device.supported_output_configs()?.collect()
         };
 
-        // Prefer 48 kHz mono F32 — matches Opus native rate.
-        for r in &ranges {
-            if r.channels() == 1
-                && r.sample_format() == SampleFormat::F32
-                && r.min_sample_rate() <= OPUS_RATE
-                && r.max_sample_rate() >= OPUS_RATE
-            {
-                let stream = r.with_sample_rate(OPUS_RATE).config();
-                info!(
-                    "audio {}: {} Hz mono",
-                    if is_input { "in" } else { "out" },
-                    OPUS_RATE
-                );
-                return Ok(Self {
-                    stream,
-                    sample_rate: OPUS_RATE,
-                });
-            }
+        // Streams are built with f32 callbacks, so only f32 configurations are usable.
+        // Prefer 48 kHz (Opus native rate) with the fewest channels, mono first.
+        let direction = if is_input { "in" } else { "out" };
+        if let Some(range) = best_opus_range(&ranges) {
+            let stream = range.with_sample_rate(OPUS_RATE).config();
+            info!(
+                "audio {direction}: {OPUS_RATE} Hz {}ch f32",
+                stream.channels
+            );
+            return Ok(Self {
+                stream,
+                sample_rate: OPUS_RATE,
+            });
         }
 
         // Fallback: device native rate, resample to/from Opus in capture/playback.
@@ -68,20 +63,38 @@ impl AudioConfig {
             device.default_output_config()
         }
         .map_err(|e| anyhow!("no default audio config: {e}"))?;
+        if default.sample_format() != SampleFormat::F32 {
+            return Err(anyhow!(
+                "the {} device offers {:?} samples but 32-bit float is required; \
+                 pick another device in the audio settings",
+                if is_input { "input" } else { "output" },
+                default.sample_format()
+            ));
+        }
 
         let sample_rate = default.sample_rate();
         let stream: StreamConfig = default.config();
         info!(
-            "audio {}: {} Hz {}ch (will resample for Opus)",
-            if is_input { "in" } else { "out" },
-            sample_rate,
-            stream.channels
+            "audio {direction}: {} Hz {}ch (will resample for Opus)",
+            sample_rate, stream.channels
         );
         Ok(Self {
             stream,
             sample_rate,
         })
     }
+}
+
+/// Picks the f32 range that covers 48 kHz with the fewest channels (mono preferred).
+fn best_opus_range(ranges: &[SupportedStreamConfigRange]) -> Option<&SupportedStreamConfigRange> {
+    ranges
+        .iter()
+        .filter(|r| {
+            r.sample_format() == SampleFormat::F32
+                && r.min_sample_rate() <= OPUS_RATE
+                && r.max_sample_rate() >= OPUS_RATE
+        })
+        .min_by_key(|r| (r.channels() != 1, r.channels()))
 }
 
 pub fn frame_samples(sample_rate: u32) -> usize {
@@ -118,7 +131,47 @@ pub fn resample_rate(input: &[f32], from_hz: u32, to_hz: u32) -> Vec<f32> {
 
 #[cfg(test)]
 mod tests {
-    use super::{bitrate_bps_from_kbps, frame_ms_from_interval, jitter_ms_from_setting};
+    use super::{
+        OPUS_RATE, SampleFormat, SupportedStreamConfigRange, best_opus_range,
+        bitrate_bps_from_kbps, frame_ms_from_interval, jitter_ms_from_setting,
+    };
+
+    use cpal::SupportedBufferSize;
+
+    fn range(
+        channels: u16,
+        min: u32,
+        max: u32,
+        format: SampleFormat,
+    ) -> SupportedStreamConfigRange {
+        SupportedStreamConfigRange::new(channels, min, max, SupportedBufferSize::Unknown, format)
+    }
+
+    #[test]
+    fn config_prefers_mono_f32_at_the_opus_rate() {
+        let ranges = [
+            range(2, 1, 384_000, SampleFormat::F32),
+            range(1, 1, 384_000, SampleFormat::I16),
+            range(1, 1, 384_000, SampleFormat::F32),
+        ];
+        let best = best_opus_range(&ranges).expect("f32 range");
+        assert_eq!(
+            (best.channels(), best.sample_format()),
+            (1, SampleFormat::F32)
+        );
+    }
+
+    #[test]
+    fn config_falls_back_to_stereo_and_rejects_non_f32_or_wrong_rate() {
+        let stereo = [range(2, 8_000, 96_000, SampleFormat::F32)];
+        assert_eq!(best_opus_range(&stereo).map(|r| r.channels()), Some(2));
+        let unusable = [
+            range(1, 8_000, 44_100, SampleFormat::F32),
+            range(1, 1, 96_000, SampleFormat::I16),
+        ];
+        assert!(best_opus_range(&unusable).is_none());
+        assert_eq!(OPUS_RATE, 48_000);
+    }
 
     #[test]
     fn jitter_size_maps_to_ms() {

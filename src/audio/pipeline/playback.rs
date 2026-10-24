@@ -1,5 +1,5 @@
 use crate::jitter::{BufferedPacket, JitterBuffer};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use cpal::traits::{DeviceTrait, StreamTrait};
 use std::sync::{
     Arc, Mutex,
@@ -11,6 +11,7 @@ use tracing::{info, warn};
 
 use crate::audio::IncomingVoice;
 use crate::audio::config::{self, AudioConfig, OPUS_RATE};
+use crate::audio::diagnostics::{AudioStage, Diagnostics};
 
 #[derive(Debug, Clone)]
 pub struct JitterConfig {
@@ -27,6 +28,8 @@ pub fn run(
     jitter_cfg: Arc<Mutex<JitterConfig>>,
     last_remote_voice_ms: Arc<AtomicU64>,
     media_mixer: super::media::MediaMixer,
+    effects: super::effects::EffectQueue,
+    diagnostics: Arc<Diagnostics>,
 ) -> Result<()> {
     let mut decoder = opus::Decoder::new(OPUS_RATE, opus::Channels::Mono)?;
     let pb: Arc<Mutex<Vec<f32>>> = Arc::new(Mutex::new(Vec::new()));
@@ -37,51 +40,60 @@ pub fn run(
     let opus_frame = config::frame_samples(OPUS_RATE);
 
     let media_queues = media_mixer.queues.clone();
-    let stream = device.build_output_stream(
-        cfg.stream,
-        move |out: &mut [f32], _| {
-            let gain = (*vol2.lock().unwrap() / 100.0).clamp(0.0, 2.0);
-            let mut buf = pb2.lock().unwrap();
-            if out_channels == 1 {
-                let n = buf.len().min(out.len());
-                for (o, s) in out[..n].iter_mut().zip(buf[..n].iter()) {
-                    *o = s * gain;
+    let error_diagnostics = diagnostics.clone();
+    let effects_playback = effects.clone();
+    let stream = device
+        .build_output_stream(
+            cfg.stream,
+            move |out: &mut [f32], _| {
+                let gain = (*vol2.lock().unwrap() / 100.0).clamp(0.0, 2.0);
+                let mut buf = pb2.lock().unwrap();
+                if out_channels == 1 {
+                    let n = buf.len().min(out.len());
+                    for (o, s) in out[..n].iter_mut().zip(buf[..n].iter()) {
+                        *o = s * gain;
+                    }
+                    buf.drain(..n);
+                    out[n..].fill(0.0);
+                } else {
+                    let frames = out.len() / out_channels;
+                    for i in 0..frames {
+                        let sample = if i < buf.len() { buf[i] * gain } else { 0.0 };
+                        for ch in 0..out_channels {
+                            out[i * out_channels + ch] = sample;
+                        }
+                    }
+                    let drain_n = frames.min(buf.len());
+                    buf.drain(..drain_n);
                 }
-                buf.drain(..n);
-                out[n..].fill(0.0);
-            } else {
-                let frames = out.len() / out_channels;
-                for i in 0..frames {
-                    let sample = if i < buf.len() { buf[i] * gain } else { 0.0 };
-                    for ch in 0..out_channels {
-                        out[i * out_channels + ch] = sample;
+                effects_playback.mix_into(out, out_channels);
+                if let Ok(mut queues) = media_queues.lock() {
+                    for frame in out.chunks_mut(out_channels) {
+                        let mut mixed = [0.0f32; 2];
+                        for samples in queues.values_mut().filter_map(|queue| queue.pop_front()) {
+                            mixed[0] += samples[0];
+                            mixed[1] += samples[1];
+                        }
+                        for (channel, sample) in frame.iter_mut().enumerate() {
+                            let value = if out_channels == 1 || channel > 1 {
+                                (mixed[0] + mixed[1]) * 0.5
+                            } else {
+                                mixed[channel]
+                            };
+                            *sample = (*sample + value * gain).clamp(-1.0, 1.0);
+                        }
                     }
                 }
-                let drain_n = frames.min(buf.len());
-                buf.drain(..drain_n);
-            }
-            if let Ok(mut queues) = media_queues.lock() {
-                for frame in out.chunks_mut(out_channels) {
-                    let mut mixed = [0.0f32; 2];
-                    for samples in queues.values_mut().filter_map(|queue| queue.pop_front()) {
-                        mixed[0] += samples[0];
-                        mixed[1] += samples[1];
-                    }
-                    for (channel, sample) in frame.iter_mut().enumerate() {
-                        let value = if out_channels == 1 || channel > 1 {
-                            (mixed[0] + mixed[1]) * 0.5
-                        } else {
-                            mixed[channel]
-                        };
-                        *sample = (*sample + value * gain).clamp(-1.0, 1.0);
-                    }
-                }
-            }
-        },
-        |e| tracing::error!("output: {e}"),
-        None,
-    )?;
-    stream.play()?;
+            },
+            move |e| {
+                error_diagnostics.report(AudioStage::Playback, false, format!("output stream: {e}"))
+            },
+            None,
+        )
+        .context("cannot open the audio output stream")?;
+    stream
+        .play()
+        .context("cannot start the audio output stream")?;
     info!("playback started ({} Hz)", cfg.sample_rate);
 
     let clock = Instant::now();
@@ -121,6 +133,7 @@ pub fn run(
                         opus_data: pkt.opus_data,
                         arrived_at: clock.elapsed().as_millis() as u64,
                     });
+                    diagnostics.count_received();
                 }
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
@@ -138,6 +151,7 @@ pub fn run(
                 needs_resample,
                 cfg.sample_rate,
                 &pb,
+                &diagnostics,
             );
         }
         std::thread::sleep(Duration::from_millis(2));
@@ -152,6 +166,7 @@ fn decode_into_playback(
     needs_resample: bool,
     device_rate: u32,
     pb: &Arc<Mutex<Vec<f32>>>,
+    diagnostics: &Diagnostics,
 ) {
     let mut pcm = vec![0f32; opus_frame];
     match decoder.decode_float(data, &mut pcm, false) {
@@ -163,6 +178,7 @@ fn decode_into_playback(
                 pcm
             };
             pb.lock().unwrap().extend_from_slice(&samples);
+            diagnostics.count_decoded();
         }
         Err(e) => warn!("decode: {e}"),
     }

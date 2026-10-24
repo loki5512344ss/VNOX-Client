@@ -216,6 +216,7 @@
   "Reconnecting in {delay_secs}s (attempt {attempt})": "Повторное подключение через {delay_secs} с (попытка {attempt})",
   "Server error: {message}": "Ошибка сервера: {message}",
   "Microphone error: {e}": "Ошибка микрофона: {e}",
+  "Audio output error: {e}": "Ошибка вывода звука: {e}",
   "Cannot save audio settings: {error}": "Не удалось сохранить настройки звука: {error}",
   "Passphrases do not match": "Пароли не совпадают",
   "Passphrase must be at least 8 characters": "Пароль должен содержать минимум 8 символов",
