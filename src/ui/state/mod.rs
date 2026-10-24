@@ -8,6 +8,9 @@ pub use types::{ConnState, TrustPrompt, TrustPromptKind, UiState, VoiceUiState};
 
 use models::bookmark_label_from_address;
 
+/// Voice input mode of a fresh profile: 0 push to talk, 1 voice activation, 2 open microphone.
+pub const DEFAULT_VOICE_MODE: usize = 1;
+
 impl UiState {
     pub fn remove_bookmark(&mut self, index: usize) {
         if index < self.bookmarks.len() {

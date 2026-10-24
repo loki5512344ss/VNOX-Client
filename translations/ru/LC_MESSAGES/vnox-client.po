@@ -543,7 +543,7 @@ msgid "Stop watching"
 msgstr "Закрыть просмотр"
 
 msgid "System default"
-msgstr "Как в системе"
+msgstr "По умолчанию (системное)"
 
 msgid "System output"
 msgstr "Системный звук"

@@ -33,13 +33,17 @@ impl Default for UiState {
             mic_enabled: true,
             ptt_held: false,
             deafen: false,
-            vad_mode: 0,
+            vad_mode: crate::ui::state::DEFAULT_VOICE_MODE,
             voice_bitrate: 64.0,
             packet_interval: 1,
             mic_device: 0,
+            mic_device_id: String::new(),
 
             output_device: 0,
+            output_device_id: String::new(),
             output_volume: 90.0,
+            device_lists: Default::default(),
+            vad_mode_chosen: false,
 
             auto_reconnect: true,
 
