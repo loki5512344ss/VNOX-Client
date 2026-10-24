@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed (breaking): LNEx v3, TLS 1.3 control connection
+- The control connection is TLS 1.3 only (rustls, ALPN `vnox-lnex/3`). The custom X25519/HKDF/ChaCha20 TCP layer, the plaintext loopback shortcut and the `lnex://` plaintext meaning are removed. Protocol version `v3`; old gateways are refused with an explicit error, no fallback.
+- Server trust: SPKI SHA-256 pin stored in `~/.config/vnox/known_servers.json` (trust on first use with a confirmation dialog, RU/EN), public CA certificates accepted without a prompt, a changed fingerprint or server identity is blocked and offers "Forget this server".
+- Client auth signatures are bound to the TLS exporter and cannot be replayed on another connection.
+- `vnox-e2e-voice` now needs `--fingerprint HEX` or `--trust-first-use`.
+- Design and trust model: VNOX-Server `docs/02-protocol/tls.md`.
+
 ### Added — Phase 2 guild member list + identity export/import + channel rate limit (fourth batch)
 
 #### Phase 2 guild member list with kick / role-assign UI (Phase E4)
