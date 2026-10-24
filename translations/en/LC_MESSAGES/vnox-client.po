@@ -14,6 +14,9 @@ msgstr "Accept"
 msgid "Add a passphrase to encrypt your saved secret key."
 msgstr "Add a passphrase to encrypt your saved secret key."
 
+msgid "Add an integration"
+msgstr "Add an integration"
+
 msgid "Add by ID"
 msgstr "Add by ID"
 
@@ -28,6 +31,9 @@ msgstr "All"
 
 msgid "All friends"
 msgstr "All friends"
+
+msgid "An integration can post only in this channel, using its own identity."
+msgstr "An integration can post only in this channel, using its own identity."
 
 msgid "App theme"
 msgstr "App theme"
@@ -62,17 +68,31 @@ msgstr "Blocked"
 msgid "Blocked users"
 msgstr "Blocked users"
 
+msgid "Broadcast"
+msgstr "Broadcast"
+
+msgid "Broadcasting · {n} viewer"
+msgid_plural "Broadcasting · {n} viewers"
+msgstr[0] "Broadcasting · {n} viewer"
+msgstr[1] "Broadcasting · {n} viewers"
+
 msgid "CSS variables in :root control colours and text size. CSS selectors, layout rules and external resources are not supported."
 msgstr "CSS variables in :root control colours and text size. CSS selectors, layout rules and external resources are not supported."
 
 msgid "Cancel"
 msgstr "Cancel"
 
+msgid "Cancel broadcast"
+msgstr "Cancel broadcast"
+
 msgid "Change passphrase"
 msgstr "Change passphrase"
 
 msgid "Change photo"
 msgstr "Change photo"
+
+msgid "Channel webhooks"
+msgstr "Channel webhooks"
 
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Choose a screen or window in the system dialog…"
@@ -98,6 +118,9 @@ msgstr "Choose your language. Changes apply immediately."
 msgid "Choose your microphone and audio output."
 msgstr "Choose your microphone and audio output."
 
+msgid "Close"
+msgstr "Close"
+
 msgid "Collapse"
 msgstr "Collapse"
 
@@ -107,14 +130,23 @@ msgstr "Connect"
 msgid "Connect to a server"
 msgstr "Connect to a server"
 
+msgid "Connecting to broadcast…"
+msgstr "Connecting to broadcast…"
+
 msgid "Connecting…"
 msgstr "Connecting…"
+
+msgid "Copy and hide"
+msgstr "Copy and hide"
 
 msgid "Copy this content into a file and keep it separately from this device."
 msgstr "Copy this content into a file and keep it separately from this device."
 
 msgid "Create backup"
 msgstr "Create backup"
+
+msgid "Create webhook"
+msgstr "Create webhook"
 
 msgid "Crop photo"
 msgstr "Crop photo"
@@ -188,8 +220,14 @@ msgstr "For example: /home/user/themes/my-vnox.css"
 msgid "Friends"
 msgstr "Friends"
 
+msgid "GitHub updates"
+msgstr "GitHub updates"
+
 msgid "Headphones or speakers"
 msgstr "Headphones or speakers"
+
+msgid "Hide secret"
+msgstr "Hide secret"
 
 msgid "Hold here to talk"
 msgstr "Hold here to talk"
@@ -209,8 +247,17 @@ msgstr "Importing replaces your saved profile. Back up your current keys first."
 msgid "In voice"
 msgstr "In voice"
 
+msgid "Incoming message"
+msgstr "Incoming message"
+
 msgid "Incoming requests"
 msgstr "Incoming requests"
+
+msgid "Integration name"
+msgstr "Integration name"
+
+msgid "It is shown once. Closing this window or hiding it removes it from the client."
+msgstr "It is shown once. Closing this window or hiding it removes it from the client."
 
 msgid "Join"
 msgstr "Join"
@@ -220,6 +267,9 @@ msgstr "Joining voice…"
 
 msgid "Keep your keys in a safe place to restore your profile on another device."
 msgstr "Keep your keys in a safe place to restore your profile on another device."
+
+msgid "LIVE"
+msgstr "LIVE"
 
 msgid "LOCAL PREVIEW"
 msgstr "LOCAL PREVIEW"
@@ -238,9 +288,6 @@ msgstr "Less bandwidth"
 
 msgid "Light"
 msgstr "Light"
-
-msgid "Local capture is available. Broadcasting to other members is not available until the media transport is connected."
-msgstr "Local capture is available. Broadcasting to other members is not available until the media transport is connected."
 
 msgid "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 msgstr "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
@@ -269,8 +316,14 @@ msgstr "Microphone is transmitting"
 msgid "Microphone uses your existing voice controls. This preview never enables or mixes it."
 msgstr "Microphone uses your existing voice controls. This preview never enables or mixes it."
 
+msgid "Mute broadcast"
+msgstr "Mute broadcast"
+
 msgid "Mute microphone"
 msgstr "Mute microphone"
+
+msgid "New deliveries stop. Existing messages stay in the channel."
+msgstr "New deliveries stop. Existing messages stay in the channel."
 
 msgid "New passphrase · at least 8 characters"
 msgstr "New passphrase · at least 8 characters"
@@ -299,6 +352,9 @@ msgstr "No passphrase"
 msgid "No saved servers yet."
 msgstr "No saved servers yet."
 
+msgid "No webhooks yet. Add an integration below."
+msgstr "No webhooks yet. Add an integration below."
+
 msgid "Nothing is being broadcast"
 msgstr "Nothing is being broadcast"
 
@@ -317,6 +373,12 @@ msgstr "Online friends"
 msgid "Only a currently playing application can be selected. If it closes, capture stops without switching sources."
 msgstr "Only a currently playing application can be selected. If it closes, capture stops without switching sources."
 
+msgid "Only public HTTPS destinations. Events: message.created."
+msgstr "Only public HTTPS destinations. Events: message.created."
+
+msgid "Only the server owner or members with Manage Webhooks can change integrations."
+msgstr "Only the server owner or members with Manage Webhooks can change integrations."
+
 msgid "Open"
 msgstr "Open"
 
@@ -325,6 +387,9 @@ msgstr "Open a friend's profile to send a message."
 
 msgid "Open microphone"
 msgstr "Open microphone"
+
+msgid "Outgoing events"
+msgstr "Outgoing events"
 
 msgid "Photo"
 msgstr "Photo"
@@ -341,6 +406,9 @@ msgstr "Preview"
 msgid "Preview active · not broadcasting"
 msgstr "Preview active · not broadcasting"
 
+msgid "Preview stays local until you start broadcasting. Only members of your voice channel can watch."
+msgstr "Preview stays local until you start broadcasting. Only members of your voice channel can watch."
+
 msgid "Profile and keys"
 msgstr "Profile and keys"
 
@@ -352,6 +420,9 @@ msgstr "Profile photo"
 
 msgid "Push to talk"
 msgstr "Push to talk"
+
+msgid "Receive updates here, or send signed channel events to your own service."
+msgstr "Receive updates here, or send signed channel events to your own service."
 
 msgid "Reconnect automatically"
 msgstr "Reconnect automatically"
@@ -383,8 +454,29 @@ msgstr "Reset"
 msgid "Reset crop"
 msgstr "Reset crop"
 
+msgid "Revoke"
+msgstr "Revoke"
+
+msgid "Revoke this webhook?"
+msgstr "Revoke this webhook?"
+
+msgid "Revoke webhook"
+msgstr "Revoke webhook"
+
+msgid "Rotate"
+msgstr "Rotate"
+
+msgid "Rotate secret"
+msgstr "Rotate secret"
+
+msgid "Rotate this secret?"
+msgstr "Rotate this secret?"
+
 msgid "Save passphrase"
 msgstr "Save passphrase"
+
+msgid "Save this secret now"
+msgstr "Save this secret now"
 
 msgid "Saved servers"
 msgstr "Saved servers"
@@ -416,8 +508,20 @@ msgstr "Share audio"
 msgid "Speaking"
 msgstr "Speaking"
 
+msgid "Start broadcast"
+msgstr "Start broadcast"
+
+msgid "Starting broadcast…"
+msgstr "Starting broadcast…"
+
 msgid "Stop"
 msgstr "Stop"
+
+msgid "Stop broadcast"
+msgstr "Stop broadcast"
+
+msgid "Stop watching"
+msgstr "Stop watching"
 
 msgid "System default"
 msgstr "System default"
@@ -436,6 +540,9 @@ msgstr "Text size"
 
 msgid "The backup passphrase is optional. Without it, your backup contains an unprotected secret key."
 msgstr "The backup passphrase is optional. Without it, your backup contains an unprotected secret key."
+
+msgid "The old secret stops working. Update the external integration with the new secret."
+msgstr "The old secret stops working. Update the external integration with the new secret."
 
 msgid "Theme editor"
 msgstr "Theme editor"
@@ -458,11 +565,20 @@ msgstr "Unlock"
 msgid "Unlock profile"
 msgstr "Unlock profile"
 
+msgid "Unmute broadcast"
+msgstr "Unmute broadcast"
+
 msgid "Unmute microphone"
 msgstr "Unmute microphone"
 
 msgid "Use photo"
 msgstr "Use photo"
+
+msgid "Use this key to verify X-Vnox-Signature over the timestamp and raw request body."
+msgstr "Use this key to verify X-Vnox-Signature over the timestamp and raw request body."
+
+msgid "Use your server's HTTPS webhook endpoint. Generic integrations send this secret in Authorization: Bearer; GitHub uses it as the webhook secret."
+msgstr "Use your server's HTTPS webhook endpoint. Generic integrations send this secret in Authorization: Bearer; GitHub uses it as the webhook secret."
 
 msgid "Video, application audio and your microphone stay separate."
 msgstr "Video, application audio and your microphone stay separate."
@@ -487,6 +603,18 @@ msgstr "Voice rooms"
 
 msgid "Volume"
 msgstr "Volume"
+
+msgid "Waiting for the server…"
+msgstr "Waiting for the server…"
+
+msgid "Watch broadcast"
+msgstr "Watch broadcast"
+
+msgid "Webhook secret"
+msgstr "Webhook secret"
+
+msgid "Webhooks"
+msgstr "Webhooks"
 
 msgid "Your key"
 msgstr "Your key"

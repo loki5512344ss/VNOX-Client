@@ -26,11 +26,16 @@ name = "vnox-e2e-voice"
 path = "src/bin/e2e_voice.rs"
 
 [build-dependencies]
+prost-build = "0.14"
 slint-build = "=1.18.1"
 # Compatible compiler utility before its unused bincode integration was added.
 typed-index-collections = "=3.2.3"
 
 [dependencies]
+prost = "0.14"
+tokio-rustls = "0.26"
+rustls = "0.23"
+webpki-roots = "1"
 tokio              = { version = "1.54", features = ["full"] }
 serde              = { version = "1", features = ["derive"] }
 serde_json         = "1"
@@ -61,13 +66,15 @@ rfd                = { version = "0.17.2", default-features = false, features = 
 default = ["screen-capture"]
 rnnoise = ["dep:nnnoiseless"]
 
-screen-capture = ["dep:zbus", "dep:gstreamer", "dep:gstreamer-app", "dep:gstreamer-video"]
+screen-capture = ["dep:zbus", "dep:gstreamer", "dep:gstreamer-app", "dep:gstreamer-video", "dep:gstreamer-webrtc", "dep:gstreamer-sdp"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus = { version = "6.1", optional = true }
 gstreamer = { version = "0.25.2", optional = true }
 gstreamer-app = { version = "0.25.2", optional = true }
 gstreamer-video = { version = "0.25.2", optional = true }
+gstreamer-webrtc = { version = "0.25.4", optional = true }
+gstreamer-sdp = { version = "0.25.3", optional = true }
 
 # Compatibility backports to maintained zbus 6; see patches/README.md.
 [patch.crates-io]

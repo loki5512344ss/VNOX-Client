@@ -1,5 +1,5 @@
+use crate::net::wire;
 use anyhow::Result;
-use serde_json;
 use tokio::sync::mpsc;
 
 use super::super::super::payloads::*;
@@ -8,35 +8,35 @@ use super::super::super::types::*;
 pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Result<()> {
     match pid {
         PID_GUILD_LIST => {
-            let p: GuildListPayload = serde_json::from_slice(payload)?;
+            let p: GuildListPayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::GuildList {
                     guilds: p
                         .guilds
                         .into_iter()
                         .map(|g| GuildInfo {
-                            guild_id: g.guild_id,
+                            guild_id: g.id,
                             name: g.name,
                             owner_id: g.owner_id,
-                            icon_url: g.icon_url,
-                            member_count: g.member_count,
+                            icon_url: None,
+                            member_count: g.member_count.clamp(0, u32::MAX as i64) as u32,
                         })
                         .collect(),
                 })
                 .await;
         }
         PID_GUILD_CREATE => {
-            let p: GuildInfoPayload = serde_json::from_slice(payload)?;
+            let p: GuildInfoPayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::GuildCreated {
-                    guild_id: p.guild_id,
+                    guild_id: p.id,
                     name: p.name,
                     owner_id: p.owner_id,
                 })
                 .await;
         }
         PID_GUILD_DELETE => {
-            let p: GuildDeletePayload = serde_json::from_slice(payload)?;
+            let p: GuildDeletePayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::GuildDeleted {
                     guild_id: p.guild_id,
@@ -44,26 +44,26 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .await;
         }
         PID_GUILD_MEMBER_JOIN => {
-            let p: serde_json::Value = serde_json::from_slice(payload)?;
+            let p: crate::net::wire::GuildMemberJoin = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::GuildMemberJoined {
-                    guild_id: p["guild_id"].as_str().unwrap_or_default().into(),
-                    user_id: p["user_id"].as_str().unwrap_or_default().into(),
-                    nickname: p["nickname"].as_str().unwrap_or_default().into(),
+                    guild_id: p.guild_id,
+                    user_id: String::new(),
+                    nickname: String::new(),
                 })
                 .await;
         }
         PID_GUILD_MEMBER_LEAVE => {
-            let p: serde_json::Value = serde_json::from_slice(payload)?;
+            let p: crate::net::wire::GuildMemberLeave = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::GuildMemberLeft {
-                    guild_id: p["guild_id"].as_str().unwrap_or_default().into(),
-                    user_id: p["user_id"].as_str().unwrap_or_default().into(),
+                    guild_id: p.guild_id,
+                    user_id: p.user_id,
                 })
                 .await;
         }
         PID_USER_ROLE_UPDATE => {
-            let p: UserRoleUpdatePayload = serde_json::from_slice(payload)?;
+            let p: UserRoleUpdatePayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::UserColor {
                     user_id: p.user_id,
@@ -72,7 +72,7 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .await;
         }
         PID_PRESENCE_SYNC => {
-            let p: PresenceSyncPayload = serde_json::from_slice(payload)?;
+            let p: PresenceSyncPayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::PresenceSync {
                     presences: p
@@ -81,8 +81,8 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                         .map(|p| PresenceInfo {
                             user_id: p.user_id,
                             status: p.status,
-                            custom_status: p.custom_status,
-                            activity: p.activity,
+                            custom_status: None,
+                            activity: p.activity_type,
                             activity_text: p.activity_text,
                         })
                         .collect(),
@@ -90,27 +90,27 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .await;
         }
         PID_PRESENCE_EVENT => {
-            let p: PresenceEventPayload = serde_json::from_slice(payload)?;
+            let p: PresenceEventPayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::PresenceUpdated {
                     user_id: p.user_id,
                     status: p.status,
-                    custom_status: p.custom_status,
-                    activity: p.activity,
+                    custom_status: None,
+                    activity: p.activity_type,
                 })
                 .await;
         }
         PID_GUILD_MEMBER_KICK => {
-            let p: serde_json::Value = serde_json::from_slice(payload)?;
+            let p: crate::net::wire::GuildMemberKick = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::GuildMemberKicked {
-                    guild_id: p["guild_id"].as_str().unwrap_or_default().into(),
-                    user_id: p["user_id"].as_str().unwrap_or_default().into(),
+                    guild_id: p.guild_id,
+                    user_id: p.user_id,
                 })
                 .await;
         }
         PID_INVITE_CREATE => {
-            let p: InviteInfoPayload = serde_json::from_slice(payload)?;
+            let p: InviteInfoPayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::InviteCreated {
                     id: p.id,
@@ -126,16 +126,16 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .await;
         }
         PID_INVITE_ACCEPT => {
-            let p: serde_json::Value = serde_json::from_slice(payload)?;
+            let p: crate::net::wire::InviteAccept = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::InviteAccepted {
-                    guild_id: p["guild_id"].as_str().unwrap_or_default().into(),
-                    guild_name: p["guild_name"].as_str().unwrap_or_default().into(),
+                    guild_id: p.guild_id,
+                    guild_name: p.guild_name,
                 })
                 .await;
         }
         PID_INVITE_DELETE => {
-            let p: InviteDeletePayload = serde_json::from_slice(payload)?;
+            let p: InviteDeletePayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::InviteDeleted {
                     guild_id: p.guild_id,
@@ -144,17 +144,17 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .await;
         }
         PID_ROLE_CREATE => {
-            let p: serde_json::Value = serde_json::from_slice(payload)?;
+            let p: crate::net::wire::RoleCreate = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::RoleCreated {
-                    role_id: p["id"].as_str().unwrap_or_default().into(),
-                    guild_id: p["guild_id"].as_str().unwrap_or_default().into(),
-                    name: p["name"].as_str().unwrap_or_default().into(),
+                    role_id: p.id,
+                    guild_id: p.guild_id,
+                    name: p.name,
                 })
                 .await;
         }
         PID_ROLE_DELETE => {
-            let p: RoleDeletePayload = serde_json::from_slice(payload)?;
+            let p: RoleDeletePayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::RoleDeleted {
                     role_id: p.role_id,
@@ -163,7 +163,7 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .await;
         }
         PID_GUILD_AUDIT_LOG => {
-            let p: GuildAuditLogPayload = serde_json::from_slice(payload)?;
+            let p: GuildAuditLogPayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::GuildAuditLog {
                     guild_id: p.guild_id,
@@ -172,7 +172,7 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .await;
         }
         PID_GUILD_MEMBER_LIST => {
-            let p: GuildMemberListPayload = serde_json::from_slice(payload)?;
+            let p: GuildMemberListPayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::GuildMemberList {
                     guild_id: p.guild_id,
@@ -181,7 +181,7 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .await;
         }
         PID_GUILD_ROLE_LIST => {
-            let p: GuildRoleListPayload = serde_json::from_slice(payload)?;
+            let p: GuildRoleListPayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::GuildRoleList {
                     guild_id: p.guild_id,
@@ -190,41 +190,20 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .await;
         }
         PID_BLOCK_LIST => {
-            // Server may send {"blocked": [...]} — try to parse properly first,
-            // fall back to JSON value extraction.
-            let blocked: Vec<String> = match serde_json::from_slice::<BlockListPayload>(payload) {
-                Ok(p) => p.blocked,
-                Err(_) => {
-                    let v: serde_json::Value = serde_json::from_slice(payload)?;
-                    v["blocked"]
-                        .as_array()
-                        .map(|arr| {
-                            arr.iter()
-                                .filter_map(|x| x.as_str().map(String::from))
-                                .collect()
-                        })
-                        .unwrap_or_default()
-                }
-            };
-            let _ = tx.send(NetEvent::BlockList { blocked }).await;
+            let p: BlockListPayload = wire::decode(payload)?;
+            let _ = tx.send(NetEvent::BlockList { blocked: p.blocked }).await;
         }
-        PID_BLOCK_USER => {
-            let v: serde_json::Value = serde_json::from_slice(payload).unwrap_or_default();
-            let user_id = v["user_id"]
-                .as_str()
-                .or_else(|| v["blocked"].as_str())
-                .unwrap_or_default()
-                .to_string();
-            let _ = tx.send(NetEvent::BlockedUser { user_id }).await;
-        }
-        PID_UNBLOCK_USER => {
-            let v: serde_json::Value = serde_json::from_slice(payload).unwrap_or_default();
-            let user_id = v["user_id"]
-                .as_str()
-                .or_else(|| v["unblocked"].as_str())
-                .unwrap_or_default()
-                .to_string();
-            let _ = tx.send(NetEvent::UnblockedUser { user_id }).await;
+        PID_BLOCK_USER | PID_UNBLOCK_USER => {
+            let p: crate::net::wire::SimpleResponse = wire::decode(payload)?;
+            if p.ok {
+                let user_id = p.user_id.unwrap_or_default();
+                let event = if pid == PID_BLOCK_USER {
+                    NetEvent::BlockedUser { user_id }
+                } else {
+                    NetEvent::UnblockedUser { user_id }
+                };
+                let _ = tx.send(event).await;
+            }
         }
         _ => {}
     }

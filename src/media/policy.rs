@@ -107,3 +107,28 @@ mod tests {
         );
     }
 }
+
+/// One bounded independent PCM source, ready for an Opus track.
+#[derive(Clone, Debug)]
+pub struct AudioFrame {
+    pub samples: Vec<f32>,
+    pub rate: u32,
+    pub channels: u16,
+}
+impl AudioFrame {
+    pub fn validate(&self) -> Result<(), String> {
+        if self.rate != 48_000
+            || !(1..=2).contains(&self.channels)
+            || self.samples.len() > 48_000 * 2
+            || self.samples.is_empty()
+            || !self
+                .samples
+                .len()
+                .is_multiple_of(usize::from(self.channels))
+            || self.samples.iter().any(|sample| !sample.is_finite())
+        {
+            return Err("Invalid or unbounded PCM frame".into());
+        }
+        Ok(())
+    }
+}

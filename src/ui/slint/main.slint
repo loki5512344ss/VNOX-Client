@@ -1,4 +1,5 @@
-export { ScreenShareWindow } from "screen-share.slint";
+export { WebhookWindow, WebhookRow } from "webhooks.slint";
+export { ScreenShareWindow, ScreenViewerWindow } from "screen-share.slint";
 export { UnlockWindow } from "unlock.slint";
 export { Theme } from "theme.slint";
 import { Theme, ActionButton } from "theme.slint";
@@ -128,6 +129,7 @@ export component MainWindow inherits Window {
     callback friend-input-edited(string);
     callback open-settings();
     callback open-screen-share();
+    callback open-webhooks();
     callback show-voice-view();
     callback show-friends-view();
     callback audio-settings-changed(int, int, float, int, float);
@@ -231,6 +233,7 @@ export component MainWindow inherits Window {
             members: root.members;
             input-text <=> root.input-text;
             members-visible: root.members-visible && root.width > 1100px;
+            open-webhooks => { root.open-webhooks(); }
             toggle-members => { root.members-visible = !root.members-visible; }
             input-edited(text) => { root.input-edited(text); }
             is-dm: root.is-dm;

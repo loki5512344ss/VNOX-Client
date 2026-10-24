@@ -11,7 +11,35 @@ mod social;
 
 pub async fn incoming(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Result<()> {
     match pid {
-        PID_CHANNEL_STATE
+        PID_MEDIA_EVENT => {
+            let event = crate::net::wire::decode(payload)?;
+            let _ = tx.send(NetEvent::MediaEvent(event)).await;
+        }
+        PID_WEBHOOK_RESULT => {
+            let result: crate::net::wire::WebhookResult = crate::net::wire::decode(payload)?;
+            let _ = tx
+                .send(NetEvent::WebhookResult(WebhookManagementResult {
+                    hook: result.hook,
+                    secret: result.secret,
+                    request_id: result.request_id,
+                }))
+                .await;
+        }
+        PID_WEBHOOK_ERROR_RESULT => {
+            let _ = tx
+                .send(NetEvent::WebhookError(crate::net::wire::decode(payload)?))
+                .await;
+        }
+        PID_WEBHOOK_LIST_RESULT => {
+            let _ = tx
+                .send(NetEvent::WebhookList(crate::net::wire::decode(payload)?))
+                .await;
+        }
+
+        PID_CHANNEL_CREATE
+        | PID_CHANNEL_DELETE
+        | PID_CHANNEL_LIST
+        | PID_CHANNEL_STATE
         | PID_CHAT_MESSAGE
         | PID_CHAT_HISTORY
         | PID_USER_JOIN
@@ -36,7 +64,13 @@ pub async fn incoming(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> 
         | PID_E2EE_DM_MESSAGE
         | PID_E2EE_DM_HISTORY => dm::handle(pid, payload, tx).await?,
 
-        PID_GUILD_LIST
+        PID_BLOCK_LIST
+        | PID_BLOCK_USER
+        | PID_UNBLOCK_USER
+        | PID_GUILD_AUDIT_LOG
+        | PID_GUILD_MEMBER_LIST
+        | PID_GUILD_ROLE_LIST
+        | PID_GUILD_LIST
         | PID_GUILD_CREATE
         | PID_GUILD_DELETE
         | PID_GUILD_MEMBER_JOIN

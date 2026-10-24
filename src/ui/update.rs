@@ -10,12 +10,42 @@ use crate::AppState;
 pub fn process_net_events(state: &mut AppState) {
     while let Some(event) = state.net.try_recv() {
         match event {
+            NetEvent::VoiceRevoked { channel_id } => {
+                if state.voice_channel.as_deref() == Some(channel_id.as_str())
+                    || state.ui.voice_target.as_deref() == Some(channel_id.as_str())
+                {
+                    state.ui.voice = VoiceUiState::Off;
+                    state.ui.voice_target = None;
+                    state.voice_channel = None;
+                    state.audio = None;
+                    state.last_pipeline_config = None;
+                }
+            }
+
+            NetEvent::MediaEvent(event) => crate::ui::media::on_event(event),
+            NetEvent::WebhookResult(result) => {
+                if let Some(ui) = &state.webhooks {
+                    ui.receive_result(&result.request_id, result.hook, result.secret);
+                }
+            }
+            NetEvent::WebhookList(result) => {
+                if let Some(ui) = &state.webhooks {
+                    ui.receive_list(&result.request_id, result.hooks);
+                }
+            }
+            NetEvent::WebhookError(result) => {
+                if let Some(ui) = &state.webhooks {
+                    ui.receive_error(&result.request_id, result.code);
+                }
+            }
+
             NetEvent::Connected {
                 session_id,
                 node_name,
                 restored,
                 private_mode,
             } => {
+                state.connection_generation = state.connection_generation.wrapping_add(1);
                 state.ui.conn = ConnState::Connected {
                     session_id,
                     node_name: node_name.clone(),
@@ -46,6 +76,9 @@ pub fn process_net_events(state: &mut AppState) {
                 }
             }
             NetEvent::Disconnected { reason, will_retry } => {
+                if let Some(ui) = &state.webhooks {
+                    ui.disconnected();
+                }
                 state.ui.voice = VoiceUiState::Off;
                 state.audio = None;
                 state.voice_channel = None;
@@ -308,6 +341,11 @@ fn process_net_event(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
         | NetEvent::PresenceSync { .. }
         | NetEvent::PresenceUpdated { .. } => status_handle(ui, net, event),
 
+        NetEvent::VoiceRevoked { .. }
+        | NetEvent::MediaEvent(_)
+        | NetEvent::WebhookResult(_)
+        | NetEvent::WebhookList(_)
+        | NetEvent::WebhookError(_) => unreachable!("handled before generic UI dispatch"),
         NetEvent::Connected { .. }
         | NetEvent::Disconnected { .. }
         | NetEvent::Reconnecting { .. }
@@ -532,6 +570,9 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
             ui.scroll_bottom = true;
         }
         NetEvent::Error { message, .. } => {
+            if message.starts_with("media:") {
+                crate::ui::media::on_error(&message);
+            }
             ui.status_msg = Some(crate::ui::i18n::Message::with(
                 "Server error: {message}",
                 vec![("message", message.to_string())],
