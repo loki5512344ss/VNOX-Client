@@ -1,0 +1,101 @@
+{
+  "i-slint-backend-winit": {
+    "version": "1.18.1",
+    "source": "https://crates.io/api/v1/crates/i-slint-backend-winit/1.18.1/download",
+    "archive_sha256": "dae4fcf1b19e9cb109984d2af87d2b9485388c619265bff71dd523133888bee2",
+    "upstream_vcs": {
+      "git": {
+        "sha1": "372cf0ee5577c3dfec309a45e7b778ba4e81b734"
+      },
+      "path_in_vcs": "internal/backends/winit"
+    }
+  },
+  "accesskit_unix": {
+    "version": "0.22.1",
+    "source": "https://crates.io/api/v1/crates/accesskit_unix/0.22.1/download",
+    "archive_sha256": "03e156ed3802e35eefe894ef2671bc6c889303d8a7e110b5e1b48f504b91362f",
+    "upstream_vcs": {
+      "git": {
+        "sha1": "c88605b96d04431f9c3c792464a0f2f253480e94"
+      },
+      "path_in_vcs": "platforms/unix"
+    }
+  },
+  "accesskit_atspi_common": {
+    "version": "0.19.1",
+    "source": "https://crates.io/api/v1/crates/accesskit_atspi_common/0.19.1/download",
+    "archive_sha256": "023da0e5097f46df7092d5280b02efb9bbf8d93298daeced42652463e357d636",
+    "upstream_vcs": {
+      "git": {
+        "sha1": "c88605b96d04431f9c3c792464a0f2f253480e94"
+      },
+      "path_in_vcs": "platforms/atspi-common"
+    }
+  },
+  "atspi": {
+    "version": "0.29.0",
+    "source": "https://crates.io/api/v1/crates/atspi/0.29.0/download",
+    "archive_sha256": "c77886257be21c9cd89a4ae7e64860c6f0eefca799bb79127913052bd0eefb3d",
+    "upstream_vcs": {
+      "git": {
+        "sha1": "f486755b9bf993613f63a779133aafc54925004a"
+      },
+      "path_in_vcs": "atspi"
+    }
+  },
+  "atspi-common": {
+    "version": "0.13.0",
+    "source": "https://crates.io/api/v1/crates/atspi-common/0.13.0/download",
+    "archive_sha256": "20c5617155740c98003016429ad13fe43ce7a77b007479350a9f8bf95a29f63d",
+    "upstream_vcs": {
+      "git": {
+        "sha1": "f486755b9bf993613f63a779133aafc54925004a"
+      },
+      "path_in_vcs": "atspi-common"
+    }
+  },
+  "atspi-proxies": {
+    "version": "0.13.0",
+    "source": "https://crates.io/api/v1/crates/atspi-proxies/0.13.0/download",
+    "archive_sha256": "2230e48787ed3eb4088996eab66a32ca20c0b67bbd4fd6cdfe79f04f1f04c9fc",
+    "upstream_vcs": {
+      "git": {
+        "sha1": "f486755b9bf993613f63a779133aafc54925004a"
+      },
+      "path_in_vcs": "atspi-proxies"
+    }
+  },
+  "zbus-lockstep": {
+    "version": "0.5.2",
+    "source": "https://crates.io/api/v1/crates/zbus-lockstep/0.5.2/download",
+    "archive_sha256": "6998de05217a084b7578728a9443d04ea4cd80f2a0839b8d78770b76ccd45863",
+    "upstream_vcs": {
+      "git": {
+        "sha1": "9bda5264dfe1dc7eaa7738f839ff977315c31b84"
+      },
+      "path_in_vcs": "zbus-lockstep"
+    }
+  },
+  "zbus-lockstep-macros": {
+    "version": "0.5.2",
+    "source": "https://crates.io/api/v1/crates/zbus-lockstep-macros/0.5.2/download",
+    "archive_sha256": "10da05367f3a7b7553c8cdf8fa91aee6b64afebe32b51c95177957efc47ca3a0",
+    "upstream_vcs": {
+      "git": {
+        "sha1": "9bda5264dfe1dc7eaa7738f839ff977315c31b84"
+      },
+      "path_in_vcs": "zbus-lockstep-macros"
+    }
+  },
+  "sctk-adwaita": {
+    "version": "0.10.1",
+    "source": "https://crates.io/api/v1/crates/sctk-adwaita/0.10.1/download",
+    "archive_sha256": "b6277f0217056f77f1d8f49f2950ac6c278c0d607c45f5ee99328d792ede24ec",
+    "upstream_vcs": {
+      "git": {
+        "sha1": "d5f343c45c04d4a026db57f76760819b7325db00"
+      },
+      "path_in_vcs": ""
+    }
+  }
+}

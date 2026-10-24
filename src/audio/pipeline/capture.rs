@@ -22,6 +22,7 @@ pub fn run(
     frame_ms: u32,
     bitrate_bps: Arc<AtomicU32>,
     local_speaking: Arc<AtomicBool>,
+    stopped: Arc<AtomicBool>,
 ) -> Result<()> {
     let mut encoder = opus::Encoder::new(OPUS_RATE, opus::Channels::Mono, opus::Application::Voip)?;
     let mut last_bitrate_bps: u32 = 0;
@@ -58,7 +59,7 @@ pub fn run(
     stream.play()?;
     info!("capture started ({} Hz)", cfg.sample_rate);
 
-    loop {
+    while !stopped.load(Ordering::Acquire) {
         std::thread::sleep(std::time::Duration::from_millis(5));
         let mut b = buf.lock().unwrap();
         while b.len() >= capture_frame {
@@ -115,6 +116,7 @@ pub fn run(
             b = buf.lock().unwrap();
         }
     }
+    Ok(())
 }
 
 fn frame_samples_at(sample_rate: u32, frame_ms: u32) -> usize {

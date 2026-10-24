@@ -66,12 +66,9 @@ pub async fn session_loop(
                 let pkt = result?;
                 if pkt.packet_id == PID_CHANNEL_STATE
                     && let Ok(p) = serde_json::from_slice::<ChannelStatePayload>(&pkt.payload)
+                    && !p.voice_endpoint.is_empty()
                 {
-                    voice_endpoint = if p.voice_endpoint.is_empty() {
-                        None
-                    } else {
-                        p.voice_endpoint.parse().ok()
-                    };
+                    voice_endpoint = p.voice_endpoint.parse().ok();
                 }
                 internal::dispatch::incoming(pkt.packet_id, &pkt.payload, event_tx).await?;
             }

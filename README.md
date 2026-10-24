@@ -3,7 +3,7 @@
 > Native desktop client for VNOX. Voice, text, no cloud.
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-[![Rust](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org/)
+[![Rust](https://img.shields.io/badge/rust-1.94%2B-orange.svg)](https://www.rust-lang.org/)
 [![Status: Phase 1](https://img.shields.io/badge/status-phase%201%20%E2%80%94%20implemented-yellow.svg)](docs/00-status.md)
 
 ---
@@ -68,7 +68,9 @@ See [docs/00-status.md](docs/00-status.md) for a full breakdown.
 
 ## Quick start
 
-**Requirements:** Rust 1.85+, a running [VNOX Server](https://github.com/loki5512344/Vnox)
+**Requirements:** Rust 1.94+, a running [VNOX Server](https://github.com/loki5512344/Vnox)
+
+Linux builds also need audio/protocol prerequisites and FreeType/fontconfig development libraries (`libfreetype6-dev libfontconfig1-dev` on Ubuntu); native file selection uses the desktop portal.
 
 ```bash
 # Terminal 1 — gateway

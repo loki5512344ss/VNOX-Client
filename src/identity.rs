@@ -1,6 +1,5 @@
 use anyhow::Result;
 use ed25519_dalek::{SigningKey, VerifyingKey};
-use rand::rngs::OsRng;
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
@@ -65,7 +64,7 @@ pub fn load_or_generate() -> Result<Identity> {
     }
 
     // Generate new keypair and save as plain vault.
-    let signing_key = SigningKey::generate(&mut OsRng);
+    let signing_key = SigningKey::generate(&mut rand::rng());
     let verifying_key = signing_key.verifying_key();
     let identity = Identity {
         nickname: "user".into(),
@@ -116,7 +115,7 @@ pub fn is_vault_encrypted() -> bool {
 
 /// Ephemeral identity for tests (not persisted).
 pub fn generate(nickname: &str) -> Identity {
-    let signing_key = SigningKey::generate(&mut OsRng);
+    let signing_key = SigningKey::generate(&mut rand::rng());
     let verifying_key = signing_key.verifying_key();
     Identity {
         nickname: nickname.into(),

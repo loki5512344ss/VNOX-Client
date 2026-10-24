@@ -57,16 +57,16 @@ impl Vault {
             });
         }
         let mut salt = [0u8; SALT_LEN];
-        rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut salt);
+        rand::Rng::fill_bytes(&mut rand::rng(), &mut salt);
         let mut nonce_bytes = [0u8; NONCE_LEN];
-        rand::RngCore::fill_bytes(&mut rand::thread_rng(), &mut nonce_bytes);
+        rand::Rng::fill_bytes(&mut rand::rng(), &mut nonce_bytes);
 
         let key = derive_key(passphrase.unwrap(), &salt)?;
         let cipher = ChaCha20Poly1305::new_from_slice(&key)
             .map_err(|e| anyhow::anyhow!("chacha key init: {e}"))?;
-        let nonce = chacha20poly1305::Nonce::from_slice(&nonce_bytes);
+        let nonce = chacha20poly1305::Nonce::from(nonce_bytes);
         let ct = cipher
-            .encrypt(nonce, identity_json.as_bytes())
+            .encrypt(&nonce, identity_json.as_bytes())
             .map_err(|e| anyhow::anyhow!("encrypt identity: {e:?}"))?;
 
         Ok(Self {
@@ -98,9 +98,12 @@ impl Vault {
         let key = derive_key(passphrase, &salt)?;
         let cipher = ChaCha20Poly1305::new_from_slice(&key)
             .map_err(|e| anyhow::anyhow!("chacha key init: {e}"))?;
-        let nonce = chacha20poly1305::Nonce::from_slice(&nonce_bytes);
+        let nonce = chacha20poly1305::Nonce::from(
+            <[u8; NONCE_LEN]>::try_from(nonce_bytes.as_slice())
+                .map_err(|_| anyhow::anyhow!("invalid vault nonce length"))?,
+        );
         let pt = cipher
-            .decrypt(nonce, ct.as_ref())
+            .decrypt(&nonce, ct.as_ref())
             .map_err(|_| anyhow::anyhow!("wrong passphrase or corrupted vault"))?;
         String::from_utf8(pt).map_err(|e| anyhow::anyhow!("vault plaintext is not UTF-8: {e}"))
     }
@@ -125,6 +128,32 @@ fn derive_key(passphrase: &str, salt: &[u8]) -> Result<[u8; KEY_LEN]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Interoperability fixture generated independently with argon2-cffi and
+    // cryptography; protects the persisted v1 format across dependency upgrades.
+    #[test]
+    fn opens_existing_v1_argon2id_chacha20poly1305_vault() {
+        let vault = Vault {
+            version: 1,
+            scheme: VAULT_SCHEME.into(),
+            salt: "000102030405060708090a0b0c0d0e0f".into(),
+            nonce: "000102030405060708090a0b".into(),
+            ciphertext:
+                "cc2ab47332e00693eb755fd8b8e1e7751b60ef91ce79c195ffbe9c82157243e45689e4e788".into(),
+            plaintext: None,
+        };
+        assert_eq!(
+            vault.open(Some("correct horse battery staple")).unwrap(),
+            r#"{"nickname":"legacy"}"#,
+        );
+    }
+
+    #[test]
+    fn invalid_nonce_returns_error_instead_of_panicking() {
+        let mut vault = Vault::seal("secret", Some("passphrase")).unwrap();
+        vault.nonce = "00".into();
+        assert!(vault.open(Some("passphrase")).is_err());
+    }
 
     #[test]
     fn roundtrip_encrypted() {

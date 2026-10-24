@@ -1,0 +1,19 @@
+/* Vnox native theme: edit these variables, preview, then apply in Appearance. */
+:root {
+  --vnox-bg: #252724;
+  --vnox-surface: #1d201c;
+  --vnox-rail: #131612;
+  --vnox-hover: #363d33;
+  --vnox-elevated: #30362d;
+  --vnox-input: #32392f;
+  --vnox-selected: #3a4636;
+  --vnox-border: #ffffff20;
+  --vnox-accent: #b5c49a;
+  --vnox-text: #eceee5;
+  --vnox-text-secondary: #bec5b6;
+  --vnox-text-muted: #a4ae9a;
+  --vnox-text-disabled: #8a9581;
+  --vnox-danger: #e79c91;
+  --vnox-success: #a5c49d;
+  --vnox-font-size: 16px;
+}

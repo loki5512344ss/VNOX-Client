@@ -61,7 +61,7 @@ impl SessionCrypto {
     }
 
     pub fn new_ephemeral() -> (EphemeralSecret, PublicKey) {
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         let sk = EphemeralSecret::random_from_rng(&mut rng);
         let pk = PublicKey::from(&sk);
         (sk, pk)

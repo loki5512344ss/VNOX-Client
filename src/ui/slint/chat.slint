@@ -1,81 +1,72 @@
-import { Theme } from "theme.slint";
+import { AvatarView } from "avatar-view.slint";
+import { Theme, ActionButton } from "theme.slint";
 
 export struct MessageItem {
-    message_id: string,
-    sender_id: string,
-    sender_name: string,
-    content: string,
-    timestamp: string,
-    is_own: bool,
-    edited: bool,
-    reply_to: string,
+    message_id: string, sender_id: string, sender_name: string,
+    content: string, timestamp: string, is_own: bool, edited: bool, reply_to: string, avatar_text: string, show_author: bool,
 }
-
 export struct DmConversationItem {
-    dm_id: string,
-    other_user_id: string,
-    other_nickname: string,
-    e2ee_enabled: bool,
-    messages: [MessageItem],
+    dm_id: string, other_user_id: string, other_nickname: string,
+    e2ee_enabled: bool, messages: [MessageItem],
 }
+export struct MemberItem { user_id: string, nickname: string, status: string, avatar_text: string }
 
-export struct MemberItem {
-    user_id: string,
-    nickname: string,
-    status: string,
-}
-
-component MessageActions {
-    in-out property <bool> is-own;
-    in-out property <string> msg-id;
-
+component MessageRow inherits Rectangle {
+    in property <MessageItem> message;
+    in property <bool> actions-enabled: true;
+    in property <image> own-avatar;
+    in property <bool> has-own-avatar;
     callback react(string, string);
     callback reply-to-msg(string);
     callback edit-msg(string);
     callback delete-msg(string);
-
-    HorizontalLayout {
-        spacing: 4px;
-        Rectangle {
-            width: 24px; height: 24px; border-radius: 4px;
-            background: Theme.bg-interactive;
-            TouchArea { clicked => { react(msg-id, "👍"); } }
-            Text { text: "👍"; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+    min-height: row-content.min-height;
+    preferred-height: row-content.preferred-height;
+    vertical-stretch: 0;
+    background: row-touch.has-hover || row-focus.has-focus ? Theme.bg-hover : transparent;
+    row-touch := TouchArea { }
+    row-focus := FocusScope { }
+    row-content := HorizontalLayout {
+        padding-left: 22px; padding-right: 22px;
+        padding-top: root.message.show_author ? 9px : 2px; padding-bottom: root.message.show_author ? 9px : 2px; spacing: 13px;
+        AvatarView {
+            width: 34px; height: root.message.show_author ? 34px : 0px; visible: root.message.show_author;
+            source: root.own-avatar; has-source: root.has-own-avatar && root.message.is_own;
+            initials: root.message.avatar_text; mask: root.background;
         }
-        Rectangle {
-            width: 24px; height: 24px; border-radius: 4px;
-            background: Theme.bg-interactive;
-            TouchArea { clicked => { react(msg-id, "❤️"); } }
-            Text { text: "❤️"; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+        VerticalLayout {
+            spacing: 4px;
+            if root.message.reply_to != "" : Text {
+                text: "↳ " + root.message.reply_to;
+                color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); wrap: word-wrap;
+            }
+            if root.message.show_author : HorizontalLayout {
+                spacing: 9px;
+                Text { text: root.message.sender_name; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; overflow: elide; }
+                Text { text: root.message.timestamp + (root.message.edited ? " · изменено" : ""); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Text { text: root.message.content; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); wrap: word-wrap; }
         }
-        Rectangle {
-            width: 24px; height: 24px; border-radius: 4px;
-            background: Theme.bg-interactive;
-            TouchArea { clicked => { react(msg-id, "😂"); } }
-            Text { text: "😂"; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        Rectangle {
-            width: 24px; height: 24px; border-radius: 4px;
-            background: Theme.bg-interactive;
-            TouchArea { clicked => { reply-to-msg(msg-id); } }
-            Text { text: "↩"; color: Theme.text-secondary; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        if is-own : Rectangle {
-            width: 24px; height: 24px; border-radius: 4px;
-            background: Theme.bg-interactive;
-            TouchArea { clicked => { edit-msg(msg-id); } }
-            Text { text: "✏"; color: Theme.text-secondary; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
-        }
-        if is-own : Rectangle {
-            width: 24px; height: 24px; border-radius: 4px;
-            background: Theme.danger;
-            TouchArea { clicked => { delete-msg(msg-id); } }
-            Text { text: "✕"; color: Theme.text-primary; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    if root.actions-enabled && (row-touch.has-hover || row-focus.has-focus) : Rectangle {
+        x: parent.width - self.width - 16px; y: 0px;
+        width: root.message.is_own ? 245px : 136px; height: 32px;
+        background: Theme.bg-surface; border-radius: 6px;
+        border-width: 1px; border-color: Theme.border;
+        HorizontalLayout {
+            spacing: 3px;
+            ActionButton { text: "👍"; quiet: true; clicked => { root.react(root.message.message_id, "👍"); } }
+            ActionButton { text: "Ответить"; quiet: true; clicked => { root.reply-to-msg(root.message.message_id); } }
+            if root.message.is_own : ActionButton { text: "Править"; quiet: true; clicked => { root.edit-msg(root.message.message_id); } }
+            if root.message.is_own : ActionButton { text: "Удалить"; danger: true; quiet: true; clicked => { root.delete-msg(root.message.message_id); } }
         }
     }
 }
 
-export component ChatPanel {
+export component ChatPanel inherits Rectangle {
+    in property <image> own-avatar;
+    in property <bool> has-own-avatar;
     in-out property <string> active-channel-id;
     in-out property <string> active-channel-name;
     in-out property <[MessageItem]> messages;
@@ -87,7 +78,9 @@ export component ChatPanel {
     in-out property <string> replying-to-message;
     in-out property <string> replying-to-sender;
     in-out property <string> replying-to-content;
-
+    in-out property <bool> members-visible: true;
+    callback input-edited(string);
+    callback toggle-members();
     callback send-message(string, string);
     callback load-more(string);
     callback react(string, string);
@@ -95,141 +88,104 @@ export component ChatPanel {
     callback edit-msg(string);
     callback delete-msg(string);
     callback cancel-reply();
-
+    background: Theme.bg-base;
     VerticalLayout {
-        padding: 0;
         spacing: 0;
-
         Rectangle {
-            height: 48px;
-            background: Theme.bg-surface;
+            height: 56px; border-width: 1px; border-color: Theme.border;
             HorizontalLayout {
-                padding: 8px;
-                spacing: 4px;
-                Text {
-                    text: e2ee-enabled ? "🔒 " : "";
-                    color: Theme.accent;
-                }
-                Text {
-                    text: is-dm ? dm-partner-name : "#" + active-channel-name;
-                    color: Theme.text-primary;
-                    font-size: 16px;
-                }
+                padding-left: 22px; padding-right: 16px; spacing: 12px;
+                Text { text: root.is-dm ? "@" : "#"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 1.4375); width: 20px; vertical-alignment: center; }
+                Text { text: root.is-dm ? root.dm-partner-name : root.active-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; vertical-alignment: center; }
+                if root.e2ee-enabled : Text { text: "Сквозное шифрование"; color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); }
+                Rectangle { horizontal-stretch: 1; }
+                if !root.is-dm : ActionButton { text: "Участники"; active: root.members-visible; clicked => { root.toggle-members(); } }
             }
         }
-
-        Flickable {
+        HorizontalLayout {
+            spacing: 0;
             VerticalLayout {
-                for msg in messages: Rectangle {
-                    height: 72px;
+                spacing: 0; horizontal-stretch: 1;
+                Flickable {
+                    content-width: self.width;
                     VerticalLayout {
-                        padding-left: 12px;
-                        padding-right: 12px;
-                        padding-top: 6px;
-                        padding-bottom: 6px;
-                        spacing: 2px;
-                        if msg.reply_to != "" : Text {
-                            text: "↳ " + msg.reply_to;
-                            color: Theme.text-muted;
-                            font-size: 11px;
+                        spacing: 0;
+                        if root.messages.length == 0 : Text {
+                            text: root.is-dm ? "Сообщений пока нет. Напиши первым." : "В этом канале пока нет сообщений.";
+                            color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); wrap: word-wrap;
                         }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Text {
-                                text: msg.sender_name;
-                                color: Theme.accent;
-                                font-weight: 700;
-                                font-size: 13px;
+                        for msg in root.messages: MessageRow {
+                            message: msg;
+                            own-avatar: root.own-avatar;
+                            has-own-avatar: root.has-own-avatar;
+                            actions-enabled: !root.is-dm;
+                            react(id, emoji) => { root.react(id, emoji); }
+                            reply-to-msg(id) => { root.reply-to-msg(id); }
+                            edit-msg(id) => { root.edit-msg(id); }
+                            delete-msg(id) => { root.delete-msg(id); }
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                }
+                if root.replying-to-message != "" : Rectangle {
+                    height: 34px; background: Theme.bg-elevated;
+                    HorizontalLayout {
+                        padding-left: 16px; padding-right: 16px; spacing: 9px;
+                        Text { text: "Ответ " + root.replying-to-sender; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                        Text { text: root.replying-to-content; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-stretch: 1; overflow: elide; }
+                        ActionButton { text: "×"; quiet: true; width: 28px; clicked => { root.cancel-reply(); } }
+                    }
+                }
+                Rectangle {
+                    height: 92px;
+                    VerticalLayout {
+                        padding-left: 20px; padding-right: 20px; padding-top: 8px; spacing: 5px;
+                        Rectangle {
+                            background: Theme.bg-interactive; border-radius: 9px;
+                            border-width: 1px; border-color: Theme.border;
+                            HorizontalLayout {
+                                padding: 10px; spacing: 10px;
+                                editor := TextInput {
+                                    text <=> root.input-text;
+                                    single-line: false;
+                                    color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375);
+                                    horizontal-stretch: 1; wrap: word-wrap;
+                                    edited => { root.input-edited(self.text); }
+                                    key-pressed(event) => {
+                                        if event.text == "\n" && !event.modifiers.shift {
+                                            root.send-message(root.is-dm ? "" : root.active-channel-id, root.input-text);
+                                            return accept;
+                                        }
+                                        return reject;
+                                    }
+                                }
+                                ActionButton {
+                                    text: "Отправить";
+                                    clicked => { root.send-message(root.is-dm ? "" : root.active-channel-id, root.input-text); }
+                                }
                             }
-                            Text {
-                                text: msg.timestamp;
-                                color: Theme.text-muted;
-                                font-size: 11px;
-                            }
                         }
-                        Text {
-                            text: msg.content;
-                            wrap: word-wrap;
-                            color: Theme.text-primary;
-                            font-size: 14px;
-                        }
-                        HorizontalLayout {
-                            height: 22px;
-                            MessageActions {
-                                is-own: msg.is_own;
-                                msg-id: msg.message_id;
-                                react(id, emoji) => { root.react(id, emoji); }
-                                reply-to-msg(id) => { root.reply-to-msg(id); }
-                                edit-msg(id) => { root.edit-msg(id); }
-                                delete-msg(id) => { root.delete-msg(id); }
-                            }
-                        }
+                        Text { text: "Enter — отправить · Shift+Enter — новая строка"; color: Theme.text-disabled; font-size: Math.max(11px, Theme.font-size * 0.6875); height: 18px; }
                     }
                 }
             }
-        }
-
-        if replying-to-message != "" : Rectangle {
-            height: 32px;
-            background: Theme.bg-elevated;
-            HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 8px;
-                spacing: 8px;
-                Rectangle {
-                    width: 3px;
-                    height: 20px;
-                    background: Theme.accent;
-                    border-radius: 2px;
-                }
-                Text {
-                    text: "Replying to " + replying-to-sender;
-                    color: Theme.text-secondary;
-                    font-size: 12px;
-                }
-                Text {
-                    text: replying-to-content;
-                    color: Theme.text-muted;
-                    font-size: 12px;
-                    horizontal-stretch: 1;
-                    overflow: elide;
-                }
-                Rectangle {
-                    width: 20px; height: 20px; border-radius: 4px;
-                    background: Theme.bg-interactive;
-                    TouchArea { clicked => { cancel-reply(); } }
-                    Text { text: "✕"; color: Theme.text-muted; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
-                }
-            }
-        }
-
-        Rectangle {
-            height: 48px;
-            background: Theme.bg-surface;
-            HorizontalLayout {
-                padding: 8px;
-                spacing: 8px;
-                TextInput {
-                    text <=> input-text;
-                    horizontal-stretch: 1;
-                    font-size: 14px;
-                }
-                Rectangle {
-                    width: 64px;
-                    height: 32px;
-                    background: Theme.accent;
-                    border-radius: Theme.radius;
-                    TouchArea {
-                        clicked => {
-                            send-message(active-channel-id, input-text);
-                            input-text = "";
+            if root.members-visible && !root.is-dm : Rectangle {
+                width: 210px; background: Theme.bg-surface;
+                Flickable {
+                    content-width: self.width;
+                    VerticalLayout {
+                        padding: 16px; spacing: 12px;
+                        Text { text: "Участники — " + root.members.length; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 28px; }
+                        for member in root.members: HorizontalLayout {
+                            height: 38px; spacing: 9px;
+                            Rectangle { width: 28px; height: 28px; background: Theme.avatar-bg; border-radius: 11px; Text { text: member.avatar_text; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.6875); horizontal-alignment: center; vertical-alignment: center; } }
+                            VerticalLayout {
+                                spacing: 1px;
+                                Text { text: member.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.8125); overflow: elide; }
+                                Text { text: member.status; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
+                            }
                         }
-                    }
-                    Text {
-                        text: "Send";
-                        color: Theme.text-primary;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
+                        Rectangle { vertical-stretch: 1; }
                     }
                 }
             }

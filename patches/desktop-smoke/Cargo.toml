@@ -1,0 +1,19 @@
+[package]
+name = "vnox-desktop-maintenance-smoke"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+zbus = { version = "6.1", default-features = false, features = ["default-rt", "proxy", "service", "object-manager"] }
+futures-lite = "2"
+atspi-common = { path = "../atspi-common" }
+atspi-proxies = { path = "../atspi-proxies" }
+
+[patch.crates-io]
+atspi-common = { path = "../atspi-common" }
+atspi-proxies = { path = "../atspi-proxies" }
+zbus-lockstep = { path = "../zbus-lockstep" }
+zbus-lockstep-macros = { path = "../zbus-lockstep-macros" }
