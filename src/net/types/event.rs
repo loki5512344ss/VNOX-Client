@@ -20,6 +20,8 @@ pub enum NetEvent {
         reason: String,
         will_retry: bool,
     },
+    /// The user has to decide about a server certificate (first use or changed fingerprint).
+    TrustProblem(crate::net::trust::TrustProblem),
     Reconnecting {
         attempt: u32,
         delay_secs: u64,

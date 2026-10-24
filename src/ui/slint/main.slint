@@ -71,6 +71,11 @@ export component MainWindow inherits Window {
     in-out property <bool> connecting: false;
     in-out property <bool> auto-reconnect: false;
     in-out property <string> node-name: "";
+    // 0 none, 1 first use, 2 certificate fingerprint changed, 3 server identity changed
+    in-out property <int> trust-kind: 0;
+    in-out property <string> trust-address: "";
+    in-out property <string> trust-received: "";
+    in-out property <string> trust-expected: "";
 
     in-out property <string> identity-pubkey: "";
     in-out property <bool> vault-enabled: false;
@@ -155,6 +160,9 @@ export component MainWindow inherits Window {
     callback connect(string);
     callback remove-bookmark(string);
     callback add-bookmark(string);
+    callback trust-accept();
+    callback trust-forget();
+    callback trust-dismiss();
     callback close-settings();
     callback set-passphrase(string, string);
     callback remove-passphrase();
@@ -177,6 +185,13 @@ export component MainWindow inherits Window {
         connecting: root.connecting;
         auto-reconnect <=> root.auto-reconnect;
         node-name: root.node-name;
+        trust-kind: root.trust-kind;
+        trust-address: root.trust-address;
+        trust-received: root.trust-received;
+        trust-expected: root.trust-expected;
+        trust-accept => { root.trust-accept(); }
+        trust-forget => { root.trust-forget(); }
+        trust-dismiss => { root.trust-dismiss(); }
         open-settings => { root.open-settings(); }
         address-edited(text) => { root.address-edited(text); }
         auto-reconnect-changed(value) => { root.auto-reconnect-changed(value); }

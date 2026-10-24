@@ -5,7 +5,7 @@ use crate::net::wire;
 use anyhow::Result;
 
 use crate::identity::Identity;
-use crate::net::{crypto::SessionCrypto, framing, payloads::*, types::NetCommand};
+use crate::net::{framing, payloads::*, types::NetCommand};
 
 use super::core::now_ms;
 
@@ -13,29 +13,14 @@ pub async fn handle_cmd(
     cmd: NetCommand,
     stream: &mut (impl tokio::io::AsyncWrite + Unpin),
     seq: &mut u32,
-    crypto: &SessionCrypto,
     identity: &Identity,
 ) -> Result<()> {
     match cmd {
         NetCommand::MediaControl(message) => {
-            framing::io::write_encrypted(
-                stream,
-                PID_MEDIA_CONTROL,
-                seq,
-                &wire::encode(&message)?,
-                crypto,
-            )
-            .await?;
+            framing::write(stream, PID_MEDIA_CONTROL, seq, &wire::encode(&message)?).await?;
         }
         NetCommand::Webhook { operation, request } => {
-            framing::io::write_encrypted(
-                stream,
-                operation.packet_id(),
-                seq,
-                &wire::encode(&request)?,
-                crypto,
-            )
-            .await?;
+            framing::write(stream, operation.packet_id(), seq, &wire::encode(&request)?).await?;
         }
         cmd @ (NetCommand::GuildCreate { .. }
         | NetCommand::GuildDelete { .. }
@@ -52,9 +37,7 @@ pub async fn handle_cmd(
         | NetCommand::GuildMemberListFetch { .. }
         | NetCommand::GuildRoleAssign { .. }
         | NetCommand::GuildRoleUnassign { .. }
-        | NetCommand::GuildRoleListFetch { .. }) => {
-            guild::handle_cmd(cmd, stream, seq, crypto).await?
-        }
+        | NetCommand::GuildRoleListFetch { .. }) => guild::handle_cmd(cmd, stream, seq).await?,
 
         cmd @ (NetCommand::PresenceUpdate { .. }
         | NetCommand::FriendRequest { .. }
@@ -64,7 +47,7 @@ pub async fn handle_cmd(
         | NetCommand::FriendList
         | NetCommand::BlockUser { .. }
         | NetCommand::UnblockUser { .. }
-        | NetCommand::BlockList) => friends::handle_cmd(cmd, stream, seq, crypto).await?,
+        | NetCommand::BlockList) => friends::handle_cmd(cmd, stream, seq).await?,
 
         NetCommand::ReactionAdd {
             channel_id,
@@ -77,8 +60,7 @@ pub async fn handle_cmd(
                 emoji,
                 user_id: String::new(),
             })?;
-            framing::io::write_encrypted(stream, PID_MESSAGE_REACTION_ADD, seq, &payload, crypto)
-                .await?;
+            framing::write(stream, PID_MESSAGE_REACTION_ADD, seq, &payload).await?;
         }
         NetCommand::ReactionRemove {
             channel_id,
@@ -91,14 +73,7 @@ pub async fn handle_cmd(
                 emoji,
                 user_id: String::new(),
             })?;
-            framing::io::write_encrypted(
-                stream,
-                PID_MESSAGE_REACTION_REMOVE,
-                seq,
-                &payload,
-                crypto,
-            )
-            .await?;
+            framing::write(stream, PID_MESSAGE_REACTION_REMOVE, seq, &payload).await?;
         }
         NetCommand::MessageEdit {
             channel_id,
@@ -110,7 +85,7 @@ pub async fn handle_cmd(
                 channel_id,
                 content,
             })?;
-            framing::io::write_encrypted(stream, PID_MESSAGE_EDIT, seq, &payload, crypto).await?;
+            framing::write(stream, PID_MESSAGE_EDIT, seq, &payload).await?;
         }
         NetCommand::MessageDelete {
             channel_id,
@@ -120,11 +95,11 @@ pub async fn handle_cmd(
                 message_id,
                 channel_id,
             })?;
-            framing::io::write_encrypted(stream, PID_MESSAGE_DELETE, seq, &payload, crypto).await?;
+            framing::write(stream, PID_MESSAGE_DELETE, seq, &payload).await?;
         }
         NetCommand::DmStart { target_user_id } => {
             let payload = wire::encode(&DmStartPayload { target_user_id })?;
-            framing::io::write_encrypted(stream, PID_DM_START, seq, &payload, crypto).await?;
+            framing::write(stream, PID_DM_START, seq, &payload).await?;
         }
         NetCommand::DmSend { dm_id, content } => {
             let msg = DmMessagePayload {
@@ -133,16 +108,15 @@ pub async fn handle_cmd(
                 content,
                 timestamp: now_ms(),
             };
-            framing::io::write_encrypted(stream, PID_DM_MESSAGE, seq, &wire::encode(&msg)?, crypto)
-                .await?;
+            framing::write(stream, PID_DM_MESSAGE, seq, &wire::encode(&msg)?).await?;
         }
         NetCommand::TypingStart { channel_id } => {
             let payload = wire::encode(&TypingStart { channel_id })?;
-            framing::io::write_encrypted(stream, PID_TYPING_START, seq, &payload, crypto).await?;
+            framing::write(stream, PID_TYPING_START, seq, &payload).await?;
         }
         NetCommand::DmReadAck { dm_id } => {
             let payload = wire::encode(&crate::net::wire::DmReadAck { dm_id })?;
-            framing::io::write_encrypted(stream, PID_DM_READ_ACK, seq, &payload, crypto).await?;
+            framing::write(stream, PID_DM_READ_ACK, seq, &payload).await?;
         }
         NetCommand::DmSearch { dm_id, query } => {
             let payload = wire::encode(&DmHistoryPayload {
@@ -151,7 +125,7 @@ pub async fn handle_cmd(
                 search_query: if query.is_empty() { None } else { Some(query) },
                 limit: None,
             })?;
-            framing::io::write_encrypted(stream, PID_DM_HISTORY, seq, &payload, crypto).await?;
+            framing::write(stream, PID_DM_HISTORY, seq, &payload).await?;
         }
         NetCommand::E2eeDmKeyExchange {
             dm_id,
@@ -161,19 +135,11 @@ pub async fn handle_cmd(
                 dm_id,
                 e2ee_public_key,
             })?;
-            framing::io::write_encrypted(stream, PID_E2EE_DM_KEY_EXCHANGE, seq, &payload, crypto)
-                .await?;
+            framing::write(stream, PID_E2EE_DM_KEY_EXCHANGE, seq, &payload).await?;
         }
         NetCommand::E2eeDmKeyExchangeAck { dm_id } => {
             let payload = wire::encode(&E2eeDmKeyExchangeAckPayload { dm_id })?;
-            framing::io::write_encrypted(
-                stream,
-                PID_E2EE_DM_KEY_EXCHANGE_ACK,
-                seq,
-                &payload,
-                crypto,
-            )
-            .await?;
+            framing::write(stream, PID_E2EE_DM_KEY_EXCHANGE_ACK, seq, &payload).await?;
         }
         NetCommand::E2eeDmSend { dm_id, ciphertext } => {
             let msg = E2eeDmMessagePayload {
@@ -182,14 +148,7 @@ pub async fn handle_cmd(
                 ciphertext,
                 timestamp: now_ms(),
             };
-            framing::io::write_encrypted(
-                stream,
-                PID_E2EE_DM_MESSAGE,
-                seq,
-                &wire::encode(&msg)?,
-                crypto,
-            )
-            .await?;
+            framing::write(stream, PID_E2EE_DM_MESSAGE, seq, &wire::encode(&msg)?).await?;
         }
         NetCommand::E2eeDmHistory { dm_id, limit } => {
             let payload = wire::encode(&E2eeDmHistoryPayload {
@@ -197,8 +156,7 @@ pub async fn handle_cmd(
                 messages: vec![],
                 limit,
             })?;
-            framing::io::write_encrypted(stream, PID_E2EE_DM_HISTORY, seq, &payload, crypto)
-                .await?;
+            framing::write(stream, PID_E2EE_DM_HISTORY, seq, &payload).await?;
         }
         _ => {}
     }

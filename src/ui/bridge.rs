@@ -382,6 +382,30 @@ pub fn sync_connect(window: &MainWindow, state: &UiState) {
         ConnState::Connecting | ConnState::Reconnecting { .. }
     ));
     window.set_auto_reconnect(state.auto_reconnect);
+    {
+        use crate::ui::state::TrustPromptKind;
+        let (kind, address, received, expected) = match &state.trust_prompt {
+            None => (0, "", "", ""),
+            Some(prompt) => (
+                match prompt.kind {
+                    TrustPromptKind::FirstUse => 1,
+                    TrustPromptKind::FingerprintChanged => 2,
+                    TrustPromptKind::IdentityChanged => 3,
+                },
+                prompt.address.as_str(),
+                prompt.received.as_str(),
+                prompt.expected.as_str(),
+            ),
+        };
+        window.set_trust_kind(kind);
+        window.set_trust_address(SharedString::from(address));
+        window.set_trust_received(SharedString::from(
+            vnox_client::net::trust::display_fingerprint(received),
+        ));
+        window.set_trust_expected(SharedString::from(
+            vnox_client::net::trust::display_fingerprint(expected),
+        ));
+    }
     if let ConnState::Connected { ref node_name, .. } = state.conn {
         window.set_node_name(SharedString::from(node_name.as_str()));
     } else if matches!(state.conn, ConnState::Disconnected) {
