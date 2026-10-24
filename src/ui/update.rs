@@ -865,8 +865,8 @@ fn status_handle(ui: &mut UiState, _net: &NetHandle, event: NetEvent) {
 pub fn pipeline_config(channel_id: &str, state: &AppState) -> PipelineConfig {
     PipelineConfig {
         channel_key: vnox_client::net::voice::channel_key(channel_id),
-        mic_device_index: state.ui.mic_device,
-        output_device_index: state.ui.output_device,
+        mic_device_id: state.ui.mic_device_id.clone(),
+        output_device_id: state.ui.output_device_id.clone(),
         voice_bitrate_kbps: state.ui.voice_bitrate,
         packet_interval: state.ui.packet_interval,
     }

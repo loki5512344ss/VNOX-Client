@@ -1,120 +1,143 @@
+//! Audio device enumeration and opening.
+//!
+//! The picker shows "System default" followed by the filtered endpoints from
+//! [`filter::visible_devices`]. Selections are persisted by stable device id, never by list
+//! position, so changing the filter or plugging hardware does not move a saved choice.
+
+pub mod filter;
 mod input;
 mod output;
 
-pub use input::input_at;
-pub use output::output_at;
+pub use filter::{DeviceEntry, RawDevice};
+pub use input::open_input;
+pub use output::open_output;
 
 use anyhow::Result;
 use cpal::traits::{DeviceTrait, HostTrait};
 
-const DEFAULT_LABEL: &str = "Default";
+/// Label of the first picker entry, translated by the UI layer.
+pub const DEFAULT_LABEL: &str = "System default";
 
-#[derive(Debug, Clone)]
-pub struct DeviceLabel {
-    pub display: String,
-    pub raw_name: String,
-    pub host_api: String,
-    pub channels: u16,
-}
-
-#[derive(Debug, Default)]
+/// Devices offered to the user, filtered and sorted. The system default is implicit and is
+/// always position 0 in the UI list, so UI index `n` refers to `entries[n - 1]`.
+#[derive(Debug, Default, Clone)]
 pub struct DeviceLists {
-    pub input_labels: Vec<String>,
-    pub output_labels: Vec<String>,
-    pub input_devices: Vec<DeviceLabel>,
-    pub output_devices: Vec<DeviceLabel>,
+    pub input: Vec<DeviceEntry>,
+    pub output: Vec<DeviceEntry>,
 }
 
-pub fn enumerate() -> Result<DeviceLists> {
-    let host = cpal::default_host();
-    let host_api = host.id().name().to_string();
-    let (input_labels, input_devices) = list_labels(host.input_devices()?, &host_api);
-    let (output_labels, output_devices) = list_labels(host.output_devices()?, &host_api);
-    Ok(DeviceLists {
-        input_labels,
-        output_labels,
-        input_devices,
-        output_devices,
+impl DeviceLists {
+    /// Picker labels with the system default first.
+    pub fn input_labels(&self) -> Vec<String> {
+        labels(&self.input)
+    }
+
+    /// Picker labels with the system default first.
+    pub fn output_labels(&self) -> Vec<String> {
+        labels(&self.output)
+    }
+}
+
+fn labels(entries: &[DeviceEntry]) -> Vec<String> {
+    std::iter::once(DEFAULT_LABEL.to_string())
+        .chain(entries.iter().map(|entry| entry.label.clone()))
+        .collect()
+}
+
+fn is_alsa(host: &cpal::Host) -> bool {
+    host.id().name().eq_ignore_ascii_case("alsa")
+}
+
+/// Raw identifier and display name for one device, or `None` when it cannot be described.
+pub(crate) fn raw_device(device: &cpal::Device, alsa: bool) -> Option<RawDevice> {
+    let description = device.description().ok()?;
+    let id = if alsa {
+        description.driver().map(str::to_owned)
+    } else {
+        None
+    }
+    .or_else(|| device.id().ok().map(|id| id.to_string()))?;
+    Some(RawDevice {
+        id,
+        name: description.name().to_string(),
     })
 }
 
-fn list_labels(
-    devices: impl Iterator<Item = cpal::Device>,
-    host_api: &str,
-) -> (Vec<String>, Vec<DeviceLabel>) {
-    let mut labels = vec![DEFAULT_LABEL.into()];
-    let mut metadatas = vec![DeviceLabel {
-        display: DEFAULT_LABEL.into(),
-        raw_name: String::new(),
-        host_api: host_api.into(),
-        channels: 0,
-    }];
-    for dev in devices {
-        let Ok(name) = dev.description().map(|d| d.name().to_string()) else {
-            continue;
-        };
-        if name.is_empty() {
-            continue;
-        }
-        let channels = supported_channel_count(&dev);
-        let display = format!("{} ({})", name, host_api);
-        if metadatas.iter().any(|m| m.raw_name == name) {
-            continue;
-        }
-        labels.push(display.clone());
-        metadatas.push(DeviceLabel {
-            display,
-            raw_name: name,
-            host_api: host_api.into(),
-            channels,
-        });
-    }
-    (labels, metadatas)
+/// Lists the visible input and output devices of the default host.
+pub fn enumerate() -> Result<DeviceLists> {
+    let host = cpal::default_host();
+    let alsa = is_alsa(&host);
+    let collect = |devices: Vec<cpal::Device>| {
+        let raw: Vec<RawDevice> = devices
+            .iter()
+            .filter_map(|device| raw_device(device, alsa))
+            .collect();
+        filter::visible_devices(&raw, alsa)
+    };
+    Ok(DeviceLists {
+        input: collect(host.input_devices()?.collect()),
+        output: collect(host.output_devices()?.collect()),
+    })
 }
 
-fn supported_channel_count(dev: &cpal::Device) -> u16 {
-    if let Ok(cfg) = dev.default_input_config() {
-        return cfg.channels();
+/// Names of the devices in the order older versions listed them (default excluded, names
+/// deduplicated). Only used to translate a legacy saved index to a device id.
+pub fn legacy_names(input: bool) -> Vec<String> {
+    let host = cpal::default_host();
+    let devices: Vec<cpal::Device> = if input {
+        host.input_devices().map(Iterator::collect)
+    } else {
+        host.output_devices().map(Iterator::collect)
     }
-    if let Ok(cfg) = dev.default_output_config() {
-        return cfg.channels();
+    .unwrap_or_default();
+    let mut names: Vec<String> = Vec::new();
+    for device in &devices {
+        if let Ok(name) = device.description().map(|d| d.name().to_string())
+            && !name.is_empty()
+            && !names.contains(&name)
+        {
+            names.push(name);
+        }
     }
-    if let Ok(configs) = dev.supported_input_configs()
-        && let Some(cfg) = configs.into_iter().next()
-    {
-        return cfg.channels();
-    }
-    if let Ok(configs) = dev.supported_output_configs()
-        && let Some(cfg) = configs.into_iter().next()
-    {
-        return cfg.channels();
-    }
-    0
+    names
+}
+
+/// Finds the device with `id` among `devices`, or `None` when it is gone.
+pub(crate) fn find_by_id(
+    devices: impl Iterator<Item = cpal::Device>,
+    id: &str,
+    alsa: bool,
+) -> Option<cpal::Device> {
+    devices
+        .into_iter()
+        .find(|device| raw_device(device, alsa).is_some_and(|raw| raw.id == id))
+}
+
+/// Human readable name of a device for logs and diagnostics.
+pub fn device_name(device: &cpal::Device) -> String {
+    device
+        .description()
+        .map(|d| d.name().to_owned())
+        .unwrap_or_else(|_| "unknown device".into())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
-    fn default_is_first_label() {
-        let lists = enumerate().unwrap_or_default();
-        if !lists.input_labels.is_empty() {
-            assert_eq!(lists.input_labels[0], "Default");
-        }
-        if !lists.output_labels.is_empty() {
-            assert_eq!(lists.output_labels[0], "Default");
-        }
-    }
-    #[test]
-    fn default_meta_is_sentinel() {
-        let lists = enumerate().unwrap_or_default();
+    fn picker_labels_start_with_the_system_default() {
+        let lists = DeviceLists {
+            input: vec![DeviceEntry {
+                id: "sysdefault:CARD=PCH".into(),
+                label: "HDA Intel PCH".into(),
+            }],
+            output: Vec::new(),
+        };
         assert_eq!(
-            lists.input_devices.first().map(|m| m.raw_name.as_str()),
-            Some("")
+            lists.input_labels(),
+            vec!["System default", "HDA Intel PCH"]
         );
-        assert_eq!(
-            lists.output_devices.first().map(|m| m.raw_name.as_str()),
-            Some("")
-        );
+        assert_eq!(lists.output_labels(), vec!["System default"]);
     }
 }

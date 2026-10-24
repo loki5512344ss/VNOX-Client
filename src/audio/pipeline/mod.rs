@@ -3,7 +3,6 @@ mod media;
 pub use media::MediaMixer;
 mod playback;
 
-use cpal::traits::DeviceTrait;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
@@ -110,18 +109,12 @@ impl AudioPipeline {
 }
 
 pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
-    let input = devices::input_at(cfg.mic_device_index)?;
-    let output = devices::output_at(cfg.output_device_index)?;
+    let input = devices::open_input(&cfg.mic_device_id)?;
+    let output = devices::open_output(&cfg.output_device_id)?;
     info!(
         "audio in: {}  out: {}",
-        input
-            .description()
-            .map(|d| d.name().to_owned())
-            .unwrap_or_default(),
-        output
-            .description()
-            .map(|d| d.name().to_owned())
-            .unwrap_or_default()
+        devices::device_name(&input),
+        devices::device_name(&output)
     );
 
     let in_cfg = config::AudioConfig::find(&input, true)?;

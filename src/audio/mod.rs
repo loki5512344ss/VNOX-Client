@@ -3,7 +3,7 @@ pub mod devices;
 mod pipeline;
 mod processing;
 
-pub use devices::{DeviceLabel, DeviceLists};
+pub use devices::{DeviceEntry, DeviceLists};
 pub use pipeline::JitterConfig;
 pub use pipeline::{AudioPipeline, MediaMixer};
 pub use processing::{DenoiseState, TransmitGate};
@@ -25,8 +25,10 @@ pub struct AudioSync {
 #[derive(Debug, Clone)]
 pub struct PipelineConfig {
     pub channel_key: u64,
-    pub mic_device_index: usize,
-    pub output_device_index: usize,
+    /// Persisted microphone id; empty is the system default.
+    pub mic_device_id: String,
+    /// Persisted output device id; empty is the system default.
+    pub output_device_id: String,
     pub voice_bitrate_kbps: f32,
     pub packet_interval: usize,
 }
@@ -34,8 +36,8 @@ pub struct PipelineConfig {
 impl PartialEq for PipelineConfig {
     fn eq(&self, other: &Self) -> bool {
         self.channel_key == other.channel_key
-            && self.mic_device_index == other.mic_device_index
-            && self.output_device_index == other.output_device_index
+            && self.mic_device_id == other.mic_device_id
+            && self.output_device_id == other.output_device_id
             && self.packet_interval == other.packet_interval
     }
 }

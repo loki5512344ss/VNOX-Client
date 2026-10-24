@@ -77,10 +77,20 @@ pub struct UiState {
     pub vad_mode: usize,
     pub voice_bitrate: f32,
     pub packet_interval: usize,
+    /// Picker position of the microphone (0 is the system default).
     pub mic_device: usize,
+    /// Persisted microphone id; empty is the system default.
+    pub mic_device_id: String,
 
+    /// Picker position of the output device (0 is the system default).
     pub output_device: usize,
+    /// Persisted output device id; empty is the system default.
+    pub output_device_id: String,
     pub output_volume: f32,
+    /// Devices behind the picker positions, as of the last enumeration.
+    pub device_lists: vnox_client::audio::DeviceLists,
+    /// True once the person picked a voice input mode themselves.
+    pub vad_mode_chosen: bool,
 
     pub auto_reconnect: bool,
 
