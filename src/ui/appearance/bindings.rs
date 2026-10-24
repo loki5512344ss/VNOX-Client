@@ -85,9 +85,12 @@ fn commit(
 ) -> Result<(), String> {
     let spec = prefs.resolve()?;
     if persist {
-        prefs
-            .save()
-            .map_err(|error| format!("Не удалось сохранить настройки темы: {error}"))?;
+        prefs.save().map_err(|error| {
+            crate::ui::i18n::format(
+                "Could not save theme preferences: {error}",
+                &[("error", error.to_string())],
+            )
+        })?;
     }
     state.borrow_mut().ui.appearance = prefs.clone();
     apply_main(window, &spec);
@@ -95,7 +98,9 @@ fn commit(
     window.set_text_size(spec.font_size);
     window.set_theme_preview(false);
     window.set_theme_error("".into());
-    window.set_theme_status("Тема сохранена и применяется ко всему приложению.".into());
+    window.set_theme_status(
+        crate::ui::i18n::text("Theme saved and applied throughout the app.").into(),
+    );
     Ok(())
 }
 
@@ -105,7 +110,12 @@ fn preview(window: &MainWindow, css: &str) -> Result<(), String> {
     window.set_text_size(spec.font_size);
     window.set_theme_preview(true);
     window.set_theme_error("".into());
-    window.set_theme_status("Предпросмотр. Нажми «Применить», чтобы сохранить. Закрытие настроек вернёт сохранённую тему.".into());
+    window.set_theme_status(
+        crate::ui::i18n::text(
+            "Previewing. Select Apply to save. Closing settings restores your saved theme.",
+        )
+        .into(),
+    );
     Ok(())
 }
 
@@ -123,7 +133,8 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
                     window.set_theme_mode("custom".into());
                     window.set_theme_error("".into());
                     window.set_theme_status(
-                        "Измени CSS, затем открой предпросмотр или примени тему.".into(),
+                        crate::ui::i18n::text("Edit the CSS, then preview or apply your theme.")
+                            .into(),
                     );
                 } else {
                     let mut prefs = state.borrow().ui.appearance.clone();
@@ -141,7 +152,9 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
                 if !size.is_finite() || !(12.0..=22.0).contains(&size) {
                     report(
                         &window,
-                        Err("Размер текста должен быть от 12px до 22px.".into()),
+                        Err(crate::ui::i18n::text(
+                            "Text size must be between 12px and 22px.",
+                        )),
                     );
                     return;
                 }
@@ -229,7 +242,9 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
                 .and_then(|spec| super::storage::export_css(Path::new(path.as_str()), &spec));
                 if result.is_ok() {
                     window.set_theme_error("".into());
-                    window.set_theme_status("CSS сохранён в указанный локальный файл.".into());
+                    window.set_theme_status(
+                        crate::ui::i18n::text("CSS exported to the specified local file.").into(),
+                    );
                 }
                 report(&window, result);
             }

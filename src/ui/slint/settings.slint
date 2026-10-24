@@ -60,6 +60,8 @@ export component SettingsWindow inherits Rectangle {
     in-out property <string> import-keyfile-input;
     in-out property <string> import-pass-input;
     in-out property <string> import-error;
+    in-out property <string> language-choice: "system";
+    callback language-selected(string);
     in-out property <string> theme-mode;
     in-out property <string> theme-css;
     in-out property <string> theme-file-path;
@@ -88,15 +90,15 @@ export component SettingsWindow inherits Rectangle {
             width: 236px; background: Theme.bg-surface;
             VerticalLayout {
                 padding-left: 16px; padding-right: 16px; padding-top: 32px; padding-bottom: 20px; spacing: 7px;
-                Text { text: "Настройки"; color: Theme.text-primary; font-size: Theme.font-size + 6px; font-weight: 700; height: 46px; }
-                SettingsNav { label: "Звук и микрофон"; detail: "Устройства и передача"; mark: "◖"; active: root.active-tab == "audio"; clicked => { root.active-tab = "audio"; } }
-                SettingsNav { label: "Внешний вид"; detail: "Темы, цвета и текст"; mark: "Aa"; active: root.active-tab == "appearance"; clicked => { root.active-tab = "appearance"; } }
-                SettingsNav { label: "Профиль и ключи"; detail: "Защита и резервная копия"; mark: "◇"; active: root.active-tab == "identity"; clicked => { root.active-tab = "identity"; } }
+                Text { text: @tr("Settings"); color: Theme.text-primary; font-size: Theme.font-size + 6px; font-weight: 700; height: 46px; }
+                SettingsNav { label: @tr("Audio & microphone"); detail: @tr("Devices and voice input"); mark: "◖"; active: root.active-tab == "audio"; clicked => { root.active-tab = "audio"; } }
+                SettingsNav { label: @tr("Appearance"); detail: @tr("Themes, colours and text"); mark: "Aa"; active: root.active-tab == "appearance"; clicked => { root.active-tab = "appearance"; } }
+                SettingsNav { label: @tr("Profile and keys"); detail: @tr("Security and backup"); mark: "◇"; active: root.active-tab == "identity"; clicked => { root.active-tab = "identity"; } }
                 Rectangle { vertical-stretch: 1; }
                 Rectangle { height: 1px; background: Theme.border; }
                 Text { text: "VNOX"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 3px, 11px); font-weight: 700; height: 30px; vertical-alignment: bottom; }
-                Text { text: "Настройки этого устройства"; color: Theme.text-disabled; font-size: Math.max(Theme.font-size - 5px, 11px); }
-                ActionButton { text: "Вернуться в приложение"; quiet: true; clicked => { root.close(); } }
+                Text { text: @tr("Settings for this device"); color: Theme.text-disabled; font-size: Math.max(Theme.font-size - 5px, 11px); }
+                ActionButton { text: @tr("Back to the app"); quiet: true; clicked => { root.close(); } }
             }
         }
         Rectangle { width: 1px; background: Theme.border; }
@@ -108,8 +110,8 @@ export component SettingsWindow inherits Rectangle {
                     padding-left: 34px; padding-right: 28px; padding-top: 29px; padding-bottom: 20px; spacing: 18px;
                     VerticalLayout {
                         spacing: 6px;
-                        Text { text: root.active-tab == "appearance" ? "Внешний вид" : root.active-tab == "identity" ? "Профиль и ключи" : "Звук и микрофон"; color: Theme.text-primary; font-size: Theme.font-size + 12px; font-weight: 700; }
-                        Text { text: root.active-tab == "appearance" ? "Сделай Vnox своим." : root.active-tab == "identity" ? "Твой профиль и его сохранность." : "Голос должен звучать так, как тебе удобно."; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); }
+                        Text { text: root.active-tab == "appearance" ? @tr("Appearance") : root.active-tab == "identity" ? @tr("Profile and keys") : @tr("Audio & microphone"); color: Theme.text-primary; font-size: Theme.font-size + 12px; font-weight: 700; }
+                        Text { text: root.active-tab == "appearance" ? @tr("Make Vnox yours.") : root.active-tab == "identity" ? @tr("Your profile, kept safe.") : @tr("Make yourself heard, your way."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     ActionButton { text: "×"; width: 34px; text-size: 21px; quiet: true; clicked => { root.close(); } }
@@ -131,6 +133,8 @@ export component SettingsWindow inherits Rectangle {
                         audio-changed => { root.audio-changed(); }
                     }
                     if root.active-tab == "appearance" : AppearanceSettings {
+                    language-choice <=> root.language-choice;
+                    language-selected(choice) => { root.language-selected(choice); }
                         theme-mode <=> root.theme-mode;
                         theme-css <=> root.theme-css;
                         theme-file-path <=> root.theme-file-path;

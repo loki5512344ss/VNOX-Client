@@ -64,8 +64,11 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
             let task_window = weak.clone();
             let result = slint::spawn_local(async move {
                 let Some(file) = rfd::AsyncFileDialog::new()
-                    .set_title("Выбрать фото профиля")
-                    .add_filter("Фото (PNG, JPEG, WebP)", &["png", "jpg", "jpeg", "webp"])
+                    .set_title(crate::ui::i18n::text("Choose profile photo"))
+                    .add_filter(
+                        crate::ui::i18n::text("Photos (PNG, JPEG, WebP)"),
+                        &["png", "jpg", "jpeg", "webp"],
+                    )
                     .pick_file()
                     .await
                 else {
@@ -78,7 +81,10 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
                         Ok(Ok(source)) => begin_crop(&window, &pending, source),
                         Ok(Err(error)) => window.set_avatar_error(error.into()),
                         Err(_) => window.set_avatar_error(
-                            "Не удалось обработать фото. Попробуй другое изображение.".into(),
+                            crate::ui::i18n::text(
+                                "Could not process this photo. Try another image.",
+                            )
+                            .into(),
                         ),
                     }
                 }
@@ -86,7 +92,10 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
             if result.is_err()
                 && let Some(window) = weak.upgrade()
             {
-                window.set_avatar_error("Не удалось открыть выбор файла в этом окружении.".into());
+                window.set_avatar_error(
+                    crate::ui::i18n::text("The file picker is unavailable in this environment.")
+                        .into(),
+                );
             }
         });
     }
@@ -162,7 +171,13 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
                     && let Err(error) = std::fs::remove_file(&path)
                     && error.kind() != std::io::ErrorKind::NotFound
                 {
-                    window.set_avatar_error(format!("Не удалось удалить фото: {error}").into());
+                    window.set_avatar_error(
+                        crate::ui::i18n::format(
+                            "Could not remove photo: {error}",
+                            &[("error", error.to_string())],
+                        )
+                        .into(),
+                    );
                     return;
                 }
                 window.set_own_avatar(slint::Image::default());

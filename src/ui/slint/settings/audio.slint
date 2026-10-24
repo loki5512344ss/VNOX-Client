@@ -13,10 +13,10 @@ export component AudioSettings inherits Rectangle {
     VerticalLayout {
         spacing: 0;
         alignment: start;
-        Text { text: "Устройства"; color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-        Text { text: "Выбери, откуда брать голос и куда выводить звук."; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Text { text: @tr("Devices"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Choose your microphone and audio output."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
         Rectangle { height: 24px; }
-        Text { text: "Микрофон"; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
+        Text { text: @tr("Microphone"); color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
         Rectangle { height: 9px; }
         DeviceSelect {
             model: root.input-devices;
@@ -24,7 +24,7 @@ export component AudioSettings inherits Rectangle {
             selected(value) => { root.audio-changed(); }
         }
         Rectangle { height: 19px; }
-        Text { text: "Наушники или колонки"; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
+        Text { text: @tr("Headphones or speakers"); color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
         Rectangle { height: 9px; }
         DeviceSelect {
             model: root.output-devices;
@@ -36,36 +36,36 @@ export component AudioSettings inherits Rectangle {
         Rectangle { height: 26px; }
         HorizontalLayout {
             spacing: 20px;
-            Text { text: "Громкость"; color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: @tr("Volume"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
             Text { text: Math.round(root.volume) + "%"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
         }
-        Text { text: "Общий уровень воспроизведения голосовых комнат."; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Text { text: @tr("Playback volume for voice rooms."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
         Rectangle { height: 10px; }
         AudioSlider { minimum: 0; maximum: 100; value <=> root.volume; changed(value) => { root.audio-changed(); } }
         Rectangle { height: 25px; }
         Rectangle { height: 1px; background: Theme.border; }
         Rectangle { height: 26px; }
-        Text { text: "Передача голоса"; color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-        Text { text: "Определи, когда тебя слышат остальные."; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Text { text: @tr("Voice input"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Choose when others can hear you."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
         Rectangle { height: 18px; }
         DeviceSelect {
-            model: ["Нажми и говори", "Активация голосом", "Открытый микрофон"];
+            model: [@tr("Push to talk"), @tr("Voice activation"), @tr("Open microphone")];
             current-index <=> root.vad-mode;
             selected(value) => { root.audio-changed(); }
         }
         Rectangle { height: 10px; }
         Text {
-            text: root.vad-mode == 0 ? "Удерживай кнопку разговора в голосовой комнате. Отпусти — микрофон перестанет передавать звук." : root.vad-mode == 1 ? "Микрофон передаёт звук, когда обнаружен голос." : "Звук передаётся постоянно, пока микрофон включён.";
+            text: root.vad-mode == 0 ? @tr("Hold the talk button in a voice room. Release it to stop transmitting.") : root.vad-mode == 1 ? @tr("Your microphone transmits when speech is detected.") : @tr("Audio transmits continuously while the microphone is enabled.");
             color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap;
         }
         Rectangle { height: 24px; }
         HorizontalLayout {
-            Text { text: "Качество голоса"; color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
-            Text { text: Math.round(root.voice-bitrate) + " кбит/с"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
+            Text { text: @tr("Voice quality"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: @tr("{} kbps", Math.round(root.voice-bitrate)); color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
         }
         Rectangle { height: 9px; }
         AudioSlider { minimum: 8; maximum: 128; value <=> root.voice-bitrate; changed(value) => { root.audio-changed(); } }
-        Text { text: "Меньше трафика"; color: Theme.text-disabled; font-size: Math.max(Theme.font-size - 4px, 11px); }
+        Text { text: @tr("Less bandwidth"); color: Theme.text-disabled; font-size: Math.max(Theme.font-size - 4px, 11px); }
         Rectangle { height: 26px; }
     }
 }

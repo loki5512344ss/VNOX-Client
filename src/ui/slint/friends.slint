@@ -1,6 +1,6 @@
 import { Theme, ActionButton } from "theme.slint";
 
-export struct FriendItem { user_id: string, nickname: string, status: string }
+export struct FriendItem { user_id: string, nickname: string, status: string, status_label: string }
 
 export component FriendsPanel inherits Rectangle {
     in-out property <[FriendItem]> friends;
@@ -22,11 +22,11 @@ export component FriendsPanel inherits Rectangle {
             height: 56px; border-width: 1px; border-color: Theme.border;
             HorizontalLayout {
                 padding-left: 22px; padding-right: 16px; spacing: 10px;
-                Text { text: "Друзья"; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; }
-                ActionButton { text: "В сети"; active: root.active-tab == "online"; quiet: true; clicked => { root.tab-changed("online"); } }
-                ActionButton { text: "Все"; active: root.active-tab == "all"; quiet: true; clicked => { root.tab-changed("all"); } }
-                ActionButton { text: "Запросы"; active: root.active-tab == "pending"; quiet: true; clicked => { root.tab-changed("pending"); } }
-                ActionButton { text: "Блокировки"; active: root.active-tab == "blocked"; quiet: true; clicked => { root.tab-changed("blocked"); } }
+                Text { text: @tr("Friends"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; }
+                ActionButton { text: @tr("Online"); active: root.active-tab == "online"; quiet: true; clicked => { root.tab-changed("online"); } }
+                ActionButton { text: @tr("All"); active: root.active-tab == "all"; quiet: true; clicked => { root.tab-changed("all"); } }
+                ActionButton { text: @tr("Requests"); active: root.active-tab == "pending"; quiet: true; clicked => { root.tab-changed("pending"); } }
+                ActionButton { text: @tr("Blocked"); active: root.active-tab == "blocked"; quiet: true; clicked => { root.tab-changed("blocked"); } }
                 Rectangle { horizontal-stretch: 1; }
             }
         }
@@ -41,9 +41,9 @@ export component FriendsPanel inherits Rectangle {
                         TextInput { text <=> root.add-friend-input; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); single-line: true; edited => { root.input-edited(self.text); } accepted => { root.add-friend(root.add-friend-input); } }
                     }
                 }
-                ActionButton { text: "Добавить по ID"; height: 38px; clicked => { root.add-friend(root.add-friend-input); } }
+                ActionButton { text: @tr("Add by ID"); height: 38px; clicked => { root.add-friend(root.add-friend-input); } }
             }
-            Text { text: root.active-tab == "pending" ? "Входящие запросы" : root.active-tab == "blocked" ? "Заблокированные пользователи" : root.active-tab == "online" ? "Друзья в сети" : "Все друзья"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
+            Text { text: root.active-tab == "pending" ? @tr("Incoming requests") : root.active-tab == "blocked" ? @tr("Blocked users") : root.active-tab == "online" ? @tr("Online friends") : @tr("All friends"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
             Flickable {
                 content-width: self.width;
                 VerticalLayout {
@@ -59,10 +59,10 @@ export component FriendsPanel inherits Rectangle {
                             VerticalLayout {
                                 spacing: 2px; horizontal-stretch: 1;
                                 Text { text: friend.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); }
-                                Text { text: friend.status; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); }
+                                Text { text: friend.status_label; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); }
                             }
-                            ActionButton { text: "Написать"; quiet: true; clicked => { root.start-dm(friend.user_id); } }
-                            ActionButton { text: "Удалить"; quiet: true; danger: true; clicked => { root.remove-friend(friend.user_id); } }
+                            ActionButton { text: @tr("Message"); quiet: true; clicked => { root.start-dm(friend.user_id); } }
+                            ActionButton { text: @tr("Delete"); quiet: true; danger: true; clicked => { root.remove-friend(friend.user_id); } }
                         }
                     }
                     for friend in root.pending-requests: Rectangle {
@@ -71,8 +71,8 @@ export component FriendsPanel inherits Rectangle {
                         HorizontalLayout {
                             padding: 10px; spacing: 10px;
                             Text { text: friend.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); horizontal-stretch: 1; }
-                            ActionButton { text: "Принять"; clicked => { root.accept-friend(friend.user_id); } }
-                            ActionButton { text: "Отклонить"; danger: true; quiet: true; clicked => { root.decline-friend(friend.user_id); } }
+                            ActionButton { text: @tr("Accept"); clicked => { root.accept-friend(friend.user_id); } }
+                            ActionButton { text: @tr("Decline"); danger: true; quiet: true; clicked => { root.decline-friend(friend.user_id); } }
                         }
                     }
                     for user in root.blocked-users: Rectangle {
@@ -80,9 +80,9 @@ export component FriendsPanel inherits Rectangle {
                         height: 40px;
                         Text { text: user; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); overflow: elide; }
                     }
-                    if root.friends.length == 0 && (root.active-tab == "all" || root.active-tab == "online") : Text { text: "Список друзей пока пуст. Добавь друга по его ID."; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); wrap: word-wrap; }
-                    if root.pending-requests.length == 0 && root.active-tab == "pending" : Text { text: "Новых запросов нет."; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); }
-                    if root.blocked-users.length == 0 && root.active-tab == "blocked" : Text { text: "Список блокировок пуст."; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); }
+                    if root.friends.length == 0 && (root.active-tab == "all" || root.active-tab == "online") : Text { text: @tr("No friends yet. Add someone using their ID."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); wrap: word-wrap; }
+                    if root.pending-requests.length == 0 && root.active-tab == "pending" : Text { text: @tr("No new requests."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); }
+                    if root.blocked-users.length == 0 && root.active-tab == "blocked" : Text { text: @tr("No blocked users."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); }
                     Rectangle { vertical-stretch: 1; }
                 }
             }

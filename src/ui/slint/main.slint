@@ -1,3 +1,4 @@
+export { ScreenShareWindow } from "screen-share.slint";
 export { UnlockWindow } from "unlock.slint";
 export { Theme } from "theme.slint";
 import { Theme, ActionButton } from "theme.slint";
@@ -77,6 +78,8 @@ export component MainWindow inherits Window {
     in-out property <float> voice-bitrate: 64.0;
     in-out property <int> vad-mode: 0;
     in-out property <float> volume: 100.0;
+    in-out property <string> language-choice: "system";
+    callback language-selected(string);
     in-out property <string> theme-mode: "dark";
     in-out property <string> theme-css;
     in-out property <string> theme-file-path;
@@ -124,6 +127,7 @@ export component MainWindow inherits Window {
     callback friends-tab-changed(string);
     callback friend-input-edited(string);
     callback open-settings();
+    callback open-screen-share();
     callback show-voice-view();
     callback show-friends-view();
     callback audio-settings-changed(int, int, float, int, float);
@@ -258,6 +262,7 @@ export component MainWindow inherits Window {
             start-dm(id) => { root.start-dm(id); }
         }
         if root.show-voice : VoicePanel {
+            preview-screen => { root.open-screen-share(); }
             members: root.voice-members;
             mic-enabled: root.mic-enabled;
             deafened: root.deafened;
@@ -273,6 +278,8 @@ export component MainWindow inherits Window {
         }
     }
     if root.settings-open : SettingsWindow {
+        language-choice <=> root.language-choice;
+        language-selected(choice) => { root.language-selected(choice); }
                 own-avatar: root.own-avatar;
                 has-avatar: root.has-avatar;
                 avatar-error: root.avatar-error;
@@ -338,11 +345,11 @@ export component MainWindow inherits Window {
             background: Theme.bg-surface; border-radius: 10px;
             VerticalLayout {
                 padding: 22px; spacing: 12px;
-                Text { text: "Удалить сообщение?"; font-size: Math.max(11px, Theme.font-size * 1.1875); color: Theme.text-primary; }
-                Text { text: "Это действие нельзя отменить."; font-size: Math.max(11px, Theme.font-size * 0.8125); color: Theme.text-muted; }
+                Text { text: @tr("Delete message?"); font-size: Math.max(11px, Theme.font-size * 1.1875); color: Theme.text-primary; }
+                Text { text: @tr("This cannot be undone."); font-size: Math.max(11px, Theme.font-size * 0.8125); color: Theme.text-muted; }
                 HorizontalLayout {
-                    ActionButton { text: "Отмена"; clicked => { root.pending-delete-id = ""; } }
-                    ActionButton { text: "Удалить"; danger: true; clicked => { root.delete-msg(root.pending-delete-id); root.pending-delete-id = ""; } }
+                    ActionButton { text: @tr("Cancel"); clicked => { root.pending-delete-id = ""; } }
+                    ActionButton { text: @tr("Delete"); danger: true; clicked => { root.delete-msg(root.pending-delete-id); root.pending-delete-id = ""; } }
                 }
             }
         }

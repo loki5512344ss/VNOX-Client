@@ -1,0 +1,58 @@
+import { DeviceSelect } from "controls.slint";
+import { Theme, ActionButton } from "theme.slint";
+
+export component ScreenShareWindow inherits Window {
+    title: @tr("Screen preview");
+    preferred-width: 820px; preferred-height: 740px; min-width: 640px; min-height: 650px;
+    background: Theme.bg-base;
+    in-out property <image> preview;
+    in-out property <bool> has-frame;
+    in-out property <bool> capable;
+    in-out property <bool> busy;
+    in-out property <bool> running;
+    in-out property <string> error;
+    in-out property <[string]> audio-sources;
+    in-out property <int> source-index;
+    in-out property <int> audio-mode;
+    in-out property <float> audio-level;
+    callback refresh-audio();
+    callback choose-source();
+    callback stop-capture();
+    callback audio-mode-changed();
+    VerticalLayout {
+        padding: 28px; spacing: 14px;
+        Text { text: @tr("Choose what you share"); color: Theme.text-primary; font-size: 24px; font-weight: 600; }
+        Text { text: @tr("Video, application audio and your microphone stay separate."); color: Theme.text-secondary; wrap: word-wrap; }
+        Rectangle {
+            min-height: 270px; vertical-stretch: 1; background: Theme.bg-rail; border-radius: 10px;
+            Image { visible: root.has-frame; source: root.preview; image-fit: contain; }
+            if !root.has-frame : Text { text: root.busy ? @tr("Choose a screen or window in the system dialog…") : @tr("Your preview appears here after you choose a source."); color: Theme.text-muted; wrap: word-wrap; horizontal-alignment: center; vertical-alignment: center; }
+            if root.running : Rectangle {
+                x: 12px; y: 12px; width: 132px; height: 28px; border-radius: 5px; background: Theme.bg-surface;
+                Text { text: @tr("LOCAL PREVIEW"); color: Theme.accent; font-size: 11px; horizontal-alignment: center; vertical-alignment: center; }
+            }
+        }
+        Text { text: @tr("Share audio"); color: Theme.text-primary; font-weight: 600; }
+        if root.capable && !root.running && !root.busy : HorizontalLayout {
+            mode := DeviceSelect { model: [@tr("No audio"), @tr("One application"), @tr("System output")]; current-index <=> root.audio-mode; selected => { root.audio-mode-changed(); } }
+            source := DeviceSelect { visible: root.audio-mode > 0; model: root.audio-sources; current-index <=> root.source-index; horizontal-stretch: 1; }
+            ActionButton { text: @tr("Refresh"); clicked => { root.refresh-audio(); } }
+        }
+        if root.audio-mode == 2 : Text { text: @tr("System output includes notifications and other applications. Select it only if you intend to share all of that output."); color: Theme.danger; wrap: word-wrap; }
+        if root.audio-mode == 1 : Text { text: @tr("Only a currently playing application can be selected. If it closes, capture stops without switching sources."); color: Theme.text-muted; wrap: word-wrap; }
+        if root.running && root.audio-mode > 0 : Rectangle {
+            height: 5px; background: Theme.bg-interactive; border-radius: 2px;
+            Rectangle { width: parent.width * root.audio-level; background: Theme.success; border-radius: 2px; }
+        }
+        Text { text: @tr("Microphone uses your existing voice controls. This preview never enables or mixes it."); color: Theme.text-secondary; wrap: word-wrap; }
+        Rectangle {
+            height: note.preferred-height + 24px; background: Theme.bg-surface; border-radius: 8px;
+            note := Text { x: 12px; y: 12px; width: parent.width - 24px; text: root.capable ? @tr("Local capture is available. Broadcasting to other members is not available until the media transport is connected.") : @tr("Screen capture is not available in this build."); color: Theme.text-muted; wrap: word-wrap; }
+        }
+        if root.error != "" : Text { text: root.error; color: Theme.danger; wrap: word-wrap; }
+        HorizontalLayout {
+            Text { text: root.running && root.has-frame ? @tr("Preview active · not broadcasting") : @tr("Nothing is being broadcast"); color: Theme.text-muted; vertical-alignment: center; horizontal-stretch: 1; }
+            if root.capable : ActionButton { text: root.running || root.busy ? @tr("Stop") : @tr("Choose screen or window"); clicked => { if root.running || root.busy { root.stop-capture(); } else { root.choose-source(); } } }
+        }
+    }
+}
