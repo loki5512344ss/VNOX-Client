@@ -1,6 +1,6 @@
 # Mobile Client
 
-> Status: Phase 3 — not yet started.
+> Status: Phase 3 - not yet started.
 > This document tracks intentions and open questions.
 
 ---
@@ -14,7 +14,7 @@ Not a PWA. Not a wrapper around the desktop client.
 
 ### UI framework
 
-egui on mobile is not practical today — touch input support is limited,
+egui on mobile is not practical today - touch input support is limited,
 and the immediate mode model doesn't map well to mobile interaction patterns.
 
 Candidates under consideration:

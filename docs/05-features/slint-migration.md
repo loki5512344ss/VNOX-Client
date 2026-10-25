@@ -1,4 +1,4 @@
-# Slint UI Migration — Phase 1.1
+# Slint UI Migration - Phase 1.1
 
 ## Current state
 
@@ -18,23 +18,23 @@ Desktop client uses **egui** (immediate-mode GUI). Functional but:
 | Chat app fit | ❌ feel | ✅ modern | ✅ modern |
 | Learning curve | Low | Medium | Medium |
 
-**Recommendation:** Slint — declarative DSL makes UI easier to iterate,
+**Recommendation:** Slint - declarative DSL makes UI easier to iterate,
 built-in design system produces professional look out of the box.
 
 ## Migration strategy
 
-### Stage 1 — Side-by-side (week 1)
+### Stage 1 - Side-by-side (week 1)
 - Embed Slint canvas alongside existing egui panels
 - Rewrite sidebar (server list + channel list) in Slint first
 - Keep chat area in egui
 - Verify data flow works between both frameworks
 
-### Stage 2 — Chat panel (week 2)
+### Stage 2 - Chat panel (week 2)
 - Rewrite channel chat (text messages + input bar) in Slint
 - Rewrite voice panel in Slint
 - Remove egui chat dependency
 
-### Stage 3 — Settings & polish (week 3)
+### Stage 3 - Settings & polish (week 3)
 - Rewrite settings window in Slint
 - Add dark/light theme toggle
 - Add accent color picker
@@ -102,7 +102,7 @@ client/src/ui/
 
 ## Open questions
 
-- Slint's rendering backend (gl/winit/software) — test on all target platforms
+- Slint's rendering backend (gl/winit/software) - test on all target platforms
 - Slint's text input / rich text support for chat messages (emoji, markdown?)
 - Whether to remove egui entirely or keep for specific panels (e.g. overlay)
 - Licensing: Slint is LGPL (compatible with GPL-3.0 for now, but check for future)

@@ -1,4 +1,4 @@
-# Video Chat — Architecture
+# Video Chat - Architecture
 
 ## Goal
 
@@ -14,9 +14,9 @@ Current (voice only):
 └─ Client: mic → Opus → UDP → voice-node → UDP → client → playback
 
 With video:
-├─ Gateway: TCP (signaling) — UNCHANGED
-├─ Voice-node: UDP (Opus voice) — UNCHANGED
-├─ Video-node: UDP (H.264/VP9 relay) — NEW
+├─ Gateway: TCP (signaling) - UNCHANGED
+├─ Voice-node: UDP (Opus voice) - UNCHANGED
+├─ Video-node: UDP (H.264/VP9 relay) - NEW
 │   └─ Receives encoded frames, relays to channel members
 └─ Client: mic → Opus → UDP → voice-node
            webcam → H.264 → UDP → video-node ← UDP → decode → display grid
@@ -29,7 +29,7 @@ New optional component, separate binary or embedded in voice-node.
 ### Responsibilities
 - Receive encoded video frames over UDP
 - Relay to all other clients in the same voice channel
-- No transcoding (relay only — CPU efficient)
+- No transcoding (relay only - CPU efficient)
 - Max resolution / bitrate per channel configurable
 
 ### Packet format
@@ -60,10 +60,10 @@ New file: `client/src/video/capture.rs`
 
 ### Dependencies
 
-- `nokhwa` — cross-platform camera capture (Rust)
-- `ffmpeg-next` or `rav1e` — H.264/VP9 encoding
+- `nokhwa` - cross-platform camera capture (Rust)
+- `ffmpeg-next` or `rav1e` - H.264/VP9 encoding
 
-## Client UI — Video grid
+## Client UI - Video grid
 
 New component: `client/src/ui/video.rs`
 

@@ -1,4 +1,4 @@
-# Direct Messages — Phase 1.1
+# Direct Messages - Phase 1.1
 
 ## Goal
 

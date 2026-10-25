@@ -1,6 +1,6 @@
 # Overlay
 
-> Status: Phase 2 — design draft.
+> Status: Phase 2 - design draft.
 
 The VNOX overlay renders a HUD on top of running games and applications,
 showing voice channel state without alt-tabbing.
@@ -50,7 +50,7 @@ For games that support it, the overlay can receive additional data:
 ### Positional voice (Phase 4)
 
 Games that expose player position data can send it to VNOX,
-enabling positional audio — players hear each other based on
+enabling positional audio - players hear each other based on
 in-game distance and direction.
 
 Integration methods:

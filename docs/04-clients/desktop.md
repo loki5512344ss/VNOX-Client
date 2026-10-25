@@ -85,9 +85,9 @@ Full specification: `docs/04-clients/design-system.md`
 Key decisions:
 - monospace font throughout (IBM Plex Mono)
 - warm dark palette (`#0d0d0d` base, `#ff6b35` accent)
-- no round server icons — square with abbreviation, 40px sidebar
+- no round server icons - square with abbreviation, 40px sidebar
 - latency indicator bottom-left, next to identity
-- no separate member list panel — voice users shown inline in channel list
+- no separate member list panel - voice users shown inline in channel list
 
 ---
 
