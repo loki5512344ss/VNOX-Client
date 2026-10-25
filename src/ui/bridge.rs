@@ -338,10 +338,9 @@ pub fn sync_voice(window: &MainWindow, state: &UiState) {
     } else {
         window.set_voice_channel_name("".into());
     }
-    window.set_voice_connected(matches!(
-        state.voice,
-        crate::ui::state::VoiceUiState::Active { .. }
-    ));
+    let status = state.voice_status();
+    window.set_voice_connected(status == crate::ui::state::VoiceStatus::Connected);
+    window.set_voice_joining(status == crate::ui::state::VoiceStatus::Joining);
 
     let banner = match (state.local_speaking, state.remote_speaking) {
         (true, true) => crate::ui::i18n::text("You and others are talking"),

@@ -8,6 +8,7 @@ export component VoicePanel inherits Rectangle {
     in-out property <bool> deafened;
     in-out property <string> channel-name;
     in-out property <string> activity-banner;
+    in property <bool> joining;
     in-out property <bool> push-to-talk;
     callback preview-screen();
     callback ptt-held(bool);
@@ -53,7 +54,7 @@ export component VoicePanel inherits Rectangle {
                             Rectangle { horizontal-stretch: 1; }
                         }
                     }
-                    if root.members.length == 0 : Text { text: @tr("Joining voice…"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); }
+                    if root.joining : Text { text: @tr("Joining voice…"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); }
                     Rectangle { vertical-stretch: 1; }
                 }
             }

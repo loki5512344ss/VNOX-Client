@@ -2,9 +2,11 @@ mod default;
 mod models;
 mod navigation;
 mod types;
+mod voice;
 
 pub use models::{Channel, ChatMessage, DmConversation, FriendState, GuildState, NodeBookmark};
 pub use types::{ConnState, TrustPrompt, TrustPromptKind, UiState, VoiceUiState};
+pub use voice::VoiceStatus;
 
 use models::bookmark_label_from_address;
 

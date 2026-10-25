@@ -275,17 +275,19 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
                 s.ui.channels
                     .iter()
                     .any(|c| c.id == id && c.kind == "voice");
-            if is_voice {
-                s.ui.showing_voice = true;
-                s.ui.status_msg = Some("Joining voice channel…".into());
+            let send_join = if is_voice {
+                s.ui.request_voice_join(&id)
             } else {
                 s.ui.select_text_channel(id.clone());
-            }
+                true
+            };
             let net = s.net.clone();
             drop(s);
-            tokio::spawn(async move {
-                net.send(NetCommand::JoinChannel { channel_id: id }).await;
-            });
+            if send_join {
+                tokio::spawn(async move {
+                    net.send(NetCommand::JoinChannel { channel_id: id }).await;
+                });
+            }
         });
     }
 

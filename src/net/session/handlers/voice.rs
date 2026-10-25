@@ -43,7 +43,7 @@ impl State {
                     if source != state.endpoint {
                         // A relay answering from another address looks exactly like silence.
                         rejected += 1;
-                        if rejected == 1 || rejected % 500 == 0 {
+                        if rejected == 1 || rejected.is_multiple_of(500) {
                             tracing::warn!(
                                 %source,
                                 expected = %state.endpoint,
@@ -58,7 +58,7 @@ impl State {
                             Ok(decoded) => decoded,
                             Err(error) => {
                                 rejected += 1;
-                                if rejected == 1 || rejected % 500 == 0 {
+                                if rejected == 1 || rejected.is_multiple_of(500) {
                                     tracing::warn!(%error, rejected, "voice datagram rejected");
                                 }
                                 continue;

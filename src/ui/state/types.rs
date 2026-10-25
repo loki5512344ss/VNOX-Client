@@ -5,6 +5,10 @@ use std::time::Instant;
 pub enum VoiceUiState {
     #[default]
     Off,
+    /// A join was requested; audio is not running yet.
+    Joining {
+        channel: String,
+    },
     Active {
         channel: String,
     },
