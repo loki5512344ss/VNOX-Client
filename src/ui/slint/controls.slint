@@ -17,6 +17,7 @@ export component DeviceSelect inherits Rectangle {
     }
     TouchArea { clicked => { keyboard.focus(); popup.show(); } }
     keyboard := FocusScope {
+        focus-on-click: false;
         key-pressed(event) => {
             if event.text == " " || event.text == "\n" { popup.show(); return accept; }
             if event.text == Key.DownArrow || event.text == Key.UpArrow {
@@ -66,6 +67,7 @@ export component AudioSlider inherits Rectangle {
         moved => { if self.pressed { root.update-value(root.minimum + Math.clamp((self.mouse-x - 8px) / (root.width - 16px), 0, 1) * (root.maximum - root.minimum)); } }
     }
     keyboard := FocusScope {
+        focus-on-click: false;
         key-pressed(event) => {
             if event.text == Key.LeftArrow || event.text == Key.RightArrow { root.update-value(root.value + (event.text == Key.RightArrow ? 1 : -1)); return accept; }
             return reject;

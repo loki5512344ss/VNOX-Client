@@ -24,8 +24,8 @@ component MessageRow inherits Rectangle {
     preferred-height: row-content.preferred-height;
     vertical-stretch: 0;
     background: row-touch.has-hover || row-focus.has-focus ? Theme.bg-hover : transparent;
-    row-touch := TouchArea { }
-    row-focus := FocusScope { }
+    row-touch := TouchArea { clicked => { row-focus.focus(); } }
+    row-focus := FocusScope { focus-on-click: false; }
     row-content := HorizontalLayout {
         padding-left: 22px; padding-right: 22px;
         padding-top: root.message.show_author ? 9px : 2px; padding-bottom: root.message.show_author ? 9px : 2px; spacing: 13px;

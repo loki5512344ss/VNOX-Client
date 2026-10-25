@@ -68,6 +68,7 @@ export component VoicePanel inherits Rectangle {
                     changed pressed => { root.ptt-held(self.pressed); }
                 }
                 ptt-focus := FocusScope {
+                    focus-on-click: false;
                     key-pressed(event) => { if event.text == " " { root.ptt-held(true); return accept; } return reject; }
                     key-released(event) => { if event.text == " " { root.ptt-held(false); return accept; } return reject; }
                     changed has-focus => { if !self.has-focus { root.ptt-held(false); } }
