@@ -10,7 +10,7 @@
 
 ## What is this?
 
-The official desktop client for [VNOX](https://github.com/loki5512344/Vnox) - a self-hosted voice and text communication platform. Connects to a VNOX server over the LNEx protocol.
+The official desktop client for [VNOX](https://github.com/loki5512344ss/VNOX-Server) - a self-hosted voice and text communication platform. Connects to a VNOX server over the LNEx protocol.
 
 - Connects to gateway via **TCP** (text, auth, channels, guilds, DMs)
 - Connects to voice node via **UDP** (encrypted Opus voice packets)
@@ -68,7 +68,7 @@ See [docs/00-status.md](docs/00-status.md) for a full breakdown.
 
 ## Quick start
 
-**Requirements:** Rust 1.94+, a running [VNOX Server](https://github.com/loki5512344/Vnox)
+**Requirements:** Rust 1.94+, a running [VNOX Server](https://github.com/loki5512344ss/VNOX-Server)
 
 Linux builds also need audio/protocol prerequisites and FreeType/fontconfig development libraries (`libfreetype6-dev libfontconfig1-dev` on Ubuntu); native file selection uses the desktop portal.
 
