@@ -9,7 +9,7 @@ version     = "0.1.0"
 edition     = "2024"
 license     = "GPL-3.0"
 authors     = ["VNOX Contributors"]
-repository  = "https://github.com/loki5512344/Vnox"
+repository  = "https://github.com/loki5512344ss/VNOX-Client"
 rust-version = "1.94"
 default-run = "vnox-client"
 
