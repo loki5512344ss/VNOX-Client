@@ -5,10 +5,6 @@ use std::time::Instant;
 pub enum VoiceUiState {
     #[default]
     Off,
-    /// A join was requested; audio is not running yet.
-    Joining {
-        channel: String,
-    },
     Active {
         channel: String,
     },
@@ -64,6 +60,9 @@ pub struct UiState {
     pub browsing_dms: bool,
     pub showing_voice: bool,
     pub voice_target: Option<String>,
+    /// Voice room whose join was requested and not yet acknowledged. The current session, if
+    /// any, keeps running and keeps being shown until the server answers.
+    pub pending_voice_join: Option<String>,
     pub vault_enabled: bool,
     pub scroll_bottom: bool,
 
