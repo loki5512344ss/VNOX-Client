@@ -21,6 +21,7 @@ impl Default for UiState {
             browsing_dms: false,
             showing_voice: false,
             voice_target: None,
+            pending_voice_join: None,
             vault_enabled: false,
             scroll_bottom: false,
             voice: VoiceUiState::Off,

@@ -14,45 +14,40 @@ pub enum VoiceStatus {
 }
 
 impl UiState {
-    /// Derives the displayed voice status from the connection and voice state.
+    /// Derives the displayed voice status from the connection and voice state. A running
+    /// session is always shown as connected, also while a switch to another room is pending,
+    /// because its microphone is still live.
     pub fn voice_status(&self) -> VoiceStatus {
         if !matches!(self.conn, ConnState::Connected { .. }) {
             return VoiceStatus::Off;
         }
         match &self.voice {
-            VoiceUiState::Off => VoiceStatus::Off,
-            VoiceUiState::Joining { .. } => VoiceStatus::Joining,
             VoiceUiState::Active { .. } => VoiceStatus::Connected,
+            _ if self.pending_voice_join.is_some() => VoiceStatus::Joining,
+            VoiceUiState::Off => VoiceStatus::Off,
             VoiceUiState::Error(message) => VoiceStatus::Failed(message.clone()),
         }
     }
 
     /// Handles a click on a voice channel. Returns true when a join request must be sent to
-    /// the server. Clicking the room you are already in only shows it: the server does not
-    /// answer a repeated join, so waiting for a reply would leave "joining" on screen forever.
+    /// the server. Clicking the room you are already in (or already joining) only shows it:
+    /// the server does not answer a repeated join, so waiting for a reply would leave
+    /// "joining" on screen forever.
     pub fn request_voice_join(&mut self, channel_id: &str) -> bool {
         self.showing_voice = true;
-        let current = match &self.voice {
-            VoiceUiState::Joining { channel } | VoiceUiState::Active { channel } => {
-                Some(channel.as_str())
-            }
-            _ => None,
-        };
-        if current == Some(channel_id) {
+        let in_room =
+            matches!(&self.voice, VoiceUiState::Active { channel } if channel == channel_id);
+        if in_room || self.pending_voice_join.as_deref() == Some(channel_id) {
             return false;
         }
-        self.voice = VoiceUiState::Joining {
-            channel: channel_id.to_string(),
-        };
+        self.pending_voice_join = Some(channel_id.to_string());
         true
     }
 
-    /// The server refused or lost a pending join: stop showing "joining".
+    /// The server refused or lost a pending join: stop showing "joining". The current session
+    /// is left untouched.
     pub fn cancel_pending_voice_join(&mut self) {
-        if matches!(self.voice, VoiceUiState::Joining { .. }) {
-            self.voice = VoiceUiState::Off;
-            self.voice_target = None;
-        }
+        self.pending_voice_join = None;
     }
 }
 
@@ -70,55 +65,66 @@ mod tests {
         }
     }
 
+    fn active(channel: &str) -> VoiceUiState {
+        VoiceUiState::Active {
+            channel: channel.into(),
+        }
+    }
+
     #[test]
     fn joining_becomes_connected_only_when_audio_is_active() {
         let mut ui = connected();
         assert_eq!(ui.voice_status(), VoiceStatus::Off);
         assert!(ui.request_voice_join("lounge"));
         assert_eq!(ui.voice_status(), VoiceStatus::Joining);
-        ui.voice = VoiceUiState::Active {
-            channel: "lounge".into(),
-        };
+        // The acknowledgement clears the request; audio start makes it connected.
+        ui.pending_voice_join = None;
+        ui.voice = active("lounge");
         assert_eq!(ui.voice_status(), VoiceStatus::Connected);
     }
 
     #[test]
-    fn clicking_the_current_room_never_restarts_joining() {
+    fn clicking_the_current_or_pending_room_never_restarts_joining() {
         let mut ui = connected();
-        ui.voice = VoiceUiState::Active {
-            channel: "lounge".into(),
-        };
+        ui.voice = active("lounge");
         ui.showing_voice = false;
         assert!(!ui.request_voice_join("lounge"));
         assert!(ui.showing_voice);
         assert_eq!(ui.voice_status(), VoiceStatus::Connected);
-        // A different room is a real join.
         assert!(ui.request_voice_join("other"));
-        assert_eq!(ui.voice_status(), VoiceStatus::Joining);
+        assert!(!ui.request_voice_join("other"));
     }
 
     #[test]
-    fn retry_after_failure_and_cancel_of_a_refused_join() {
+    fn switching_rooms_keeps_showing_the_live_session_until_acknowledged() {
+        let mut ui = connected();
+        ui.voice = active("a");
+        ui.voice_target = Some("a".into());
+        assert!(ui.request_voice_join("b"));
+        // The microphone is still live in A, so the UI must say so.
+        assert_eq!(ui.voice, active("a"));
+        assert_eq!(ui.voice_status(), VoiceStatus::Connected);
+        // A refused join leaves the session in A alone.
+        ui.cancel_pending_voice_join();
+        assert_eq!(ui.voice, active("a"));
+        assert_eq!(ui.voice_status(), VoiceStatus::Connected);
+    }
+
+    #[test]
+    fn retry_after_failure_shows_joining_and_cancel_returns_to_failure() {
         let mut ui = connected();
         ui.voice = VoiceUiState::Error("no mic".into());
         assert_eq!(ui.voice_status(), VoiceStatus::Failed("no mic".into()));
         assert!(ui.request_voice_join("lounge"));
+        assert_eq!(ui.voice_status(), VoiceStatus::Joining);
         ui.cancel_pending_voice_join();
-        assert_eq!(ui.voice_status(), VoiceStatus::Off);
-        // Cancelling does not touch an established connection.
-        ui.voice = VoiceUiState::Active {
-            channel: "lounge".into(),
-        };
-        ui.cancel_pending_voice_join();
-        assert_eq!(ui.voice_status(), VoiceStatus::Connected);
+        assert_eq!(ui.voice_status(), VoiceStatus::Failed("no mic".into()));
     }
 
     #[test]
     fn status_is_off_while_the_control_connection_is_down() {
         let ui = UiState {
-            voice: VoiceUiState::Active {
-                channel: "lounge".into(),
-            },
+            voice: active("lounge"),
             ..UiState::default()
         };
         assert_eq!(ui.voice_status(), VoiceStatus::Off);
