@@ -4,7 +4,7 @@ exclude = ["patches/*"]
 
 [package]
 name        = "vnox-client"
-description = "VNOX native desktop client — Slint, chat and voice"
+description = "VNOX native desktop client - Slint, chat and voice"
 version     = "0.1.0"
 edition     = "2024"
 license     = "GPL-3.0"

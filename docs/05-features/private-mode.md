@@ -1,4 +1,4 @@
-# Private Mode — Phase 1.1
+# Private Mode - Phase 1.1
 
 ## Goal
 
@@ -81,4 +81,4 @@ if !config.federation.enabled {
 | `private` | Fully isolated. Like OwnCord. Safe for personal LAN/ home server. |
 | `federated` | Can discover, peer, and sync with other VNOX nodes. Like Matrix. |
 
-Default is `private` — opt-in to federation.
+Default is `private` - opt-in to federation.

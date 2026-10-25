@@ -14,6 +14,6 @@ and has direct access to audio hardware without browser sandboxing.
 
 ## Clients
 
-- [desktop.md](desktop.md) — primary client, Windows / macOS / Linux
-- [mobile.md](mobile.md) — Phase 3, stack TBD
-- [overlay.md](overlay.md) — in-game HUD, Phase 2
+- [desktop.md](desktop.md) - primary client, Windows / macOS / Linux
+- [mobile.md](mobile.md) - Phase 3, stack TBD
+- [overlay.md](overlay.md) - in-game HUD, Phase 2

@@ -15,7 +15,7 @@ Three related but distinct features:
 | **Stickers** | 512×512 max | PNG, GIF, WebP, Lottie† | Per-guild + per-user | Server filesystem |
 | **GIF Picker** | External | GIF (Tenor/Giphy API) | Per-server config | Proxy via server |
 
-† Lottie — future, not Phase 2.
+† Lottie - future, not Phase 2.
 
 ### Difference from unicode reactions
 
@@ -171,7 +171,7 @@ Server sends on guild join. Client caches locally.
 }
 ```
 
-Image bytes are NOT included — client lazy-loads via `EMOJI_DATA` + `EMOJI_DATA_RESP`.
+Image bytes are NOT included - client lazy-loads via `EMOJI_DATA` + `EMOJI_DATA_RESP`.
 
 ### EMOJI_ADD (0x0071)
 
@@ -205,7 +205,7 @@ Server removes file + DB row, broadcasts `EMOJI_UPDATE` with `deleted: true`.
 
 ### EMOJI_DATA / EMOJI_DATA_RESP (0x0078/0x0079)
 
-Lazy-load pattern — client requests image bytes when first rendering an emoji.
+Lazy-load pattern - client requests image bytes when first rendering an emoji.
 
 Request:
 ```json
@@ -408,36 +408,36 @@ When two nodes federate:
 ### GIF proxy
 
 GIF search always goes through the user's home node.
-The server proxies to Tenor/Giphy — no federation needed for GIF results (they're just URLs).
+The server proxies to Tenor/Giphy - no federation needed for GIF results (they're just URLs).
 
 ---
 
 ## Migration Path
 
-### Phase 1.3 — Unicode reactions only
+### Phase 1.3 - Unicode reactions only
 - `message_reactions` table (already designed)
 - Unicode emoji picker in client
 - No custom emoji, no stickers, no GIF
 
-### Phase 2 — Custom emoji
+### Phase 2 - Custom emoji
 - Add `guild_emojis` table
 - Add packet types 0x0070–0x0073, 0x0078–0x0079
 - Client emoji picker with custom tab
 - Admin upload/delete UI
 - No federation support yet
 
-### Phase 2 — Stickers
+### Phase 2 - Stickers
 - Add `guild_stickers` + `user_stickers` tables
 - Add packet types 0x0074–0x0077
 - Sticker panel in client
 - New message content_type: "sticker"
 
-### Phase 2 — GIF picker
+### Phase 2 - GIF picker
 - Add Tenor/Giphy config to gateway
 - Add packet types 0x0080–0x0081
 - GIF picker widget in client
 - Server-side proxy (API key protection)
 
-### Phase 3 — Federation
+### Phase 3 - Federation
 - Cross-node emoji/sticker sync
 - `@node` suffix in references
