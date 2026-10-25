@@ -39,6 +39,24 @@ fn render(window: &MainWindow, surface: &MinimalSoftwareWindow, name: &str) {
     }
 }
 
+/// Moves to `(x, y)` and performs one complete left click, as a real pointer would.
+fn click(window: &MainWindow, x: f32, y: f32) {
+    let position = slint::LogicalPosition::new(x, y);
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    window.window().dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    window
+        .window()
+        .dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+}
+
 #[test]
 fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     let surface = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
@@ -113,6 +131,25 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         });
     surface.set_size(PhysicalSize::new(1280 * scale, 800 * scale));
     render(&window, &surface, "native-chat");
+
+    // Regression for the "works from the second click" defect: a button must react to its very
+    // first click, even though nothing inside the window has focus yet. The settings button of
+    // the user panel sits at the bottom right of the sidebar.
+    click(&window, 308.0, 767.0);
+    assert!(
+        state.borrow().ui.settings_open,
+        "the first click on a button must activate it"
+    );
+    state.borrow_mut().ui.settings_open = false;
+    sync();
+    // A second, different button right after the first one must also react immediately.
+    click(&window, 32.0, 775.0);
+    assert!(
+        state.borrow().ui.settings_open,
+        "a click on another button must not be swallowed by focus handling"
+    );
+    state.borrow_mut().ui.settings_open = false;
+    sync();
 
     // Drive the real native editor, not only the generated callback surface.
     let position = slint::LogicalPosition::new(440.0, 740.0);

@@ -27,7 +27,7 @@ component SettingsNav inherits Rectangle {
         }
     }
     touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
-    keyboard := FocusScope { key-pressed(event) => { if event.text == " " || event.text == "\n" { root.clicked(); return accept; } return reject; } }
+    keyboard := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == " " || event.text == "\n" { root.clicked(); return accept; } return reject; } }
 }
 
 export component SettingsWindow inherits Rectangle {
