@@ -264,7 +264,7 @@ msgid "Hold here to talk"
 msgstr "Удерживай здесь, чтобы говорить"
 
 msgid "Hold the talk button in a voice room. Release it to stop transmitting."
-msgstr "Удерживай кнопку разговора в голосовой комнате. Отпусти — микрофон перестанет передавать звук."
+msgstr "Удерживай кнопку разговора в голосовой комнате. Отпусти - микрофон перестанет передавать звук."
 
 msgid "Import"
 msgstr "Импортировать"
@@ -348,7 +348,7 @@ msgid "Mentions"
 msgstr "Упоминания"
 
 msgid "Message"
-msgstr "Написать"
+msgstr "Сообщение"
 
 msgid "Messages"
 msgstr "Сообщения"
