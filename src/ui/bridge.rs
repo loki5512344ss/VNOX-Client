@@ -14,6 +14,16 @@ fn presence_label(status: &str) -> String {
     })
 }
 
+/// Presence dot variant for the avatar.
+fn presence_key(status: &str) -> &'static str {
+    match status.to_ascii_lowercase().as_str() {
+        "online" => "online",
+        "idle" | "away" => "idle",
+        "dnd" | "busy" => "dnd",
+        _ => "offline",
+    }
+}
+
 type MainWindow = crate::ui::slint::MainWindow;
 type BookmarkItem = crate::ui::slint::BookmarkItem;
 type ChannelItem = crate::ui::slint::ChannelItem;
@@ -23,6 +33,7 @@ type MessageItem = crate::ui::slint::MessageItem;
 type MemberItem = crate::ui::slint::MemberItem;
 type FriendItem = crate::ui::slint::FriendItem;
 type VoiceMemberItem = crate::ui::slint::VoiceMemberItem;
+type ReactionItem = crate::ui::slint::ReactionItem;
 
 fn replace_model<T: Clone + PartialEq + 'static>(
     current: ModelRc<T>,
@@ -32,6 +43,49 @@ fn replace_model<T: Clone + PartialEq + 'static>(
     if !current.iter().eq(items.iter().cloned()) {
         set(Rc::new(VecModel::from(items)).into());
     }
+}
+
+fn initials(name: &str) -> SharedString {
+    name.chars().take(2).collect::<String>().into()
+}
+
+/// Reaction chips of a message in a stable order, with the bundled emoji image when known.
+fn reaction_items(m: &crate::ui::state::ChatMessage, own_user_id: &str) -> Vec<ReactionItem> {
+    let mut reactions: Vec<(&String, &Vec<String>)> = m
+        .reactions
+        .iter()
+        .filter(|(_, users)| !users.is_empty())
+        .collect();
+    reactions.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.0.cmp(b.0)));
+    reactions
+        .into_iter()
+        .map(|(emoji, users)| {
+            let image = crate::ui::emoji::image_for_glyph(emoji);
+            ReactionItem {
+                emoji: SharedString::from(emoji.as_str()),
+                has_image: image.is_some(),
+                image: image.unwrap_or_default(),
+                count: users.len().min(i32::MAX as usize) as i32,
+                mine: users.iter().any(|u| u == own_user_id),
+            }
+        })
+        .collect()
+}
+
+/// Field by field comparison; `ModelRc` fields (reactions) compare by identity otherwise and
+/// would make every refresh look like a change.
+fn same_message(a: &MessageItem, b: &MessageItem) -> bool {
+    a.message_id == b.message_id
+        && a.sender_id == b.sender_id
+        && a.sender_name == b.sender_name
+        && a.content == b.content
+        && a.timestamp == b.timestamp
+        && a.is_own == b.is_own
+        && a.edited == b.edited
+        && a.reply_to == b.reply_to
+        && a.avatar_text == b.avatar_text
+        && a.show_author == b.show_author
+        && a.reactions.iter().eq(b.reactions.iter())
 }
 
 fn fmt_ts(ts: i64) -> String {
@@ -49,12 +103,7 @@ fn set_messages(
         .iter()
         .enumerate()
         .map(|(index, m)| MessageItem {
-            avatar_text: state
-                .nick_for(&m.sender_id)
-                .chars()
-                .take(2)
-                .collect::<String>()
-                .into(),
+            avatar_text: initials(state.nick_for(&m.sender_id)),
             show_author: index == 0
                 || msgs[index - 1].sender_id != m.sender_id
                 || m.timestamp.saturating_sub(msgs[index - 1].timestamp) > 300_000,
@@ -65,6 +114,7 @@ fn set_messages(
             timestamp: SharedString::from(fmt_ts(m.timestamp)),
             is_own: m.sender_id == own_user_id,
             edited: m.edited,
+            reactions: Rc::new(VecModel::from(reaction_items(m, own_user_id))).into(),
             reply_to: SharedString::from(
                 m.reply_to
                     .as_ref()
@@ -86,12 +136,18 @@ fn set_messages(
             ),
         })
         .collect();
-    replace_model(window.get_messages(), items, |model| {
-        window.set_messages(model)
-    });
+    let current = window.get_messages();
+    if current.row_count() != items.len()
+        || !current
+            .iter()
+            .zip(items.iter())
+            .all(|(a, b)| same_message(&a, b))
+    {
+        window.set_messages(Rc::new(VecModel::from(items)).into());
+    }
 }
 
-fn set_members_state(window: &MainWindow, state: &UiState, ch_id: &str) {
+fn set_members_state(window: &MainWindow, state: &UiState, ch_id: &str, own_user_id: &str) {
     if let Some(ch) = state.channels.iter().find(|c| c.id == ch_id) {
         let items: Vec<MemberItem> = ch
             .members
@@ -103,16 +159,25 @@ fn set_members_state(window: &MainWindow, state: &UiState, ch_id: &str) {
                     .find(|(_, n)| *n == nick)
                     .map(|(id, _)| id.clone())
                     .unwrap_or_else(|| nick.clone());
-                let status = state
-                    .presences
-                    .get(&user_id)
-                    .map(|p| p.status.as_str())
-                    .unwrap_or("offline");
+                let is_own = user_id == own_user_id;
+                // This client is connected whenever the member list is shown, so the local user
+                // is online even though the server sends no presence update about oneself.
+                let status = if is_own {
+                    "online"
+                } else {
+                    state
+                        .presences
+                        .get(&user_id)
+                        .map(|p| p.status.as_str())
+                        .unwrap_or("offline")
+                };
                 MemberItem {
-                    avatar_text: nick.chars().take(2).collect::<String>().into(),
+                    avatar_text: initials(nick),
                     user_id: SharedString::from(user_id),
                     nickname: SharedString::from(nick.as_str()),
                     status: presence_label(status).into(),
+                    presence: presence_key(status).into(),
+                    is_own,
                 }
             })
             .collect();
@@ -173,6 +238,7 @@ fn sync_sidebar(window: &MainWindow, state: &UiState, own_nickname: &str) {
     });
 
     window.set_username(SharedString::from(own_nickname));
+    window.set_own_initials(initials(own_nickname));
     window.set_user_status(crate::ui::i18n::text("Online").into());
     window.set_show_dms(state.browsing_dms);
     window.set_active_dm_id(state.active_dm_id.as_deref().unwrap_or("").into());
@@ -236,7 +302,7 @@ fn sync_chat(window: &MainWindow, state: &UiState, own_user_id: &str) {
                 .unwrap_or_default(),
             own_user_id,
         );
-        set_members_state(window, state, &channel.id);
+        set_members_state(window, state, &channel.id, own_user_id);
     }
     // User edits are immediately written back through input-edited. Only a real
     // state change (navigation/send/edit) should replace the editor contents.
@@ -252,6 +318,7 @@ fn sync_friends(window: &MainWindow, state: &UiState) {
         .map(|f| FriendItem {
             user_id: SharedString::from(f.user_id.as_str()),
             nickname: SharedString::from(f.nickname.as_str()),
+            avatar_text: initials(&f.nickname),
             status_label: presence_label(
                 state
                     .presences
@@ -279,6 +346,7 @@ fn sync_friends(window: &MainWindow, state: &UiState) {
         .map(|f| FriendItem {
             user_id: SharedString::from(f.user_id.as_str()),
             nickname: SharedString::from(f.nickname.as_str()),
+            avatar_text: initials(&f.nickname),
             status: "pending".into(),
             status_label: presence_label("pending").into(),
         })
@@ -299,7 +367,7 @@ fn sync_friends(window: &MainWindow, state: &UiState) {
     window.set_friends_active_tab(SharedString::from(state.friends_tab.as_str()));
 }
 
-pub fn sync_voice(window: &MainWindow, state: &UiState) {
+pub fn sync_voice(window: &MainWindow, state: &UiState, own_user_id: &str) {
     let members: Vec<VoiceMemberItem> = state
         .channels
         .iter()
@@ -318,7 +386,8 @@ pub fn sync_voice(window: &MainWindow, state: &UiState) {
                 .map(|(id, _)| id.clone())
                 .unwrap_or_else(|| nick.clone());
             VoiceMemberItem {
-                avatar_text: nick.chars().take(2).collect::<String>().into(),
+                avatar_text: initials(nick),
+                is_own: user_id == own_user_id,
                 user_id: SharedString::from(user_id.clone()),
                 nickname: SharedString::from(nick.as_str()),
                 speaking: state.remote_speaking && state.last_remote_speaker_id == user_id,
@@ -465,7 +534,7 @@ pub fn sync_ui(
     sync_sidebar(window, state, own_nickname);
     sync_chat(window, state, own_user_id);
     sync_friends(window, state);
-    sync_voice(window, state);
+    sync_voice(window, state, own_user_id);
     sync_connect(window, state);
     sync_settings(window, state, own_pubkey);
 }

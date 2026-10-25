@@ -197,6 +197,7 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         });
     }
 
+    ui::emoji::wire(window);
     crate::ui::appearance::wire(window, state, !cfg!(test));
     ui::i18n::wire(window, !cfg!(test));
     crate::ui::avatar::wire(window, state, !cfg!(test));
@@ -804,14 +805,11 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
             let s = state.borrow();
             let ch_id = s.ui.active_channel.clone().unwrap_or_default();
             let net = s.net.clone();
+            let command =
+                ui::update::reaction_command(&s.ui, &s.identity.pubkey_hex, ch_id, msg_id, emoji);
             drop(s);
             tokio::spawn(async move {
-                net.send(NetCommand::ReactionAdd {
-                    channel_id: ch_id,
-                    message_id: msg_id,
-                    emoji,
-                })
-                .await;
+                net.send(command).await;
             });
         });
     }

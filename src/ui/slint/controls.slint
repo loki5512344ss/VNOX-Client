@@ -1,4 +1,4 @@
-import { Theme, ActionButton } from "theme.slint";
+import { Theme, ActionButton, Symbol } from "theme.slint";
 
 export component DeviceSelect inherits Rectangle {
     in property <[string]> model;
@@ -13,7 +13,7 @@ export component DeviceSelect inherits Rectangle {
     HorizontalLayout {
         padding-left: 11px; padding-right: 11px;
         Text { text: root.model[root.current-index]; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.8125); vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-        Text { text: "⌄"; color: Theme.text-muted; width: 16px; vertical-alignment: center; }
+        Rectangle { width: 16px; Symbol { kind: "chevron-down"; ink: Theme.text-muted; width: 16px; height: 16px; y: (parent.height - self.height) / 2; } }
     }
     TouchArea { clicked => { keyboard.focus(); popup.show(); } }
     keyboard := FocusScope {

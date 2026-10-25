@@ -1,15 +1,51 @@
-import { AvatarView } from "avatar-view.slint";
-import { Theme, ActionButton } from "theme.slint";
+import { AvatarView, PresenceDot } from "avatar-view.slint";
+import { Theme, ActionButton, Symbol } from "theme.slint";
+import { EmojiPicker } from "emoji-picker.slint";
 
+export struct ReactionItem { emoji: string, image: image, has_image: bool, count: int, mine: bool }
 export struct MessageItem {
     message_id: string, sender_id: string, sender_name: string,
     content: string, timestamp: string, is_own: bool, edited: bool, reply_to: string, avatar_text: string, show_author: bool,
+    reactions: [ReactionItem],
 }
 export struct DmConversationItem {
     dm_id: string, other_user_id: string, other_nickname: string,
     e2ee_enabled: bool, messages: [MessageItem],
 }
-export struct MemberItem { user_id: string, nickname: string, status: string, avatar_text: string }
+export struct MemberItem { user_id: string, nickname: string, status: string, presence: string, avatar_text: string, is_own: bool }
+
+component QuickReaction inherits Rectangle {
+    in property <image> glyph;
+    in property <string> label;
+    callback clicked();
+    width: 30px; height: 28px;
+    border-radius: 6px;
+    background: touch.has-hover ? Theme.bg-hover : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    Image { source: root.glyph; width: 18px; height: 18px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+component ReactionChip inherits Rectangle {
+    in property <ReactionItem> reaction;
+    callback clicked();
+    height: 24px;
+    width: content.preferred-width + 16px;
+    border-radius: 12px;
+    background: root.reaction.mine ? Theme.accent.with-alpha(0.18) : touch.has-hover ? Theme.bg-hover : Theme.bg-interactive;
+    border-width: 1px;
+    border-color: root.reaction.mine ? Theme.accent : Theme.border;
+    accessible-role: button;
+    accessible-label: root.reaction.emoji;
+    content := HorizontalLayout {
+        padding-left: 8px; padding-right: 8px; spacing: 5px;
+        if root.reaction.has_image : Image { source: root.reaction.image; width: 15px; height: 15px; y: (root.height - self.height) / 2; }
+        if !root.reaction.has_image : Text { text: root.reaction.emoji; vertical-alignment: center; font-size: Math.max(11px, Theme.font-size * 0.8125); color: Theme.text-primary; }
+        Text { text: root.reaction.count; vertical-alignment: center; color: root.reaction.mine ? Theme.accent : Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); font-weight: 600; }
+    }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
 
 component MessageRow inherits Rectangle {
     in property <MessageItem> message;
@@ -24,42 +60,66 @@ component MessageRow inherits Rectangle {
     preferred-height: row-content.preferred-height;
     vertical-stretch: 0;
     background: row-touch.has-hover || row-focus.has-focus ? Theme.bg-hover : transparent;
-    row-touch := TouchArea { clicked => { row-focus.focus(); } }
     row-focus := FocusScope { focus-on-click: false; }
-    row-content := HorizontalLayout {
-        padding-left: 22px; padding-right: 22px;
-        padding-top: root.message.show_author ? 9px : 2px; padding-bottom: root.message.show_author ? 9px : 2px; spacing: 13px;
-        AvatarView {
-            width: 34px; height: root.message.show_author ? 34px : 0px; visible: root.message.show_author;
-            source: root.own-avatar; has-source: root.has-own-avatar && root.message.is_own;
-            initials: root.message.avatar_text; mask: root.background;
+    // Content and action bar are children of the hover area: a sibling area would lose hover as
+    // soon as the pointer reaches a button or reaction chip.
+    row-touch := TouchArea {
+        row-content := HorizontalLayout {
+            padding-left: 22px; padding-right: 22px;
+            padding-top: root.message.show_author ? 9px : 2px; padding-bottom: root.message.show_author ? 9px : 2px; spacing: 13px;
+            AvatarView {
+                width: 34px; height: root.message.show_author ? 34px : 0px; visible: root.message.show_author;
+                source: root.own-avatar; has-source: root.has-own-avatar && root.message.is_own;
+                initials: root.message.avatar_text; mask: root.background;
+            }
+            VerticalLayout {
+                spacing: 4px;
+                if root.message.reply_to != "" : HorizontalLayout {
+                    spacing: 6px;
+                    Symbol { kind: "corner-down-right"; ink: Theme.text-muted; width: 13px; height: 13px; y: (parent.height - self.height) / 2; }
+                    Text { text: root.message.reply_to; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+                }
+                if root.message.show_author : HorizontalLayout {
+                    spacing: 9px;
+                    Text { text: root.message.sender_name; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; overflow: elide; vertical-alignment: center; }
+                    Text { text: root.message.timestamp + (root.message.edited ? @tr(" · edited") : ""); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); vertical-alignment: center; }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                Text { text: root.message.content; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); wrap: word-wrap; }
+                if root.message.reactions.length > 0 : HorizontalLayout {
+                    spacing: 6px; alignment: start; padding-top: 2px;
+                    for reaction in root.message.reactions: ReactionChip {
+                        reaction: reaction;
+                        clicked => { root.react(root.message.message_id, reaction.emoji); }
+                    }
+                }
+            }
         }
-        VerticalLayout {
-            spacing: 4px;
-            if root.message.reply_to != "" : Text {
-                text: "↳ " + root.message.reply_to;
-                color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); wrap: word-wrap;
+        if root.actions-enabled && (row-touch.has-hover || row-focus.has-focus) : Rectangle {
+            x: parent.width - self.width - 16px; y: 0px;
+            width: bar.preferred-width; height: 34px;
+            background: Theme.bg-surface; border-radius: 8px;
+            border-width: 1px; border-color: Theme.border;
+            bar := HorizontalLayout {
+                padding: 2px; spacing: 2px;
+                QuickReaction { label: @tr("Like"); glyph: @image-url("assets/emoji/1f44d.png"); clicked => { root.react(root.message.message_id, "👍"); } }
+                QuickReaction { label: @tr("Heart"); glyph: @image-url("assets/emoji/2764-fe0f.png"); clicked => { root.react(root.message.message_id, "❤️"); } }
+                QuickReaction { label: @tr("Laugh"); glyph: @image-url("assets/emoji/1f602.png"); clicked => { root.react(root.message.message_id, "😂"); } }
+                Rectangle { width: 1px; background: Theme.border; }
+                ActionButton { text: @tr("Add reaction"); icon: "smile-plus"; quiet: true; width: 30px; height: 28px; clicked => { reaction-popup.show(); } }
+                ActionButton { text: @tr("Reply"); icon: "reply"; quiet: true; width: 30px; height: 28px; clicked => { root.reply-to-msg(root.message.message_id); } }
+                if root.message.is_own : ActionButton { text: @tr("Edit"); icon: "pencil"; quiet: true; width: 30px; height: 28px; clicked => { root.edit-msg(root.message.message_id); } }
+                if root.message.is_own : ActionButton { text: @tr("Delete"); icon: "trash-2"; danger: true; quiet: true; width: 30px; height: 28px; clicked => { root.delete-msg(root.message.message_id); } }
             }
-            if root.message.show_author : HorizontalLayout {
-                spacing: 9px;
-                Text { text: root.message.sender_name; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; overflow: elide; }
-                Text { text: root.message.timestamp + (root.message.edited ? @tr(" · edited") : ""); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); }
-                Rectangle { horizontal-stretch: 1; }
-            }
-            Text { text: root.message.content; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); wrap: word-wrap; }
         }
     }
-    if root.actions-enabled && (row-touch.has-hover || row-focus.has-focus) : Rectangle {
-        x: parent.width - self.width - 16px; y: 0px;
-        width: root.message.is_own ? 245px : 136px; height: 32px;
-        background: Theme.bg-surface; border-radius: 6px;
-        border-width: 1px; border-color: Theme.border;
-        HorizontalLayout {
-            spacing: 3px;
-            ActionButton { text: "👍"; quiet: true; clicked => { root.react(root.message.message_id, "👍"); } }
-            ActionButton { text: @tr("Reply"); quiet: true; clicked => { root.reply-to-msg(root.message.message_id); } }
-            if root.message.is_own : ActionButton { text: @tr("Edit"); quiet: true; clicked => { root.edit-msg(root.message.message_id); } }
-            if root.message.is_own : ActionButton { text: @tr("Delete"); danger: true; quiet: true; clicked => { root.delete-msg(root.message.message_id); } }
+    reaction-popup := PopupWindow {
+        close-policy: PopupClosePolicy.close-on-click-outside;
+        width: 336px; height: 320px;
+        x: root.width - self.width - 16px;
+        y: root.absolute-position.y > 420px ? -self.height - 4px : 38px;
+        reaction-picker := EmojiPicker {
+            picked(glyph) => { reaction-popup.close(); root.react(root.message.message_id, glyph); }
         }
     }
 }
@@ -95,13 +155,13 @@ export component ChatPanel inherits Rectangle {
         Rectangle {
             height: 56px; border-width: 1px; border-color: Theme.border;
             HorizontalLayout {
-                padding-left: 22px; padding-right: 16px; spacing: 12px;
-                Text { text: root.is-dm ? "@" : "#"; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 1.4375); width: 20px; vertical-alignment: center; }
+                padding-left: 22px; padding-right: 16px; spacing: 10px;
+                Symbol { kind: root.is-dm ? "at-sign" : "hash"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
                 Text { text: root.is-dm ? root.dm-partner-name : root.active-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; vertical-alignment: center; }
-                if root.e2ee-enabled : Text { text: @tr("End-to-end encrypted"); color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); }
+                if root.e2ee-enabled : Text { text: @tr("End-to-end encrypted"); color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; }
-                if !root.is-dm : ActionButton { text: @tr("Webhooks"); quiet: true; clicked => { root.open-webhooks(); } }
-                if !root.is-dm : ActionButton { text: @tr("Members"); active: root.members-visible; clicked => { root.toggle-members(); } }
+                if !root.is-dm : VerticalLayout { alignment: center; ActionButton { text: @tr("Webhooks"); icon: "webhook"; quiet: true; clicked => { root.open-webhooks(); } } }
+                if !root.is-dm : VerticalLayout { alignment: center; ActionButton { text: @tr("Members"); icon: "users"; active: root.members-visible; clicked => { root.toggle-members(); } } }
             }
         }
         HorizontalLayout {
@@ -133,41 +193,65 @@ export component ChatPanel inherits Rectangle {
                     height: 34px; background: Theme.bg-elevated;
                     HorizontalLayout {
                         padding-left: 16px; padding-right: 16px; spacing: 9px;
-                        Text { text: @tr("Reply to {}", root.replying-to-sender); color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.75); }
-                        Text { text: root.replying-to-content; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-stretch: 1; overflow: elide; }
-                        ActionButton { text: "×"; quiet: true; width: 28px; clicked => { root.cancel-reply(); } }
+                        Text { text: @tr("Reply to {}", root.replying-to-sender); color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.75); vertical-alignment: center; }
+                        Text { text: root.replying-to-content; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
+                        VerticalLayout { alignment: center; ActionButton { text: @tr("Cancel reply"); icon: "x"; quiet: true; width: 28px; height: 26px; clicked => { root.cancel-reply(); } } }
                     }
                 }
                 Rectangle {
-                    height: 92px;
-                    VerticalLayout {
-                        padding-left: 20px; padding-right: 20px; padding-top: 8px; spacing: 5px;
-                        Rectangle {
-                            background: Theme.bg-interactive; border-radius: 9px;
-                            border-width: 1px; border-color: Theme.border;
-                            HorizontalLayout {
-                                padding: 10px; spacing: 10px;
-                                editor := TextInput {
-                                    text <=> root.input-text;
-                                    single-line: false;
-                                    color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375);
-                                    horizontal-stretch: 1; wrap: word-wrap;
-                                    edited => { root.input-edited(self.text); }
-                                    key-pressed(event) => {
-                                        if event.text == "\n" && !event.modifiers.shift {
-                                            root.send-message(root.is-dm ? "" : root.active-channel-id, root.input-text);
-                                            return accept;
-                                        }
-                                        return reject;
+                    height: composer.height + 24px;
+                    composer := Rectangle {
+                        x: 20px; y: 8px;
+                        width: parent.width - 40px;
+                        height: Math.min(150px, Math.max(48px, editor.preferred-height + 22px));
+                        background: Theme.bg-interactive; border-radius: 9px;
+                        border-width: 1px; border-color: editor.has-focus ? Theme.accent.with-alpha(0.6) : Theme.border;
+                        HorizontalLayout {
+                            padding-left: 14px; padding-right: 8px; padding-top: 11px; padding-bottom: 11px; spacing: 6px;
+                            editor := TextInput {
+                                text <=> root.input-text;
+                                single-line: false;
+                                color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375);
+                                horizontal-stretch: 1; wrap: word-wrap;
+                                selection-background-color: Theme.selected; selection-foreground-color: Theme.text-primary;
+                                edited => { root.input-edited(self.text); }
+                                key-pressed(event) => {
+                                    if event.text == "\n" && !event.modifiers.shift {
+                                        root.send-message(root.is-dm ? "" : root.active-channel-id, root.input-text);
+                                        return accept;
                                     }
+                                    return reject;
                                 }
-                                ActionButton {
-                                    text: @tr("Send");
-                                    clicked => { root.send-message(root.is-dm ? "" : root.active-channel-id, root.input-text); }
+                            }
+                            VerticalLayout {
+                                alignment: end;
+                                ActionButton { text: @tr("Emoji"); icon: "smile"; quiet: true; width: 32px; height: 30px; clicked => { emoji-popup.show(); } }
+                            }
+                            VerticalLayout {
+                                alignment: end;
+                                ActionButton { text: @tr("Send"); icon: "send"; primary: true; width: 32px; height: 30px; clicked => { root.send-message(root.is-dm ? "" : root.active-channel-id, root.input-text); } }
+                            }
+                        }
+                        Text {
+                            x: 14px; y: 11px; width: parent.width - 100px;
+                            visible: root.input-text == "";
+                            text: @tr("Message");
+                            color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.9375);
+                        }
+                        emoji-popup := PopupWindow {
+                            close-policy: PopupClosePolicy.close-on-click-outside;
+                            width: 336px; height: 320px;
+                            x: parent.width - self.width - 8px;
+                            y: -self.height - 8px;
+                            composer-picker := EmojiPicker {
+                                picked(glyph) => {
+                                    editor.text = editor.text + glyph;
+                                    root.input-edited(editor.text);
+                                    emoji-popup.close();
+                                    editor.focus();
                                 }
                             }
                         }
-                        Text { text: @tr("Enter to send · Shift+Enter for a new line"); color: Theme.text-disabled; font-size: Math.max(11px, Theme.font-size * 0.6875); height: 18px; }
                     }
                 }
             }
@@ -176,13 +260,21 @@ export component ChatPanel inherits Rectangle {
                 Flickable {
                     content-width: self.width;
                     VerticalLayout {
-                        padding: 16px; spacing: 12px;
-                        Text { text: @tr("Members — {}", root.members.length); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 28px; }
+                        padding: 16px; spacing: 10px;
+                        Text { text: @tr("{n} member" | "{n} members" % root.members.length); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 28px; }
                         for member in root.members: HorizontalLayout {
-                            height: 38px; spacing: 9px;
-                            Rectangle { width: 28px; height: 28px; background: Theme.avatar-bg; border-radius: 11px; Text { text: member.avatar_text; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.6875); horizontal-alignment: center; vertical-alignment: center; } }
+                            height: 40px; spacing: 10px;
+                            Rectangle {
+                                width: 30px;
+                                AvatarView {
+                                    width: 30px; height: 30px; y: (parent.height - self.height) / 2;
+                                    source: root.own-avatar; has-source: root.has-own-avatar && member.is_own;
+                                    initials: member.avatar_text; mask: Theme.bg-surface;
+                                }
+                                PresenceDot { x: 19px; y: parent.height / 2 + 4px; presence: member.presence; ring: Theme.bg-surface; }
+                            }
                             VerticalLayout {
-                                spacing: 1px;
+                                spacing: 1px; alignment: center;
                                 Text { text: member.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.8125); overflow: elide; }
                                 Text { text: member.status; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
                             }

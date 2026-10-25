@@ -23,14 +23,71 @@ export global Theme {
     in-out property <length> radius: 7px;
 }
 
-export component Symbol inherits Rectangle {
+/// Lucide icon (ISC license, see assets/icons/LICENSE) tinted with the theme ink colour.
+export component Symbol inherits Image {
     in property <string> kind;
     in property <color> ink: Theme.text-secondary;
-    if kind == "mic" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M9 11V5 A3 3 0 0 1 15 5 V11 A3 3 0 0 1 9 11 M5 10V12 A7 7 0 0 0 19 12 V10 M12 19V22 M8 22H16"; }
-    if kind == "headphones" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M3 14V11 A9 9 0 0 1 21 11 V14 M3 13H7V21H3Z M17 13H21V21H17Z"; }
-    if kind == "settings" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M9 3L8 6L5 7L3 10L5 12L4 15L7 17L10 16L12 18L15 16V13L17 11L16 8L13 7L12 3Z M14 11 A3 3 0 1 1 8 11 A3 3 0 1 1 14 11"; }
-    if kind == "power" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M12 2V12 M6 5 A9 9 0 1 0 18 5"; }
-    if kind == "home" : Path { width: parent.width; height: parent.height; viewbox-width: 24; viewbox-height: 24; fill: transparent; stroke: root.ink; stroke-width: 1.7px; commands: "M2 10L12 2L22 10V22H2Z M9 22V13H15V22"; }
+    colorize: root.ink;
+    image-fit: contain;
+    source: kind == "mic" ? @image-url("assets/icons/mic.svg") :
+        kind == "mic-off" ? @image-url("assets/icons/mic-off.svg") :
+        kind == "headphones" ? @image-url("assets/icons/headphones.svg") :
+        kind == "headphone-off" ? @image-url("assets/icons/headphone-off.svg") :
+        kind == "settings" ? @image-url("assets/icons/settings.svg") :
+        kind == "log-out" ? @image-url("assets/icons/log-out.svg") :
+        kind == "pin" ? @image-url("assets/icons/pin.svg") :
+        kind == "reply" ? @image-url("assets/icons/reply.svg") :
+        kind == "pencil" ? @image-url("assets/icons/pencil.svg") :
+        kind == "trash-2" ? @image-url("assets/icons/trash-2.svg") :
+        kind == "smile" ? @image-url("assets/icons/smile.svg") :
+        kind == "smile-plus" ? @image-url("assets/icons/smile-plus.svg") :
+        kind == "plus" ? @image-url("assets/icons/plus.svg") :
+        kind == "search" ? @image-url("assets/icons/search.svg") :
+        kind == "hash" ? @image-url("assets/icons/hash.svg") :
+        kind == "volume-2" ? @image-url("assets/icons/volume-2.svg") :
+        kind == "phone-off" ? @image-url("assets/icons/phone-off.svg") :
+        kind == "users" ? @image-url("assets/icons/users.svg") :
+        kind == "house" ? @image-url("assets/icons/house.svg") :
+        kind == "webhook" ? @image-url("assets/icons/webhook.svg") :
+        kind == "monitor" ? @image-url("assets/icons/monitor.svg") :
+        kind == "screen-share" ? @image-url("assets/icons/screen-share.svg") :
+        kind == "x" ? @image-url("assets/icons/x.svg") :
+        kind == "check" ? @image-url("assets/icons/check.svg") :
+        kind == "chevron-down" ? @image-url("assets/icons/chevron-down.svg") :
+        kind == "at-sign" ? @image-url("assets/icons/at-sign.svg") :
+        kind == "user" ? @image-url("assets/icons/user.svg") :
+        kind == "send" ? @image-url("assets/icons/send.svg") :
+        kind == "user-plus" ? @image-url("assets/icons/user-plus.svg") :
+        kind == "ban" ? @image-url("assets/icons/ban.svg") :
+        kind == "circle" ? @image-url("assets/icons/circle.svg") :
+        kind == "corner-down-right" ? @image-url("assets/icons/corner-down-right.svg") :
+        kind == "audio-lines" ? @image-url("assets/icons/audio-lines.svg") :
+        kind == "palette" ? @image-url("assets/icons/palette.svg") :
+        kind == "key-round" ? @image-url("assets/icons/key-round.svg") :
+        kind == "minus" ? @image-url("assets/icons/minus.svg") :
+        kind == "shield-check" ? @image-url("assets/icons/shield-check.svg") :
+        kind == "image" ? @image-url("assets/icons/image.svg") :
+        kind == "bell" ? @image-url("assets/icons/bell.svg") :
+        @image-url("assets/icons/circle.svg");
+}
+
+/// Tooltip bubble content. Used inside Slint's built-in `Tooltip`, which shows it after a short
+/// hover delay near the pointer and, unlike a PopupWindow, never swallows clicks.
+export component TipBubble inherits Rectangle {
+    in property <string> text;
+    background: Theme.bg-elevated;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.text-disabled.with-alpha(0.45);
+    HorizontalLayout {
+        padding-left: 10px; padding-right: 10px; padding-top: 5px; padding-bottom: 5px;
+        Text {
+            text: root.text;
+            color: Theme.text-primary;
+            font-size: Math.max(11px, Theme.font-size * 0.75);
+            vertical-alignment: center;
+        }
+    }
 }
 
 export component ActionButton inherits Rectangle {
@@ -39,24 +96,34 @@ export component ActionButton inherits Rectangle {
     in property <bool> active: false;
     in property <bool> danger: false;
     in property <bool> quiet: false;
+    // Filled with the accent colour for the main action of a view.
+    in property <bool> primary: false;
+    // Shows the icon together with the text instead of using the text as a tooltip only.
+    in property <bool> labeled: false;
     in property <length> text-size: 13px;
+    // Bubble text. Icon-only buttons show their label here by default.
+    in property <string> tooltip: icon != "" && !labeled ? text : "";
     callback clicked();
     min-width: 30px;
-    preferred-width: icon == "" ? label.preferred-width + 22px : 32px;
+    horizontal-stretch: 0;
+    preferred-width: icon == "" ? label.preferred-width + 22px : labeled ? label.preferred-width + 48px : 32px;
     height: 32px;
     border-radius: 6px;
-    background: active ? Theme.selected : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
+    background: primary ? (touch.has-hover ? Theme.accent.brighter(8%) : Theme.accent) : active ? Theme.selected : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
     border-width: keyboard.has-focus ? 1px : 0px;
     border-color: Theme.accent;
     accessible-role: button;
     accessible-label: text;
-    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.danger ? Theme.danger : Theme.text-secondary; width: 18px; height: 18px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary; width: 18px; height: 18px; x: root.labeled ? 12px : (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
     label := Text {
-        visible: root.icon == "";
+        visible: root.icon == "" || root.labeled;
+        x: root.labeled ? 36px : 0px;
+        width: root.labeled ? parent.width - 46px : parent.width;
+        height: parent.height;
         text: root.text;
-        color: root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary;
+        color: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary;
         font-size: Math.max(11px, root.text-size * Theme.scale);
-        horizontal-alignment: center;
+        horizontal-alignment: root.labeled ? left : center;
         vertical-alignment: center;
         overflow: elide;
     }
@@ -68,4 +135,5 @@ export component ActionButton inherits Rectangle {
             return reject;
         }
     }
+    if root.tooltip != "" : Tooltip { TipBubble { text: root.tooltip; } }
 }

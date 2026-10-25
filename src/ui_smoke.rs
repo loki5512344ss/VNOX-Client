@@ -96,8 +96,10 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     ui.select_text_channel("general".into());
     ui.messages.insert("general".into(), vec![ui::state::ChatMessage {
         message_id: "fixture-message".into(), sender_id: identity.pubkey_hex.clone(),
-        content: "Это содержимое создаётся только в headless-тесте. Длинное сообщение переносится по ширине окна и сохраняет естественную высоту строки без обрезки.\nНовая строка должна оставаться видимой.".into(),
-        timestamp: 0, edited: false, reactions: Default::default(), reply_to: None,
+        content: "Это содержимое создаётся только в headless-тесте. Длинное сообщение переносится по ширине окна и сохраняет естественную высоту строки без обрезки.\nНовая строка должна оставаться видимой. 😀👍❤️".into(),
+        timestamp: 0, edited: false,
+        reactions: [("👍".to_string(), vec!["someone-else".to_string()]), ("🔥".to_string(), vec![identity.pubkey_hex.clone(), "x".to_string()])].into_iter().collect(),
+        reply_to: None,
     }]);
     let state = Rc::new(RefCell::new(AppState {
         webhooks: None,
@@ -122,6 +124,13 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         );
     };
     sync();
+    // The local user must be listed as online, matching the status in the user panel.
+    let members = window.get_members();
+    assert_eq!(members.row_count(), 1);
+    let me = members.row_data(0).unwrap();
+    assert!(me.is_own);
+    assert_eq!(me.status, window.get_user_status());
+    assert_eq!(me.presence, "online");
     window.show().unwrap();
     let scale = snapshot_scale();
     window
@@ -131,6 +140,35 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         });
     surface.set_size(PhysicalSize::new(1280 * scale, 800 * scale));
     render(&window, &surface, "native-chat");
+
+    // Hovering a message reveals the action bar with reply, edit, delete and reactions.
+    window.window().dispatch_event(WindowEvent::PointerMoved {
+        position: slint::LogicalPosition::new(700.0, 120.0),
+    });
+    render(&window, &surface, "native-chat-hover");
+    // The bar must stay reachable and react to the first click on its buttons.
+    window.window().dispatch_event(WindowEvent::PointerMoved {
+        position: slint::LogicalPosition::new(973.0, 72.0),
+    });
+    click(&window, 973.0, 72.0);
+    assert_eq!(
+        state.borrow().ui.replying_to_message.as_deref(),
+        Some("fixture-message"),
+        "reply in the message action bar"
+    );
+    state.borrow_mut().ui.replying_to_message = None;
+    click(&window, 941.0, 72.0);
+    render(&window, &surface, "native-chat-reaction-picker");
+    assert!(
+        window
+            .global::<ui::slint::EmojiCatalog>()
+            .get_shown()
+            .row_count()
+            >= 50,
+        "the picker must list the bundled emoji"
+    );
+    // Choosing an emoji closes the picker, so the next click lands on the page again.
+    click(&window, 752.0, 197.0);
 
     // Regression for the "works from the second click" defect: a button must react to its very
     // first click, even though nothing inside the window has focus yet. The settings button of
@@ -152,7 +190,7 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     sync();
 
     // Drive the real native editor, not only the generated callback surface.
-    let position = slint::LogicalPosition::new(440.0, 740.0);
+    let position = slint::LogicalPosition::new(440.0, 760.0);
     window.window().dispatch_event(WindowEvent::PointerPressed {
         position,
         button: PointerEventButton::Left,
@@ -375,6 +413,33 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     assert!(window.get_show_voice());
     assert!(window.get_voice_connected());
     render(&window, &surface, "native-voice");
+    // Every screen must render with all built-in themes and the custom one, without leftovers
+    // of the default palette (grey patches, wrong backgrounds). Snapshots are reviewed by eye.
+    let forest = include_str!("../examples/themes/forest.css");
+    for mode in ["light", "dark", "black", "custom"] {
+        window.invoke_theme_selected(mode.into());
+        if mode == "custom" {
+            window.set_theme_css(forest.into());
+            window.invoke_apply_theme(forest.into());
+        }
+        window.invoke_show_voice_view();
+        sync();
+        render(&window, &surface, &format!("theme-{mode}-voice"));
+        window.invoke_channel_selected("general".into());
+        sync();
+        window.window().dispatch_event(WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(700.0, 120.0),
+        });
+        render(&window, &surface, &format!("theme-{mode}-chat"));
+        window.invoke_show_friends_view();
+        sync();
+        render(&window, &surface, &format!("theme-{mode}-friends"));
+        window.invoke_channel_selected("general".into());
+        sync();
+    }
+    window.invoke_reset_theme();
+    window.invoke_show_voice_view();
+    sync();
     window.invoke_channel_selected("general".into());
     sync();
     assert!(window.get_show_chat());

@@ -1,4 +1,4 @@
-import { Theme, ActionButton } from "theme.slint";
+import { Theme, ActionButton, Symbol } from "theme.slint";
 
 export struct BookmarkItem { name: string, address: string }
 
@@ -28,10 +28,11 @@ export component ConnectScreen inherits Rectangle {
     VerticalLayout {
         padding: 32px; spacing: 22px;
         HorizontalLayout {
+            spacing: 10px;
             Image { source: @image-url("assets/vnox-mark.svg"); width: 32px; height: 32px; image-fit: contain; }
-            Text { text: "Vnox"; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.1875); font-weight: 700; }
+            Text { text: "Vnox"; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.1875); font-weight: 700; vertical-alignment: center; }
             Rectangle { horizontal-stretch: 1; }
-            ActionButton { text: @tr("Settings"); quiet: true; clicked => { root.open-settings(); } }
+            VerticalLayout { alignment: center; ActionButton { text: @tr("Settings"); icon: "settings"; quiet: true; clicked => { root.open-settings(); } } }
         }
         Rectangle { vertical-stretch: 1; }
         HorizontalLayout {
@@ -63,11 +64,26 @@ export component ConnectScreen inherits Rectangle {
                         if !root.connecting : ActionButton { text: @tr("Connect"); height: 40px; clicked => { root.connect(root.address-input); } }
                         if root.connecting : ActionButton { text: @tr("Cancel"); height: 40px; clicked => { root.disconnect(); } }
                     }
-                    HorizontalLayout {
+                    Rectangle {
                         height: 30px;
-                        ActionButton { text: root.auto-reconnect ? "✓" : "○"; width: 30px; height: 30px; quiet: true; clicked => { root.auto-reconnect = !root.auto-reconnect; root.auto-reconnect-changed(root.auto-reconnect); } }
+                        accessible-role: checkbox; accessible-checked: root.auto-reconnect; accessible-label: @tr("Reconnect automatically");
+                        HorizontalLayout {
+                        spacing: 9px;
+                        Rectangle {
+                            width: 20px;
+                            Rectangle {
+                                width: 18px; height: 18px; y: (parent.height - self.height) / 2;
+                                border-radius: 5px;
+                                background: root.auto-reconnect ? Theme.accent : Theme.bg-interactive;
+                                border-width: 1px; border-color: root.auto-reconnect ? Theme.accent : Theme.text-disabled;
+                                Symbol { visible: root.auto-reconnect; kind: "check"; ink: Theme.on-accent; width: 14px; height: 14px; x: 2px; y: 2px; }
+                            }
+                        }
                         Text { text: @tr("Reconnect automatically"); color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); vertical-alignment: center; }
                         Rectangle { horizontal-stretch: 1; }
+                        }
+                        // The whole row is one control, as users expect from a checkbox.
+                        TouchArea { clicked => { root.auto-reconnect = !root.auto-reconnect; root.auto-reconnect-changed(root.auto-reconnect); } }
                     }
                     if root.connecting : Text { text: @tr("Connecting…"); color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.8125); }
                     if root.status-text != "" : Text { text: root.status-text; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); wrap: word-wrap; }
@@ -75,7 +91,7 @@ export component ConnectScreen inherits Rectangle {
                     HorizontalLayout {
                         Text { text: @tr("Saved servers"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; }
                         Rectangle { horizontal-stretch: 1; }
-                        ActionButton { text: @tr("+ Save address"); quiet: true; clicked => { root.add-bookmark(root.address-input); } }
+                        ActionButton { text: @tr("Save address"); icon: "plus"; labeled: true; quiet: true; clicked => { root.add-bookmark(root.address-input); } }
                     }
                     if root.bookmarks.length == 0 : Text { text: @tr("No saved servers yet."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
                     for server in root.bookmarks: HorizontalLayout {
@@ -85,8 +101,8 @@ export component ConnectScreen inherits Rectangle {
                             Text { text: server.name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); overflow: elide; }
                             Text { text: server.address; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
                         }
-                        ActionButton { text: @tr("Join"); quiet: true; clicked => { if !root.connecting { root.connect(server.address); } } }
-                        ActionButton { text: "×"; width: 28px; quiet: true; clicked => { root.remove-bookmark(server.address); } }
+                        VerticalLayout { alignment: center; ActionButton { text: @tr("Join"); quiet: true; clicked => { if !root.connecting { root.connect(server.address); } } } }
+                        VerticalLayout { alignment: center; ActionButton { text: @tr("Remove saved server"); icon: "x"; width: 28px; quiet: true; clicked => { root.remove-bookmark(server.address); } } }
                     }
                 }
             }
@@ -96,7 +112,7 @@ export component ConnectScreen inherits Rectangle {
         Text { text: @tr("Your server. Your community."); color: Theme.text-disabled; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; }
     }
     if root.trust-kind != 0 : Rectangle {
-        background: #000000a0;
+        background: Theme.overlay;
         TouchArea { }
         HorizontalLayout {
             Rectangle { horizontal-stretch: 1; }

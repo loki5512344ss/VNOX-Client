@@ -1,4 +1,4 @@
-import { Theme, ActionButton } from "../theme.slint";
+import { Theme, ActionButton, Symbol } from "../theme.slint";
 import { AudioSlider, ThemeInput, ThemeEditor } from "../controls.slint";
 
 component ThemeChoice inherits Rectangle {
@@ -44,7 +44,7 @@ component ThemeChoice inherits Rectangle {
                     Rectangle { x: 14px; y: 5px; width: Math.max(parent.width - 21px, 3px); height: 3px; border-radius: 1px; background: root.preview-ink.with-alpha(0.65); }
                 }
                 Text { x: 7px; y: 42px; text: "#"; color: root.preview-ink.with-alpha(0.4); font-size: 8px; }
-                Text { x: 7px; y: 59px; text: "♪"; color: root.preview-ink.with-alpha(0.4); font-size: 8px; }
+                Rectangle { x: 7px; y: 60px; width: 7px; height: 7px; border-radius: 3px; background: root.preview-ink.with-alpha(0.4); }
                 Rectangle { x: 7px; y: 80px; width: 4px; height: 4px; border-radius: 2px; background: root.preview-accent; }
                 Rectangle { x: 15px; y: 81px; width: Math.max(parent.width - 24px, 3px); height: 2px; background: root.preview-ink.with-alpha(0.3); }
             }
@@ -67,7 +67,7 @@ component ThemeChoice inherits Rectangle {
         }
         HorizontalLayout {
             Text { text: root.label; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 3px, 11px); font-weight: 500; overflow: elide; horizontal-stretch: 1; }
-            Text { text: root.selected ? "✓" : ""; color: Theme.accent; width: 16px; font-size: Math.max(Theme.font-size - 2px, 11px); }
+            Rectangle { width: 16px; Symbol { visible: root.selected; kind: "check"; ink: Theme.accent; width: 16px; height: 16px; y: (parent.height - self.height) / 2; } }
         }
     }
     pointer := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
