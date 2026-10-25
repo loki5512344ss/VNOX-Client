@@ -612,6 +612,7 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
             ui.scroll_bottom = true;
         }
         NetEvent::Error { message, .. } => {
+            ui.cancel_pending_voice_join();
             if message.starts_with("media:") {
                 crate::ui::media::on_error(&message);
             }
@@ -931,6 +932,8 @@ pub fn sync_voice_audio(state: &mut AppState) {
     let active_voice = state.ui.voice_target.clone();
     match active_voice {
         Some(id) => start_voice(state, &id),
+        // A pending join has no target until the server acknowledges it.
+        None if matches!(state.ui.voice, VoiceUiState::Joining { .. }) => {}
         None => stop_voice(state),
     }
 }
