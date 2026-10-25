@@ -1,0 +1,86 @@
+import { Theme, ActionButton } from "../theme.slint";
+import { AudioSlider } from "../controls.slint";
+
+component SoundToggle inherits Rectangle {
+    in property <string> label;
+    in property <string> detail;
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled();
+    height: 46px;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center; spacing: 2px; horizontal-stretch: 1;
+            Text { text: root.label; color: root.enabled ? Theme.text-primary : Theme.text-disabled; font-size: Math.max(Theme.font-size - 2px, 11px); }
+            Text { text: root.detail; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); overflow: elide; }
+        }
+        ActionButton {
+            text: root.checked ? "✓" : "○"; width: 34px; height: 30px; quiet: true;
+            clicked => { if root.enabled { root.checked = !root.checked; root.toggled(); } }
+        }
+    }
+}
+
+export component SoundSettings inherits Rectangle {
+    in-out property <bool> sounds-enabled: true;
+    in-out property <float> sounds-volume: 60;
+    in-out property <bool> sounds-voice-room: true;
+    in-out property <bool> sounds-messages: true;
+    in-out property <bool> sounds-mentions: true;
+    callback sounds-changed();
+    callback preview-sound();
+    VerticalLayout {
+        spacing: 0;
+        alignment: start;
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 26px; }
+        Text { text: @tr("Sounds"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 14px; }
+        SoundToggle {
+            label: @tr("Play sounds");
+            detail: @tr("Master switch, also covers connection and error tones");
+            checked <=> root.sounds-enabled;
+            toggled => { root.sounds-changed(); }
+        }
+        SoundToggle {
+            label: @tr("Voice room");
+            detail: @tr("Joining, leaving, microphone and sound on or off");
+            enabled: root.sounds-enabled;
+            checked <=> root.sounds-voice-room;
+            toggled => { root.sounds-changed(); }
+        }
+        SoundToggle {
+            label: @tr("Messages");
+            detail: @tr("New messages in chats you are not looking at");
+            enabled: root.sounds-enabled;
+            checked <=> root.sounds-messages;
+            toggled => { root.sounds-changed(); }
+        }
+        SoundToggle {
+            label: @tr("Mentions");
+            detail: @tr("Someone mentions you or everyone");
+            enabled: root.sounds-enabled;
+            checked <=> root.sounds-mentions;
+            toggled => { root.sounds-changed(); }
+        }
+        Rectangle { height: 10px; }
+        HorizontalLayout {
+            spacing: 20px;
+            Text { text: @tr("Sound volume"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: Math.round(root.sounds-volume) + "%"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
+        }
+        Rectangle { height: 10px; }
+        AudioSlider { minimum: 0; maximum: 100; value <=> root.sounds-volume; changed(value) => { root.sounds-changed(); } }
+        Rectangle { height: 12px; }
+        HorizontalLayout {
+            ActionButton { text: @tr("Play a test sound"); quiet: true; clicked => { root.preview-sound(); } }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Rectangle { height: 26px; }
+    }
+}

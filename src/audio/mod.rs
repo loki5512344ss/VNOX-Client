@@ -3,6 +3,7 @@ pub mod devices;
 pub mod diagnostics;
 mod pipeline;
 mod processing;
+pub mod sounds;
 
 pub use devices::{DeviceEntry, DeviceLists};
 pub use diagnostics::{AudioIssue, AudioStage, AudioStats};

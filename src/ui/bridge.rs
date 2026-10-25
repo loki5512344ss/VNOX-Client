@@ -418,6 +418,11 @@ pub fn sync_settings(window: &MainWindow, state: &UiState, own_pubkey: &str) {
     window.set_voice_bitrate(state.voice_bitrate);
     window.set_vad_mode(state.vad_mode as i32);
     window.set_volume(state.output_volume);
+    window.set_sounds_enabled(state.sounds.enabled);
+    window.set_sounds_volume(state.sounds.volume);
+    window.set_sounds_voice_room(state.sounds.voice_room);
+    window.set_sounds_messages(state.sounds.messages);
+    window.set_sounds_mentions(state.sounds.mentions);
     window.set_settings_open(state.settings_open);
     window.set_input_device_index(state.mic_device as i32);
     window.set_output_device_index(state.output_device as i32);
