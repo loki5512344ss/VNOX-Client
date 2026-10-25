@@ -5,9 +5,6 @@ msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: en\nPlural-Forms: npl
 msgid " · edited"
 msgstr " · edited"
 
-msgid "+ Save address"
-msgstr "+ Save address"
-
 msgid "Accept"
 msgstr "Accept"
 
@@ -23,6 +20,9 @@ msgstr "Add by ID"
 msgid "Add passphrase"
 msgstr "Add passphrase"
 
+msgid "Add reaction"
+msgstr "Add reaction"
+
 msgid "Adjust text size throughout the app."
 msgstr "Adjust text size throughout the app."
 
@@ -34,6 +34,9 @@ msgstr "All friends"
 
 msgid "An integration can post only in this channel, using its own identity."
 msgstr "An integration can post only in this channel, using its own identity."
+
+msgid "Animals and food"
+msgstr "Animals and food"
 
 msgid "App theme"
 msgstr "App theme"
@@ -85,6 +88,9 @@ msgstr "Cancel"
 msgid "Cancel broadcast"
 msgstr "Cancel broadcast"
 
+msgid "Cancel reply"
+msgstr "Cancel reply"
+
 msgid "Change passphrase"
 msgstr "Change passphrase"
 
@@ -120,6 +126,9 @@ msgstr "Choose your microphone and audio output."
 
 msgid "Close"
 msgstr "Close"
+
+msgid "Close settings"
+msgstr "Close settings"
 
 msgid "Collapse"
 msgstr "Collapse"
@@ -184,8 +193,11 @@ msgstr "Devices and voice input"
 msgid "Direct messages"
 msgstr "Direct messages"
 
-msgid "Disconnect"
-msgstr "Disconnect"
+msgid "Disconnect from server"
+msgstr "Disconnect from server"
+
+msgid "Dismiss"
+msgstr "Dismiss"
 
 msgid "Drag the photo and adjust the zoom."
 msgstr "Drag the photo and adjust the zoom."
@@ -193,14 +205,14 @@ msgstr "Drag the photo and adjust the zoom."
 msgid "Edit"
 msgstr "Edit"
 
+msgid "Emoji"
+msgstr "Emoji"
+
 msgid "End-to-end encrypted"
 msgstr "End-to-end encrypted"
 
 msgid "Enter a local .css path to import or export a theme."
 msgstr "Enter a local .css path to import or export a theme."
-
-msgid "Enter to send · Shift+Enter for a new line"
-msgstr "Enter to send · Shift+Enter for a new line"
 
 msgid "Enter your server address or choose a saved server."
 msgstr "Enter your server address or choose a saved server."
@@ -223,14 +235,26 @@ msgstr "For example: /home/user/themes/my-vnox.css"
 msgid "Forget this server"
 msgstr "Forget this server"
 
+msgid "Friend ID"
+msgstr "Friend ID"
+
 msgid "Friends"
 msgstr "Friends"
+
+msgid "Gestures"
+msgstr "Gestures"
 
 msgid "GitHub updates"
 msgstr "GitHub updates"
 
 msgid "Headphones or speakers"
 msgstr "Headphones or speakers"
+
+msgid "Heart"
+msgstr "Heart"
+
+msgid "Hearts and symbols"
+msgstr "Hearts and symbols"
 
 msgid "Hide secret"
 msgstr "Hide secret"
@@ -286,6 +310,9 @@ msgstr "LOCAL PREVIEW"
 msgid "Language"
 msgstr "Language"
 
+msgid "Laugh"
+msgstr "Laugh"
+
 msgid "Leave"
 msgstr "Leave"
 
@@ -297,6 +324,9 @@ msgstr "Less bandwidth"
 
 msgid "Light"
 msgstr "Light"
+
+msgid "Like"
+msgstr "Like"
 
 msgid "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 msgstr "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
@@ -312,9 +342,6 @@ msgstr "Master switch, also covers connection and error tones"
 
 msgid "Members"
 msgstr "Members"
-
-msgid "Members — {}"
-msgstr "Members — {}"
 
 msgid "Mentions"
 msgstr "Mentions"
@@ -376,8 +403,14 @@ msgstr "No saved servers yet."
 msgid "No webhooks yet. Add an integration below."
 msgstr "No webhooks yet. Add an integration below."
 
+msgid "Nothing found"
+msgstr "Nothing found"
+
 msgid "Nothing is being broadcast"
 msgstr "Nothing is being broadcast"
+
+msgid "Objects and activities"
+msgstr "Objects and activities"
 
 msgid "One application"
 msgstr "One application"
@@ -411,6 +444,9 @@ msgstr "Open microphone"
 
 msgid "Outgoing events"
 msgstr "Outgoing events"
+
+msgid "Passphrase protected"
+msgstr "Passphrase protected"
 
 msgid "Photo"
 msgstr "Photo"
@@ -466,6 +502,9 @@ msgstr "Refresh"
 msgid "Remove passphrase"
 msgstr "Remove passphrase"
 
+msgid "Remove saved server"
+msgstr "Remove saved server"
+
 msgid "Repeat backup passphrase"
 msgstr "Repeat backup passphrase"
 
@@ -505,6 +544,9 @@ msgstr "Rotate secret"
 msgid "Rotate this secret?"
 msgstr "Rotate this secret?"
 
+msgid "Save address"
+msgstr "Save address"
+
 msgid "Save passphrase"
 msgstr "Save passphrase"
 
@@ -519,6 +561,9 @@ msgstr "Screen capture is not available in this build."
 
 msgid "Screen preview"
 msgstr "Screen preview"
+
+msgid "Search emoji"
+msgstr "Search emoji"
 
 msgid "Security and backup"
 msgstr "Security and backup"
@@ -546,6 +591,9 @@ msgstr "Share audio"
 
 msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 msgstr "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
+
+msgid "Smileys"
+msgstr "Smileys"
 
 msgid "Someone mentions you or everyone"
 msgstr "Someone mentions you or everyone"
@@ -652,11 +700,14 @@ msgstr "Video, application audio and your microphone stay separate."
 msgid "Vnox will ask for your passphrase to unlock your keys on startup."
 msgstr "Vnox will ask for your passphrase to unlock your keys on startup."
 
-msgid "Vnox — unlock"
-msgstr "Vnox — unlock"
+msgid "Vnox: unlock"
+msgstr "Vnox: unlock"
 
 msgid "Voice activation"
 msgstr "Voice activation"
+
+msgid "Voice connected"
+msgstr "Voice connected"
 
 msgid "Voice input"
 msgstr "Voice input"
@@ -712,6 +763,11 @@ msgstr "Your server. Your community."
 msgid "Zoom {}%"
 msgstr "Zoom {}%"
 
+msgid "{n} member"
+msgid_plural "{n} members"
+msgstr[0] "{n} member"
+msgstr[1] "{n} members"
+
 msgid "{n} participant"
 msgid_plural "{n} participants"
 msgstr[0] "{n} participant"
@@ -719,9 +775,3 @@ msgstr[1] "{n} participants"
 
 msgid "{} kbps"
 msgstr "{} kbps"
-
-msgid "● Passphrase protected"
-msgstr "● Passphrase protected"
-
-msgid "● Voice connected"
-msgstr "● Voice connected"

@@ -38,7 +38,7 @@ export component AvatarCropper inherits Rectangle {
                 padding: 18px; spacing: 8px; alignment: start;
                 HorizontalLayout {
                     Text { text: @tr("Crop photo"); color: Theme.text-primary; font-size: Theme.font-size + 5px; font-weight: 600; horizontal-stretch: 1; vertical-alignment: center; }
-                    ActionButton { text: "×"; width: 30px; quiet: true; clicked => { root.cancel(); } }
+                    ActionButton { text: @tr("Cancel"); icon: "x"; width: 30px; quiet: true; clicked => { root.cancel(); } }
                 }
                 Text { text: @tr("Drag the photo and adjust the zoom."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); }
                 Rectangle { height: 4px; }
@@ -95,7 +95,7 @@ export component AvatarCropper inherits Rectangle {
                 Rectangle { height: 2px; }
                 HorizontalLayout {
                     spacing: 10px;
-                    ActionButton { text: "−"; width: 32px; clicked => { root.set-zoom(root.zoom - 0.1); } }
+                    ActionButton { text: "-"; width: 32px; clicked => { root.set-zoom(root.zoom - 0.1); } }
                     AudioSlider { minimum: 1; maximum: 3; value <=> root.zoom; changed(value) => { root.zoom-changed(value); } }
                     ActionButton { text: "+"; width: 32px; clicked => { root.set-zoom(root.zoom + 0.1); } }
                 }

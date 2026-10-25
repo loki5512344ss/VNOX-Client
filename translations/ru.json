@@ -378,5 +378,32 @@
   "Mentions": "Упоминания",
   "Someone mentions you or everyone": "Вас или всех упомянули",
   "Sound volume": "Громкость звуков",
-  "Play a test sound": "Проверить звук"
+  "Play a test sound": "Проверить звук",
+  "Add reaction": "Добавить реакцию",
+  "Animals and food": "Животные и еда",
+  "Cancel reply": "Отменить ответ",
+  "Close settings": "Закрыть настройки",
+  "Disconnect from server": "Отключиться от сервера",
+  "Dismiss": "Скрыть",
+  "Emoji": "Эмодзи",
+  "Gestures": "Жесты",
+  "Heart": "Сердце",
+  "Hearts and symbols": "Сердца и символы",
+  "Laugh": "Смех",
+  "Like": "Нравится",
+  "Nothing found": "Ничего не найдено",
+  "Objects and activities": "Предметы и занятия",
+  "Passphrase protected": "Защищено паролем",
+  "Remove saved server": "Убрать сохранённый сервер",
+  "Save address": "Сохранить адрес",
+  "Search emoji": "Поиск эмодзи",
+  "Smileys": "Смайлики",
+  "Vnox: unlock": "Vnox: разблокировка",
+  "Voice connected": "Голос подключён",
+  "{n} member": [
+    "{n} участник",
+    "{n} участника",
+    "{n} участников"
+  ],
+  "Friend ID": "ID друга"
 }

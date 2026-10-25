@@ -1,0 +1,88 @@
+import { Theme, Symbol } from "theme.slint";
+
+export struct EmojiItem { glyph: string, image: image, name: string }
+
+/// Emoji shown by the picker. Rust fills `shown` from the bundled catalog and answers `query`
+/// (category index and search text), so searching works in English and Russian.
+export global EmojiCatalog {
+    in-out property <[EmojiItem]> shown;
+    callback query(int, string);
+}
+
+component CategoryTab inherits Rectangle {
+    in property <image> glyph;
+    in property <bool> selected;
+    in property <string> label;
+    callback clicked();
+    height: 32px;
+    border-radius: 6px;
+    background: root.selected ? Theme.selected : touch.has-hover ? Theme.bg-hover : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    Image { source: root.glyph; width: 20px; height: 20px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+/// Emoji panel with categories and search. Place it inside a PopupWindow.
+export component EmojiPicker inherits Rectangle {
+    callback picked(string);
+    in-out property <int> category: 0;
+    width: 336px;
+    height: 320px;
+    background: Theme.bg-elevated;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Theme.border;
+    init => { search-input.focus(); }
+    VerticalLayout {
+        padding: 10px; spacing: 8px;
+        Rectangle {
+            height: 32px;
+            background: Theme.bg-interactive;
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: search-input.has-focus ? Theme.accent : Theme.border;
+            Symbol { kind: "search"; ink: Theme.text-muted; width: 16px; height: 16px; x: 9px; y: (parent.height - self.height) / 2; }
+            Text {
+                x: 33px; width: parent.width - 42px; height: parent.height;
+                visible: search-input.text == "";
+                text: @tr("Search emoji");
+                color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125);
+                vertical-alignment: center;
+            }
+            search-input := TextInput {
+                x: 33px; y: (parent.height - self.height) / 2; width: parent.width - 42px;
+                single-line: true; color: Theme.text-primary;
+                font-size: Math.max(11px, Theme.font-size * 0.8125);
+                selection-background-color: Theme.selected; selection-foreground-color: Theme.text-primary;
+                edited => { EmojiCatalog.query(root.category, self.text); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            CategoryTab { label: @tr("Smileys"); glyph: @image-url("assets/emoji/1f600.png"); selected: root.category == 0 && search-input.text == ""; clicked => { root.category = 0; search-input.text = ""; EmojiCatalog.query(0, ""); } }
+            CategoryTab { label: @tr("Gestures"); glyph: @image-url("assets/emoji/1f44d.png"); selected: root.category == 1 && search-input.text == ""; clicked => { root.category = 1; search-input.text = ""; EmojiCatalog.query(1, ""); } }
+            CategoryTab { label: @tr("Hearts and symbols"); glyph: @image-url("assets/emoji/2764-fe0f.png"); selected: root.category == 2 && search-input.text == ""; clicked => { root.category = 2; search-input.text = ""; EmojiCatalog.query(2, ""); } }
+            CategoryTab { label: @tr("Animals and food"); glyph: @image-url("assets/emoji/1f436.png"); selected: root.category == 3 && search-input.text == ""; clicked => { root.category = 3; search-input.text = ""; EmojiCatalog.query(3, ""); } }
+            CategoryTab { label: @tr("Objects and activities"); glyph: @image-url("assets/emoji/1f3ae.png"); selected: root.category == 4 && search-input.text == ""; clicked => { root.category = 4; search-input.text = ""; EmojiCatalog.query(4, ""); } }
+        }
+        Flickable {
+            content-width: self.width;
+            content-height: Math.max(self.height, Math.ceil(EmojiCatalog.shown.length / 8) * 37px);
+            for item[index] in EmojiCatalog.shown: Rectangle {
+                x: Math.mod(index, 8) * 37px; y: Math.floor(index / 8) * 37px;
+                width: 36px; height: 36px; border-radius: 6px;
+                background: cell.has-hover ? Theme.bg-hover : transparent;
+                accessible-role: button;
+                accessible-label: item.name;
+                Image { source: item.image; width: 26px; height: 26px; x: 5px; y: 5px; }
+                cell := TouchArea { clicked => { root.picked(item.glyph); } }
+            }
+            if EmojiCatalog.shown.length == 0 : Text {
+                text: @tr("Nothing found");
+                color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125);
+                horizontal-alignment: center; width: parent.width; y: 20px;
+            }
+        }
+    }
+}

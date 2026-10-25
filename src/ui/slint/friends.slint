@@ -1,6 +1,8 @@
-import { Theme, ActionButton } from "theme.slint";
+import { Theme, ActionButton, Symbol } from "theme.slint";
+import { ThemeInput } from "controls.slint";
+import { AvatarView, PresenceDot } from "avatar-view.slint";
 
-export struct FriendItem { user_id: string, nickname: string, status: string, status_label: string }
+export struct FriendItem { user_id: string, nickname: string, status: string, status_label: string, avatar_text: string }
 
 export component FriendsPanel inherits Rectangle {
     in-out property <[FriendItem]> friends;
@@ -22,11 +24,12 @@ export component FriendsPanel inherits Rectangle {
             height: 56px; border-width: 1px; border-color: Theme.border;
             HorizontalLayout {
                 padding-left: 22px; padding-right: 16px; spacing: 10px;
-                Text { text: @tr("Friends"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; }
-                ActionButton { text: @tr("Online"); active: root.active-tab == "online"; quiet: true; clicked => { root.tab-changed("online"); } }
-                ActionButton { text: @tr("All"); active: root.active-tab == "all"; quiet: true; clicked => { root.tab-changed("all"); } }
-                ActionButton { text: @tr("Requests"); active: root.active-tab == "pending"; quiet: true; clicked => { root.tab-changed("pending"); } }
-                ActionButton { text: @tr("Blocked"); active: root.active-tab == "blocked"; quiet: true; clicked => { root.tab-changed("blocked"); } }
+                Symbol { kind: "users"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
+                Text { text: @tr("Friends"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; vertical-alignment: center; }
+                VerticalLayout { alignment: center; ActionButton { text: @tr("Online"); active: root.active-tab == "online"; quiet: true; clicked => { root.tab-changed("online"); } } }
+                VerticalLayout { alignment: center; ActionButton { text: @tr("All"); active: root.active-tab == "all"; quiet: true; clicked => { root.tab-changed("all"); } } }
+                VerticalLayout { alignment: center; ActionButton { text: @tr("Requests"); active: root.active-tab == "pending"; quiet: true; clicked => { root.tab-changed("pending"); } } }
+                VerticalLayout { alignment: center; ActionButton { text: @tr("Blocked"); active: root.active-tab == "blocked"; quiet: true; clicked => { root.tab-changed("blocked"); } } }
                 Rectangle { horizontal-stretch: 1; }
             }
         }
@@ -34,13 +37,7 @@ export component FriendsPanel inherits Rectangle {
             padding: 22px; spacing: 16px;
             HorizontalLayout {
                 spacing: 9px;
-                Rectangle {
-                    height: 38px; background: Theme.bg-interactive; border-radius: 7px;
-                    HorizontalLayout {
-                        padding: 10px;
-                        TextInput { text <=> root.add-friend-input; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); single-line: true; edited => { root.input-edited(self.text); } accepted => { root.add-friend(root.add-friend-input); } }
-                    }
-                }
+                ThemeInput { text <=> root.add-friend-input; placeholder-text: @tr("Friend ID"); edited(text) => { root.input-edited(text); } accepted => { root.add-friend(root.add-friend-input); } }
                 ActionButton { text: @tr("Add by ID"); height: 38px; clicked => { root.add-friend(root.add-friend-input); } }
             }
             Text { text: root.active-tab == "pending" ? @tr("Incoming requests") : root.active-tab == "blocked" ? @tr("Blocked users") : root.active-tab == "online" ? @tr("Online friends") : @tr("All friends"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
@@ -55,14 +52,18 @@ export component FriendsPanel inherits Rectangle {
                         row-touch := TouchArea { }
                         HorizontalLayout {
                             padding: 10px; spacing: 12px;
-                            Rectangle { width: 32px; height: 32px; background: Theme.avatar-bg; border-radius: 12px; Text { text: "@"; color: Theme.accent; horizontal-alignment: center; vertical-alignment: center; } }
+                            Rectangle {
+                                width: 36px;
+                                AvatarView { width: 36px; height: 36px; y: (parent.height - self.height) / 2; initials: friend.avatar_text; mask: row-touch.has-hover ? Theme.bg-elevated : Theme.bg-base; }
+                                PresenceDot { x: 25px; y: parent.height / 2 + 6px; presence: friend.status == "offline" ? "" : friend.status; ring: row-touch.has-hover ? Theme.bg-elevated : Theme.bg-base; }
+                            }
                             VerticalLayout {
-                                spacing: 2px; horizontal-stretch: 1;
+                                spacing: 2px; horizontal-stretch: 1; alignment: center;
                                 Text { text: friend.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); }
                                 Text { text: friend.status_label; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); }
                             }
-                            ActionButton { text: @tr("Message"); quiet: true; clicked => { root.start-dm(friend.user_id); } }
-                            ActionButton { text: @tr("Delete"); quiet: true; danger: true; clicked => { root.remove-friend(friend.user_id); } }
+                            VerticalLayout { alignment: center; ActionButton { text: @tr("Message"); quiet: true; clicked => { root.start-dm(friend.user_id); } } }
+                            VerticalLayout { alignment: center; ActionButton { text: @tr("Delete"); quiet: true; danger: true; clicked => { root.remove-friend(friend.user_id); } } }
                         }
                     }
                     for friend in root.pending-requests: Rectangle {
@@ -70,9 +71,9 @@ export component FriendsPanel inherits Rectangle {
                         height: 58px;
                         HorizontalLayout {
                             padding: 10px; spacing: 10px;
-                            Text { text: friend.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); horizontal-stretch: 1; }
-                            ActionButton { text: @tr("Accept"); clicked => { root.accept-friend(friend.user_id); } }
-                            ActionButton { text: @tr("Decline"); danger: true; quiet: true; clicked => { root.decline-friend(friend.user_id); } }
+                            Text { text: friend.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); horizontal-stretch: 1; vertical-alignment: center; }
+                            VerticalLayout { alignment: center; ActionButton { text: @tr("Accept"); clicked => { root.accept-friend(friend.user_id); } } }
+                            VerticalLayout { alignment: center; ActionButton { text: @tr("Decline"); danger: true; quiet: true; clicked => { root.decline-friend(friend.user_id); } } }
                         }
                     }
                     for user in root.blocked-users: Rectangle {

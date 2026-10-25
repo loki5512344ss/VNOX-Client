@@ -407,6 +407,35 @@ fn process_net_event(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
     }
 }
 
+/// Reaction click: removes the local user's reaction when it is already set, adds it otherwise.
+pub fn reaction_command(
+    ui: &UiState,
+    own_user_id: &str,
+    channel_id: String,
+    message_id: String,
+    emoji: String,
+) -> NetCommand {
+    let already = ui
+        .messages
+        .get(&channel_id)
+        .and_then(|messages| messages.iter().find(|m| m.message_id == message_id))
+        .and_then(|m| m.reactions.get(&emoji))
+        .is_some_and(|users| users.iter().any(|u| u == own_user_id));
+    if already {
+        NetCommand::ReactionRemove {
+            channel_id,
+            message_id,
+            emoji,
+        }
+    } else {
+        NetCommand::ReactionAdd {
+            channel_id,
+            message_id,
+            emoji,
+        }
+    }
+}
+
 fn into_msg(m: ChatMsg) -> ChatMessage {
     ChatMessage {
         message_id: m.message_id,
@@ -1068,5 +1097,44 @@ mod voice_pipeline_tests {
         assert!(!pipeline_should_stop(Some("a"), Some("a")));
         assert!(!pipeline_should_stop(None, None));
         assert!(!pipeline_should_stop(Some("a"), None));
+    }
+}
+
+#[cfg(test)]
+mod reaction_tests {
+    use super::*;
+
+    fn message_with(reactions: &[(&str, &[&str])]) -> ChatMessage {
+        ChatMessage {
+            message_id: "m1".into(),
+            sender_id: "other".into(),
+            content: "hi".into(),
+            timestamp: 0,
+            edited: false,
+            reactions: reactions
+                .iter()
+                .map(|(emoji, users)| {
+                    (
+                        (*emoji).to_string(),
+                        users.iter().map(|u| (*u).to_string()).collect(),
+                    )
+                })
+                .collect(),
+            reply_to: None,
+        }
+    }
+
+    #[test]
+    fn clicking_a_reaction_toggles_the_local_users_vote() {
+        let mut ui = UiState::default();
+        ui.messages.insert(
+            "ch".into(),
+            vec![message_with(&[("👍", &["me", "x"]), ("🔥", &["x"])])],
+        );
+        let command =
+            |emoji: &str| reaction_command(&ui, "me", "ch".into(), "m1".into(), emoji.into());
+        assert!(matches!(command("👍"), NetCommand::ReactionRemove { .. }));
+        assert!(matches!(command("🔥"), NetCommand::ReactionAdd { .. }));
+        assert!(matches!(command("😀"), NetCommand::ReactionAdd { .. }));
     }
 }
