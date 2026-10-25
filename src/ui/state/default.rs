@@ -43,6 +43,7 @@ impl Default for UiState {
             output_device: 0,
             output_device_id: String::new(),
             output_volume: 90.0,
+            sounds: Default::default(),
             device_lists: Default::default(),
             vad_mode_chosen: false,
 

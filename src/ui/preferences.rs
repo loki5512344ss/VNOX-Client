@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use super::state::{DEFAULT_VOICE_MODE, UiState};
 use vnox_client::audio::devices::{self, filter};
+use vnox_client::audio::sounds::SoundSettings;
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -22,6 +23,8 @@ struct AudioPreferences {
     /// stored `mode: 0` for everybody, so an unmarked push-to-talk is not a real choice.
     mode_chosen: bool,
     volume: Option<f32>,
+    /// Notification sound switches and volume.
+    sounds: SoundSettings,
 }
 
 fn path() -> PathBuf {
@@ -67,6 +70,10 @@ pub fn load(state: &mut UiState) {
     state.voice_bitrate = prefs.bitrate.unwrap_or(64.0).clamp(8.0, 128.0);
     (state.vad_mode, state.vad_mode_chosen) = resolve_mode(&prefs);
     state.output_volume = prefs.volume.unwrap_or(90.0).clamp(0.0, 100.0);
+    state.sounds = SoundSettings {
+        volume: prefs.sounds.volume.clamp(0.0, 100.0),
+        ..prefs.sounds
+    };
 }
 
 pub fn save(state: &UiState) -> anyhow::Result<()> {
@@ -83,6 +90,7 @@ pub fn save(state: &UiState) -> anyhow::Result<()> {
         mode: state.vad_mode,
         mode_chosen: state.vad_mode_chosen,
         volume: Some(state.output_volume),
+        sounds: state.sounds,
     };
     std::fs::write(path, serde_json::to_vec_pretty(&preferences)?)?;
     Ok(())

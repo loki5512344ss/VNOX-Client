@@ -271,6 +271,9 @@ msgstr "Join"
 msgid "Joining voice…"
 msgstr "Joining voice…"
 
+msgid "Joining, leaving, microphone and sound on or off"
+msgstr "Joining, leaving, microphone and sound on or off"
+
 msgid "Keep your keys in a safe place to restore your profile on another device."
 msgstr "Keep your keys in a safe place to restore your profile on another device."
 
@@ -304,14 +307,23 @@ msgstr "Make Vnox yours."
 msgid "Make yourself heard, your way."
 msgstr "Make yourself heard, your way."
 
+msgid "Master switch, also covers connection and error tones"
+msgstr "Master switch, also covers connection and error tones"
+
 msgid "Members"
 msgstr "Members"
 
 msgid "Members — {}"
 msgstr "Members — {}"
 
+msgid "Mentions"
+msgstr "Mentions"
+
 msgid "Message"
 msgstr "Message"
+
+msgid "Messages"
+msgstr "Messages"
 
 msgid "Microphone"
 msgstr "Microphone"
@@ -330,6 +342,9 @@ msgstr "Mute microphone"
 
 msgid "New deliveries stop. Existing messages stay in the channel."
 msgstr "New deliveries stop. Existing messages stay in the channel."
+
+msgid "New messages in chats you are not looking at"
+msgstr "New messages in chats you are not looking at"
 
 msgid "New passphrase · at least 8 characters"
 msgstr "New passphrase · at least 8 characters"
@@ -402,6 +417,12 @@ msgstr "Photo"
 
 msgid "Photo crop area. Drag the image to adjust the crop."
 msgstr "Photo crop area. Drag the image to adjust the crop."
+
+msgid "Play a test sound"
+msgstr "Play a test sound"
+
+msgid "Play sounds"
+msgstr "Play sounds"
 
 msgid "Playback volume for voice rooms."
 msgstr "Playback volume for voice rooms."
@@ -523,6 +544,18 @@ msgstr "Settings for this device"
 msgid "Share audio"
 msgstr "Share audio"
 
+msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
+msgstr "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
+
+msgid "Someone mentions you or everyone"
+msgstr "Someone mentions you or everyone"
+
+msgid "Sound volume"
+msgstr "Sound volume"
+
+msgid "Sounds"
+msgstr "Sounds"
+
 msgid "Speaking"
 msgstr "Speaking"
 
@@ -630,6 +663,9 @@ msgstr "Voice input"
 
 msgid "Voice quality"
 msgstr "Voice quality"
+
+msgid "Voice room"
+msgstr "Voice room"
 
 msgid "Voice rooms"
 msgstr "Voice rooms"

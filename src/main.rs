@@ -11,6 +11,7 @@ use tracing::info;
 use tracing_subscriber::EnvFilter;
 use vnox_client::audio::AudioPipeline;
 use vnox_client::audio::PipelineConfig;
+use vnox_client::audio::sounds::SoundEvent;
 use vnox_client::identity;
 use vnox_client::net;
 use vnox_client::net::NetCommand;
@@ -154,7 +155,7 @@ fn refresh_devices(window: &MainWindow, ui: &mut UiState) {
                 .map(|(index, label)| {
                     // Position 0 is always the system default.
                     slint::SharedString::from(if index == 0 {
-                        crate::ui::i18n::text("System default")
+                        crate::ui::i18n::text("Default audio device")
                     } else {
                         label
                     })
@@ -572,9 +573,39 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
 
     {
         let state = state.clone();
+        window.on_sound_settings_changed(move |enabled, volume, voice_room, messages, mentions| {
+            let mut s = state.borrow_mut();
+            s.ui.sounds = vnox_client::audio::sounds::SoundSettings {
+                enabled,
+                volume: volume.clamp(0.0, 100.0),
+                voice_room,
+                messages,
+                mentions,
+            };
+            if let Err(error) = crate::ui::preferences::save(&s.ui) {
+                s.ui.status_msg = Some(ui::i18n::Message::with(
+                    "Cannot save audio settings: {error}",
+                    vec![("error", error.to_string())],
+                ));
+            }
+        });
+    }
+    {
+        let state = state.clone();
+        window.on_preview_sound(move || crate::ui::sounds::preview(&state.borrow()));
+    }
+
+    {
+        let state = state.clone();
         window.on_toggle_mic(move || {
             let mut s = state.borrow_mut();
             s.ui.mic_enabled = !s.ui.mic_enabled;
+            let event = if s.ui.mic_enabled {
+                SoundEvent::MicUnmuted
+            } else {
+                SoundEvent::MicMuted
+            };
+            crate::ui::sounds::play(&s, event);
         });
     }
 
@@ -583,6 +614,12 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         window.on_toggle_deafen(move || {
             let mut s = state.borrow_mut();
             s.ui.deafen = !s.ui.deafen;
+            let event = if s.ui.deafen {
+                SoundEvent::Deafened
+            } else {
+                SoundEvent::Undeafened
+            };
+            crate::ui::sounds::play(&s, event);
         });
     }
 
@@ -591,7 +628,11 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         window.on_leave_voice(move || {
             let mut s = state.borrow_mut();
             let voice_channel = s.ui.voice_target.take();
+            let was_in_voice = s.audio.is_some();
             crate::ui::update::stop_voice(&mut s);
+            if was_in_voice {
+                crate::ui::sounds::play(&s, SoundEvent::VoiceLeft);
+            }
             s.ui.showing_voice = false;
             s.ui.ptt_held = false;
             let net = s.net.clone();

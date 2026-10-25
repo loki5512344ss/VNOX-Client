@@ -85,6 +85,13 @@ export component MainWindow inherits Window {
     in-out property <float> voice-bitrate: 64.0;
     in-out property <int> vad-mode: 1;
     in-out property <float> volume: 100.0;
+    in-out property <bool> sounds-enabled: true;
+    in-out property <float> sounds-volume: 60;
+    in-out property <bool> sounds-voice-room: true;
+    in-out property <bool> sounds-messages: true;
+    in-out property <bool> sounds-mentions: true;
+    callback sound-settings-changed(bool, float, bool, bool, bool);
+    callback preview-sound();
     in-out property <string> language-choice: "system";
     callback language-selected(string);
     in-out property <string> theme-mode: "dark";
@@ -331,6 +338,13 @@ export component MainWindow inherits Window {
                 voice-bitrate <=> root.voice-bitrate;
                 vad-mode <=> root.vad-mode;
                 volume <=> root.volume;
+                sounds-enabled <=> root.sounds-enabled;
+                sounds-volume <=> root.sounds-volume;
+                sounds-voice-room <=> root.sounds-voice-room;
+                sounds-messages <=> root.sounds-messages;
+                sounds-mentions <=> root.sounds-mentions;
+                sounds-changed => { root.sound-settings-changed(root.sounds-enabled, root.sounds-volume, root.sounds-voice-room, root.sounds-messages, root.sounds-mentions); }
+                preview-sound => { root.preview-sound(); }
                 active-tab <=> root.active-tab;
 
                 passphrase-modal-open <=> root.passphrase-modal-open;

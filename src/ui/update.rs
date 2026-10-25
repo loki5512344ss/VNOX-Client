@@ -9,6 +9,14 @@ use crate::AppState;
 
 pub fn process_net_events(state: &mut AppState) {
     while let Some(event) = state.net.try_recv() {
+        if let Some(sound) = crate::ui::sounds::sound_for_event(
+            &state.ui,
+            &state.identity.pubkey_hex,
+            &state.identity.nickname,
+            &event,
+        ) {
+            crate::ui::sounds::play(state, sound);
+        }
         match event {
             NetEvent::VoiceRevoked { channel_id } => {
                 if state.voice_channel.as_deref() == Some(channel_id.as_str())
@@ -895,6 +903,8 @@ pub fn start_voice(state: &mut AppState, channel_id: &str) {
     match vnox_client::audio::start(cfg.clone()) {
         Ok(pipeline) => {
             tracing::info!("voice active on channel {channel_id}");
+            let newly_joined = !matches!(&state.ui.voice,
+                VoiceUiState::Active { channel } if channel == channel_id);
             state.audio = Some(pipeline);
             state.voice_channel = Some(channel_id.to_string());
             state.last_pipeline_config = Some(cfg);
@@ -905,6 +915,9 @@ pub fn start_voice(state: &mut AppState, channel_id: &str) {
                 state.ui.voice_joined_at = Some(std::time::Instant::now());
             }
             state.ui.status_msg = None;
+            if newly_joined {
+                crate::ui::sounds::play(state, vnox_client::audio::sounds::SoundEvent::VoiceJoined);
+            }
         }
         Err(e) => {
             tracing::warn!("audio start failed: {e}");
@@ -983,6 +996,7 @@ fn report_audio_issues(state: &mut AppState) {
             ),
         };
         state.ui.status_msg = Some(message);
+        crate::ui::sounds::play(state, vnox_client::audio::sounds::SoundEvent::Error);
     }
     if dead {
         let reason = state

@@ -6,6 +6,7 @@ pub mod i18n;
 pub mod media;
 pub mod preferences;
 pub mod slint;
+pub mod sounds;
 pub mod state;
 pub mod update;
 

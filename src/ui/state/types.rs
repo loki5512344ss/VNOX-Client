@@ -90,6 +90,7 @@ pub struct UiState {
     /// Persisted output device id; empty is the system default.
     pub output_device_id: String,
     pub output_volume: f32,
+    pub sounds: vnox_client::audio::sounds::SoundSettings,
     /// Devices behind the picker positions, as of the last enumeration.
     pub device_lists: vnox_client::audio::DeviceLists,
     /// True once the person picked a voice input mode themselves.

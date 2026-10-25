@@ -1,5 +1,6 @@
 import { Theme, ActionButton, Symbol } from "theme.slint";
 import { AudioSettings } from "settings/audio.slint";
+import { SoundSettings } from "settings/sounds.slint";
 import { AppearanceSettings } from "settings/appearance.slint";
 import { IdentitySettings } from "settings/identity.slint";
 
@@ -46,6 +47,13 @@ export component SettingsWindow inherits Rectangle {
     in-out property <float> voice-bitrate;
     in-out property <int> vad-mode;
     in-out property <float> volume;
+    in-out property <bool> sounds-enabled: true;
+    in-out property <float> sounds-volume: 60;
+    in-out property <bool> sounds-voice-room: true;
+    in-out property <bool> sounds-messages: true;
+    in-out property <bool> sounds-mentions: true;
+    callback sounds-changed();
+    callback preview-sound();
     in-out property <string> active-tab: "audio";
     in-out property <bool> passphrase-modal-open;
     in-out property <string> passphrase-input;
@@ -131,6 +139,15 @@ export component SettingsWindow inherits Rectangle {
                         vad-mode <=> root.vad-mode;
                         volume <=> root.volume;
                         audio-changed => { root.audio-changed(); }
+                    }
+                    if root.active-tab == "audio" || (root.active-tab != "appearance" && root.active-tab != "identity") : SoundSettings {
+                        sounds-enabled <=> root.sounds-enabled;
+                        sounds-volume <=> root.sounds-volume;
+                        sounds-voice-room <=> root.sounds-voice-room;
+                        sounds-messages <=> root.sounds-messages;
+                        sounds-mentions <=> root.sounds-mentions;
+                        sounds-changed => { root.sounds-changed(); }
+                        preview-sound => { root.preview-sound(); }
                     }
                     if root.active-tab == "appearance" : AppearanceSettings {
                     language-choice <=> root.language-choice;
