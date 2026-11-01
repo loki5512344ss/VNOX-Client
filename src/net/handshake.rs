@@ -261,6 +261,9 @@ mod tests {
                 expires_at: 0,
                 node_admin: false,
                 live_profiles: false,
+                node_settings: false,
+                channel_structure: false,
+                forums: false,
             };
             framing::write(
                 &mut stream,

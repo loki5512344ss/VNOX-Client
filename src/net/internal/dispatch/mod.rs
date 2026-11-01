@@ -11,8 +11,20 @@ mod social;
 
 pub async fn incoming(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Result<()> {
     match pid {
-        PID_FORUM_RESULT => { let _ = tx.send(NetEvent::ForumResult(crate::net::wire::decode(payload)?)).await; }
-        PID_FORUM_CHANGED => { let _ = tx.send(NetEvent::ForumChanged(crate::net::wire::decode(payload)?)).await; }
+        PID_FORUM_RESULT => {
+            let _ = tx
+                .send(NetEvent::ForumResult(Box::new(crate::net::wire::decode(
+                    payload,
+                )?)))
+                .await;
+        }
+        PID_FORUM_CHANGED => {
+            let _ = tx
+                .send(NetEvent::ForumChanged(Box::new(crate::net::wire::decode(
+                    payload,
+                )?)))
+                .await;
+        }
         PID_PROFILE_UPDATED => {
             let _ = tx
                 .send(NetEvent::ProfileUpdated(crate::net::wire::decode(payload)?))

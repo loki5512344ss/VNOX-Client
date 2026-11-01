@@ -24,9 +24,9 @@ pub fn process_net_events(state: &mut AppState) {
         }
         crate::ui::forum::observe(&mut state.ui, &state.net, &event);
         match event {
-            NetEvent::ForumResult(result) => crate::ui::forum::result(&mut state.ui, result),
-            NetEvent::ForumChanged(event) => crate::ui::forum::changed(&mut state.ui, event),
-            NetEvent::NodeSettingsResult{..} => {},
+            NetEvent::ForumResult(result) => crate::ui::forum::result(&mut state.ui, *result),
+            NetEvent::ForumChanged(event) => crate::ui::forum::changed(&mut state.ui, *event),
+            NetEvent::NodeSettingsResult { .. } => {}
             NetEvent::AccountRequired => {
                 state.ui.connection.authentication_required = true;
             }
@@ -424,7 +424,7 @@ fn process_net_event(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
         | NetEvent::ForumResult(_)
         | NetEvent::ForumChanged(_)
         | NetEvent::AccountRequired
-        | NetEvent::NodeSettingsResult{..}
+        | NetEvent::NodeSettingsResult { .. }
         | NetEvent::WebhookError(_) => unreachable!("handled before generic UI dispatch"),
         NetEvent::Connected { .. }
         | NetEvent::Disconnected { .. }
@@ -507,7 +507,9 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
             channel_name,
             kind,
             members,
-            guild_id, parent_id, position,
+            guild_id,
+            parent_id,
+            position,
             ..
         } => {
             let joined = channel_state_confirms_join(ui, &channel_id, &kind, !members.is_empty());
@@ -536,7 +538,8 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
                     name: channel_name,
                     kind: kind.clone(),
                     guild_id: guild_id.clone(),
-                    parent_id, position,
+                    parent_id,
+                    position,
                     members: mems,
                 });
             }
@@ -572,21 +575,27 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
             channel_id,
             channel_name,
             kind,
-            guild_id, parent_id, position,
+            guild_id,
+            parent_id,
+            position,
         } => {
             if !ui.channels.iter().any(|c| c.id == channel_id) {
                 ui.channels.push(crate::ui::state::Channel {
                     id: channel_id,
                     name: channel_name,
                     kind,
-                    guild_id, parent_id, position,
+                    guild_id,
+                    parent_id,
+                    position,
                     members: Vec::new(),
                 });
             }
         }
         NetEvent::ChannelEdited {
             channel_id,
-            channel_name, parent_id, position,
+            channel_name,
+            parent_id,
+            position,
         } => {
             if let Some(channel) = ui
                 .channels
@@ -594,8 +603,12 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
                 .find(|channel| channel.id == channel_id)
             {
                 channel.name = channel_name;
-                if let Some(parent) = parent_id { channel.parent_id = (!parent.is_empty()).then_some(parent); }
-                if let Some(position) = position { channel.position = position; }
+                if let Some(parent) = parent_id {
+                    channel.parent_id = (!parent.is_empty()).then_some(parent);
+                }
+                if let Some(position) = position {
+                    channel.position = position;
+                }
             }
         }
         NetEvent::ChannelDeleted { channel_id } => {
@@ -627,7 +640,8 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
                         name: c.channel_name,
                         kind: c.kind,
                         guild_id: c.guild_id,
-                        parent_id: c.parent_id, position: c.position,
+                        parent_id: c.parent_id,
+                        position: c.position,
                         members,
                     }
                 })
@@ -1260,6 +1274,8 @@ mod channel_creation_regressions {
             members: vec![],
             voice_endpoint: "127.0.0.1:7601".into(),
             guild_id: None,
+            parent_id: None,
+            position: 0,
         }
     }
     #[tokio::test]
@@ -1319,6 +1335,8 @@ mod profile_warning_regressions {
             members: vec![],
             voice_endpoint: "127.0.0.1:7601".into(),
             guild_id: None,
+            parent_id: None,
+            position: 0,
         }
     }
 

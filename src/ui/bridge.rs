@@ -308,7 +308,10 @@ fn sync_chat(window: &MainWindow, state: &UiState, own_user_id: &str) {
     window.set_e2ee_enabled(false);
     window.set_dm_partner_name(dm.map_or("", |c| c.other_nickname.as_str()).into());
     window.set_show_voice(state.showing_voice);
-    window.set_show_chat(!state.showing_voice && (dm.is_some() || channel.is_some_and(|channel| channel.kind == "text")));
+    window.set_show_chat(
+        !state.showing_voice
+            && (dm.is_some() || channel.is_some_and(|channel| channel.kind == "text")),
+    );
     window.set_show_friends(!state.showing_voice && dm.is_none() && channel.is_none());
     if let Some(dm) = dm {
         window.set_active_channel_name(dm.other_nickname.as_str().into());

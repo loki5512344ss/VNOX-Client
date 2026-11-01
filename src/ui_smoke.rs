@@ -81,6 +81,8 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
             name: "общий".into(),
             kind: "text".into(),
             guild_id: None,
+            parent_id: None,
+            position: 0,
             members: vec![identity.pubkey_hex.clone()],
         },
         ui::state::Channel {
@@ -88,6 +90,8 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
             name: "Общая".into(),
             kind: "voice".into(),
             guild_id: None,
+            parent_id: None,
+            position: 0,
             members: vec![identity.pubkey_hex.clone()],
         },
     ];
@@ -520,11 +524,14 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     sync();
     assert!(window.get_node_admin());
     render(&window, &surface, "node-admin-sidebar");
-    click(&window, 307.0, 163.0);
+    window.invoke_open_channel_menu("".into(), 300.0, 120.0);
+    sync();
+    assert!(window.get_management_menu_open());
+    window.invoke_management_menu_chosen("voice".into());
     sync();
     assert!(
         window.get_channel_admin_open(),
-        "voice plus must open on the first click"
+        "the create menu must open the voice dialog"
     );
     assert_eq!(window.get_channel_admin_kind(), "voice");
     window.invoke_channel_admin_name_edited("QA voice room".into());
@@ -551,14 +558,14 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     window.invoke_channel_admin_cancel();
     sync();
     render(&window, &surface, "node-admin-before-rename");
-    click(&window, 263.0, 117.0);
+    window.invoke_rename_global_channel("general".into());
     sync();
     assert!(window.get_channel_admin_open());
     render(&window, &surface, "node-admin-rename");
     window.invoke_channel_admin_cancel();
     sync();
     render(&window, &surface, "node-admin-before-delete");
-    click(&window, 299.0, 117.0);
+    window.invoke_delete_global_channel("general".into());
     sync();
     assert!(window.get_channel_admin_open());
     assert!(
@@ -569,7 +576,9 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     window.invoke_channel_admin_cancel();
     sync();
     render(&window, &surface, "node-admin-before-text");
-    click(&window, 307.0, 85.0);
+    window.invoke_open_channel_menu("".into(), 300.0, 120.0);
+    sync();
+    window.invoke_management_menu_chosen("text".into());
     sync();
     assert!(window.get_channel_admin_open());
     assert_eq!(window.get_channel_admin_kind(), "text");
@@ -579,5 +588,31 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     sync();
     assert!(!window.get_node_admin());
     assert!(!window.get_channel_admin_open());
+    // Categories and forums are navigation only: they never request voice membership.
+    {
+        let mut s = state.borrow_mut();
+        for (id, kind) in [("cat", "category"), ("forum", "forum"), ("odd", "unknown")] {
+            s.ui.channels.push(ui::state::Channel {
+                id: id.into(),
+                name: id.into(),
+                kind: kind.into(),
+                guild_id: None,
+                parent_id: None,
+                position: 0,
+                members: vec![],
+            });
+        }
+    }
+    let mic_before = state.borrow().ui.mic_enabled;
+    for id in ["cat", "forum", "odd"] {
+        window.invoke_channel_selected(id.into());
+        let s = state.borrow();
+        assert!(
+            s.ui.pending_voice_join.is_none(),
+            "{id} must not join voice"
+        );
+        assert!(!s.ui.showing_voice);
+        assert_eq!(s.ui.mic_enabled, mic_before);
+    }
     window.hide().unwrap();
 }
