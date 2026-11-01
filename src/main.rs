@@ -20,6 +20,9 @@ use vnox_client::net::NetHandle;
 use crate::ui::state::{ConnState, UiState};
 
 pub struct AppState {
+    pub(crate) audio_shutdown: Option<std::sync::Arc<std::sync::atomic::AtomicUsize>>,
+    pub(crate) microphone_test: Option<vnox_client::audio::microphone_test::MicrophoneTest>,
+    pub(crate) device_refresh: ui::devices::DeviceRefresh,
     pub(crate) webhooks: Option<Rc<ui::webhooks::WebhookUi>>,
     pub(crate) connection_generation: u64,
     pub(crate) identity: identity::Identity,
@@ -49,6 +52,9 @@ fn main() -> Result<()> {
     let net = net::spawn(identity.clone());
 
     let state = Rc::new(RefCell::new(AppState {
+        audio_shutdown: None,
+        microphone_test: None,
+        device_refresh: Default::default(),
         webhooks: None,
         connection_generation: 0,
         identity,
@@ -62,6 +68,7 @@ fn main() -> Result<()> {
     {
         let mut s = state.borrow_mut();
         crate::ui::preferences::load(&mut s.ui);
+        crate::ui::connection::load(&mut s.ui);
         s.ui.appearance = crate::ui::appearance::AppearancePreferences::load();
         s.ui.vault_enabled = identity::is_vault_encrypted();
         let user_id = s.identity.pubkey_hex.clone();
@@ -70,7 +77,7 @@ fn main() -> Result<()> {
     }
     let window = MainWindow::new()?;
     window.set_address_input(state.borrow().ui.connect_input.as_str().into());
-    refresh_devices(&window, &mut state.borrow_mut().ui);
+    sync_device_models(&window, &state.borrow().ui);
 
     let webhook_net = state.borrow().net.clone();
     state.borrow_mut().webhooks = Some(Rc::new(ui::webhooks::WebhookUi::new(Rc::new(
@@ -82,7 +89,10 @@ fn main() -> Result<()> {
         },
     ))?));
     wire_signals(&window, &state);
+    ui::forum::wire(&window, &state);
+    let _account_timer = ui::account::wire(&window, &state);
     ui::media::wire(&window, &state)?;
+    ui::chat_media::wire(&window, &state);
 
     let timer = slint::Timer::default();
     {
@@ -94,11 +104,52 @@ fn main() -> Result<()> {
             move || {
                 if let Some(win) = weak.upgrade() {
                     let mut s = state.borrow_mut();
+                    if let Some(result) = s.device_refresh.take_ready() {
+                        match result {
+                            Ok(lists) => {
+                                ui::devices::apply_refresh(&mut s.ui, lists);
+                                sync_device_models(&win, &s.ui);
+                            }
+                            Err(error) => tracing::warn!(%error, "cannot enumerate audio devices"),
+                        }
+                    }
+                    if !s.ui.settings_open
+                        && let Some(test) = s.microphone_test.as_ref()
+                    {
+                        test.stop();
+                    }
+                    if let Some(test) = s.microphone_test.as_ref() {
+                        let running = test.running();
+                        let level = test.level();
+                        let error = test.take_error();
+                        test.set_denoise(s.ui.noise_suppress);
+                        test.set_volume(s.ui.output_volume);
+                        s.ui.mic_test_running = running;
+                        s.ui.mic_test_level = level.max(s.ui.mic_test_level * 0.85);
+                        if error.is_some() {
+                            s.ui.mic_test_error = error;
+                        }
+                        if !running {
+                            s.microphone_test = None;
+                        }
+                    } else {
+                        s.ui.mic_test_running = false;
+                        s.ui.mic_test_level = 0.0;
+                    }
+                    if s.audio_shutdown.as_ref().is_some_and(|workers| {
+                        workers.load(std::sync::atomic::Ordering::Acquire) == 0
+                    }) {
+                        s.audio_shutdown = None;
+                    }
                     crate::ui::update::process_net_events(&mut s);
+                    if s.ui.connection.authentication_required {
+                        win.set_account_authenticated(false);
+                    }
                     let own_id = s.identity.pubkey_hex.clone();
                     let own_nick = s.identity.nickname.clone();
                     let own_pubkey = s.identity.pubkey_hex.clone();
                     crate::ui::bridge::sync_ui(&win, &s.ui, &own_id, &own_nick, &own_pubkey);
+                    crate::ui::chat_media::tick(&win, &s);
                 }
             },
         );
@@ -145,8 +196,7 @@ fn load_identity() -> Result<Option<identity::Identity>> {
     }
 }
 
-fn refresh_devices(window: &MainWindow, ui: &mut UiState) {
-    crate::ui::devices::refresh(ui);
+fn sync_device_models(window: &MainWindow, ui: &UiState) {
     let model = |items: Vec<String>| {
         Rc::new(slint::VecModel::from(
             items
@@ -197,7 +247,66 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         });
     }
 
+    {
+        let state = state.clone();
+        window.on_refresh_audio_devices(move || state.borrow_mut().device_refresh.request());
+    }
+    {
+        let state = state.clone();
+        window.on_device_selected(move |input, output| {
+            let mut s = state.borrow_mut();
+            if let Some(test) = s.microphone_test.as_ref() {
+                test.stop();
+            }
+            crate::ui::devices::select(&mut s.ui, input.max(0) as usize, output.max(0) as usize);
+            if let Err(error) = crate::ui::preferences::save(&s.ui) {
+                tracing::warn!(%error, "cannot save devices");
+            }
+        });
+    }
+    {
+        let state = state.clone();
+        window.on_noise_suppression_changed(move |enabled| {
+            let mut s = state.borrow_mut();
+            s.ui.noise_suppress = enabled && cfg!(feature = "rnnoise");
+            if let Err(error) = crate::ui::preferences::save(&s.ui) {
+                tracing::warn!(%error, "cannot save noise suppression");
+            }
+        });
+    }
+    {
+        let state = state.clone();
+        window.on_toggle_microphone_test(move || {
+            let mut s = state.borrow_mut();
+            if let Some(test) = s.microphone_test.as_ref() {
+                test.stop();
+                return;
+            }
+            s.ui.mic_test_error = None;
+            let previous_workers = s
+                .audio
+                .take()
+                .map(|audio| audio.shutdown_signal())
+                .or_else(|| s.audio_shutdown.clone());
+            s.audio_shutdown = previous_workers.clone();
+            s.voice_channel = None;
+            match vnox_client::audio::microphone_test::MicrophoneTest::start(
+                s.ui.mic_device_id.clone(),
+                s.ui.output_device_id.clone(),
+                s.ui.noise_suppress,
+                s.ui.output_volume,
+                previous_workers,
+            ) {
+                Ok(test) => {
+                    s.microphone_test = Some(test);
+                    s.ui.mic_test_running = true;
+                }
+                Err(error) => s.ui.mic_test_error = Some(error.to_string()),
+            }
+        });
+    }
     ui::emoji::wire(window);
+    ui::channel_admin::wire(window, state);
     crate::ui::appearance::wire(window, state, !cfg!(test));
     ui::i18n::wire(window, !cfg!(test));
     crate::ui::avatar::wire(window, state, !cfg!(test));
@@ -216,7 +325,9 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
     }
     {
         let state = state.clone();
-        window.on_auto_reconnect_changed(move |value| state.borrow_mut().ui.auto_reconnect = value);
+        window.on_auto_reconnect_changed(move |value| {
+            ui::connection::set_auto_reconnect(&mut state.borrow_mut(), value)
+        });
     }
     {
         let state = state.clone();
@@ -225,13 +336,10 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
     }
     {
         let state = state.clone();
-        let weak = window.as_weak();
         window.on_open_settings(move || {
             let mut s = state.borrow_mut();
             s.ui.settings_open = true;
-            if let Some(window) = weak.upgrade() {
-                refresh_devices(&window, &mut s.ui);
-            }
+            s.device_refresh.request();
         });
     }
     {
@@ -250,7 +358,13 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         let state = state.clone();
         window.on_audio_settings_changed(move |input, output, bitrate, mode, volume| {
             let mut s = state.borrow_mut();
+            let old_devices = (s.ui.mic_device_id.clone(), s.ui.output_device_id.clone());
             crate::ui::devices::select(&mut s.ui, input.max(0) as usize, output.max(0) as usize);
+            if old_devices != (s.ui.mic_device_id.clone(), s.ui.output_device_id.clone())
+                && let Some(test) = s.microphone_test.as_ref()
+            {
+                test.stop();
+            }
             s.ui.voice_bitrate = bitrate.clamp(8.0, 128.0);
             let mode = mode.clamp(0, 2) as usize;
             if mode != s.ui.vad_mode {
@@ -273,15 +387,12 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         window.on_channel_selected(move |id| {
             let id = id.to_string();
             let mut s = state.borrow_mut();
-            let is_voice =
-                s.ui.channels
-                    .iter()
-                    .any(|c| c.id == id && c.kind == "voice");
-            let send_join = if is_voice {
-                s.ui.request_voice_join(&id)
-            } else {
-                s.ui.select_text_channel(id.clone());
-                true
+            let kind = s.ui.channels.iter().find(|channel| channel.id == id && channel.guild_id == s.ui.active_guild_id).map(|channel|channel.kind.as_str()).unwrap_or("").to_owned();
+            if kind == "forum" { ui::forum::select(&mut s, &id); return; }
+            let send_join = match kind.as_str() {
+                "voice" => s.ui.request_voice_join(&id),
+                "text" => { s.ui.select_text_channel(id.clone()); true },
+                _ => return,
             };
             let net = s.net.clone();
             drop(s);
@@ -349,21 +460,7 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
     {
         let state = state.clone();
         window.on_connect(move |addr| {
-            let addr = addr.to_string();
-            let mut s = state.borrow_mut();
-            s.ui.conn = ConnState::Connecting;
-            s.ui.connect_input = addr.clone();
-            s.ui.status_msg = Some("Connecting…".into());
-            let auto_reconnect = s.ui.auto_reconnect;
-            let net = s.net.clone();
-            drop(s);
-            tokio::spawn(async move {
-                net.send(NetCommand::Connect {
-                    address: addr,
-                    auto_reconnect,
-                })
-                .await;
-            });
+            ui::connection::connect(&mut state.borrow_mut(), addr.to_string());
         });
     }
 
@@ -383,18 +480,7 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
                 s.ui.status_msg = Some("Could not save the trusted fingerprint".into());
                 return;
             }
-            s.ui.conn = ConnState::Connecting;
-            s.ui.status_msg = Some("Connecting…".into());
-            let auto_reconnect = s.ui.auto_reconnect;
-            let net = s.net.clone();
-            drop(s);
-            tokio::spawn(async move {
-                net.send(NetCommand::Connect {
-                    address: prompt.address,
-                    auto_reconnect,
-                })
-                .await;
-            });
+            ui::connection::connect(&mut s, prompt.address);
         });
     }
 
@@ -424,7 +510,8 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
     {
         let state = state.clone();
         window.on_disconnect(move || {
-            let s = state.borrow();
+            let mut s = state.borrow_mut();
+            ui::connection::disconnect(&mut s);
             let net = s.net.clone();
             drop(s);
             tokio::spawn(async move {
@@ -446,6 +533,7 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
                 s.ui.status_msg = Some("Not connected to a server. Your draft has been kept.".into());
                 return;
             }
+            if s.ui.active_dm_id.is_none() && !s.ui.channels.iter().any(|channel| channel.id == ch_id && channel.kind == "text") { return; }
             if let Some(dm_id) = s.ui.active_dm_id.as_ref()
                 && s.ui.dm_conversations.iter().any(|c| &c.dm_id == dm_id && c.e2ee_enabled)
             {
@@ -628,7 +716,7 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         let state = state.clone();
         window.on_leave_voice(move || {
             let mut s = state.borrow_mut();
-            let voice_channel = s.ui.voice_target.take();
+            let voice_channels = s.ui.take_voice_leave_targets();
             let was_in_voice = s.audio.is_some();
             crate::ui::update::stop_voice(&mut s);
             if was_in_voice {
@@ -637,9 +725,11 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
             s.ui.showing_voice = false;
             s.ui.ptt_held = false;
             let net = s.net.clone();
-            if let Some(channel_id) = voice_channel {
+            if !voice_channels.is_empty() {
                 tokio::spawn(async move {
-                    net.send(NetCommand::LeaveChannel { channel_id }).await;
+                    for channel_id in voice_channels {
+                        net.send(NetCommand::LeaveChannel { channel_id }).await;
+                    }
                 });
             }
         });
@@ -679,6 +769,10 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         window.on_close_settings(move || {
             let mut state = state.borrow_mut();
             state.ui.settings_open = false;
+            if let Some(test) = state.microphone_test.as_ref() {
+                test.stop();
+            }
+            state.ui.mic_test_running = false;
             if let Some(window) = weak.upgrade() {
                 crate::ui::appearance::bindings_restore(&window, &state.ui.appearance);
             }

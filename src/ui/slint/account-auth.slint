@@ -1,0 +1,27 @@
+import { Theme, ActionButton } from "theme.slint";
+
+export component AccountAuth inherits Rectangle {
+    in property <bool> signing-in;
+    in property <string> status;
+    in property <string> public-key;
+    callback sign-in();
+    callback cancel();
+    callback open-browser();
+    callback settings();
+    background: Theme.bg-base;
+    VerticalLayout {
+        padding: 40px; spacing: 18px; alignment: center;
+        Text { text: "VNOX"; font-size: 40px; font-weight: 700; color: Theme.text-primary; horizontal-alignment: center; }
+        Text { text: @tr("Sign in to Central"); font-size: 26px; font-weight: 600; color: Theme.text-primary; horizontal-alignment: center; }
+        Text { text: @tr("A Central account is required to connect to servers. Your private identity key stays on this device."); color: Theme.text-secondary; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; }
+        if root.status != "" : Text { text: root.status; color: Theme.text-primary; font-size: 14px; horizontal-alignment: center; wrap: word-wrap; }
+        if root.public-key != "" : Text { text: root.public-key; color: Theme.accent; font-family: "monospace"; font-size: 13px; horizontal-alignment: center; wrap: char-wrap; }
+        HorizontalLayout {
+            alignment: center; spacing: 12px;
+            if !root.signing-in : ActionButton { text: @tr("Sign in through browser"); primary: true; clicked => { root.sign-in(); } }
+            if root.signing-in && root.public-key != "" : ActionButton { text: @tr("Open sign-in page"); primary: true; clicked => { root.open-browser(); } }
+            if root.signing-in : ActionButton { text: @tr("Cancel"); clicked => { root.cancel(); } }
+            ActionButton { text: @tr("Settings"); icon: "settings"; labeled: true; clicked => { root.settings(); } }
+        }
+    }
+}

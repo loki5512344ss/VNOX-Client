@@ -6,6 +6,8 @@ pub struct Channel {
     pub name: String,
     pub kind: String,
     pub guild_id: Option<String>,
+    pub parent_id: Option<String>,
+    pub position: i32,
     pub members: Vec<String>,
 }
 

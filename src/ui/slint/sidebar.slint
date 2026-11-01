@@ -1,7 +1,8 @@
+import { AudioDeviceButton } from "controls.slint";
 import { AvatarView, PresenceDot } from "avatar-view.slint";
 import { Theme, ActionButton, Symbol } from "theme.slint";
 
-export struct ChannelItem { channel_id: string, name: string, kind: string }
+export struct ChannelItem { channel_id: string, name: string, kind: string, is-global: bool, parent-id: string, indented: bool, collapsed: bool }
 export struct GuildItem { guild_id: string, name: string, short_name: string, selected: bool }
 export struct DmItem { dm_id: string, name: string, unread: int }
 
@@ -11,6 +12,15 @@ component NavRow inherits Rectangle {
     in property <bool> selected;
     in property <int> unread;
     callback clicked();
+    in property <bool> manageable: false;
+    in property <bool> category: false;
+    in property <bool> collapsed: false;
+    in property <bool> indented: false;
+    callback context-menu(float,float);
+    callback add-child();
+    private property <bool> context-click: false;
+    callback rename();
+    callback remove();
     height: root.visible ? 36px : 0px;
     border-radius: 6px;
     background: selected ? Theme.selected : touch.has-hover ? Theme.bg-hover : transparent;
@@ -18,16 +28,29 @@ component NavRow inherits Rectangle {
     border-color: Theme.accent;
     accessible-role: button;
     accessible-label: label;
+    touch := TouchArea {
+        clicked => { if !root.context-click {keyboard.focus(); root.clicked();} }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {root.context-click = event.button == PointerEventButton.right;}
+            if event.button == PointerEventButton.right && event.kind == PointerEventKind.up {
+                keyboard.focus(); root.context-menu((self.absolute-position.x+self.mouse-x)/1px,(self.absolute-position.y+self.mouse-y)/1px);
+            }
+        }
+    }
     HorizontalLayout {
-        padding-left: 10px; padding-right: 10px; spacing: 10px;
-        Symbol { kind: root.symbol; ink: root.selected ? Theme.text-primary : Theme.text-muted; width: 17px; height: 17px; y: (parent.height - self.height) / 2; }
-        Text { text: root.label; color: root.selected || root.unread > 0 ? Theme.text-primary : Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.875); horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
+        padding-left: root.indented ? 24px : 10px; padding-right: 10px; spacing: 10px;
+        Symbol { kind: root.category ? (root.collapsed ? "plus" : "minus") : root.symbol; ink: root.selected ? Theme.text-primary : Theme.text-muted; width: 17px; height: 17px; y: (parent.height - self.height) / 2; }
+        Text { text: root.label; font-weight: root.category ? 600 : 400; color: root.selected || root.unread > 0 ? Theme.text-primary : Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.875); horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
+        if root.manageable && root.category :ActionButton{text:@tr("Create channel");icon:"plus";quiet:true;width:26px;height:26px;clicked=>{root.add-child();}}
+        if root.manageable : ActionButton { text: @tr("Rename channel"); icon: "pencil"; quiet: true; width: 26px; height: 26px; clicked => { root.rename(); } }
+        if root.manageable : ActionButton { text: @tr("Delete channel"); icon: "trash-2"; quiet: true; width: 26px; height: 26px; danger: true; clicked => { root.remove(); } }
         if root.unread > 0 : Text { text: root.unread; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.75); vertical-alignment: center; font-weight: 600; }
     }
-    touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
+
     keyboard := FocusScope {
         focus-on-click: false;
         key-pressed(event) => {
+            if event.text == Key.F10 && event.modifiers.shift {root.context-menu(root.absolute-position.x/1px,(root.absolute-position.y+root.height)/1px);return accept;}
             if event.text == " " || event.text == "\n" { root.clicked(); return accept; }
             return reject;
         }
@@ -52,6 +75,20 @@ export component Sidebar inherits Rectangle {
     in-out property <bool> mic-enabled;
     in-out property <bool> deafened;
     in-out property <string> node-name;
+    in property <bool> node-admin;
+    callback open-node-menu(float,float);
+    callback open-channel-menu(string,float,float);
+    callback toggle-category(string);
+    callback create-global-channel(string);
+    callback rename-global-channel(string);
+    callback delete-global-channel(string);
+    in property <bool> local-speaking;
+    in property <[string]> input-devices;
+    in property <[string]> output-devices;
+    in property <int> input-device-index;
+    in property <int> output-device-index;
+    callback refresh-devices();
+    callback device-selected(int, int);
     callback channel-selected(string);
     callback guild-selected(int);
     callback dm-selected(string);
@@ -93,12 +130,24 @@ export component Sidebar inherits Rectangle {
                     border-width: 1px; border-color: Theme.border;
                     HorizontalLayout {
                         padding-left: 17px; padding-right: 10px; spacing: 8px;
-                        Text { text: root.show-dms ? @tr("Direct messages") : root.active-guild-idx >= 0 && root.active-guild-idx < root.guilds.length ? root.guilds[root.active-guild-idx].name : root.node-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+                        if !root.show-dms && root.active-guild-idx < 0 :Rectangle {
+                            horizontal-stretch:1;background:heading-pointer.has-hover?Theme.bg-hover:transparent;
+                            border-radius:5px;border-width:heading-keyboard.has-focus?1px:0px;border-color:Theme.accent;
+                            accessible-role:button;accessible-label:@tr("Server menu");
+                            HorizontalLayout{spacing:8px;
+                                Text{text:root.node-name;color:Theme.text-primary;font-size:Theme.font-size;font-weight:600;overflow:elide;horizontal-stretch:1;vertical-alignment:center;}
+                                Symbol{kind:"chevron-down";width:16px;height:16px;y:(parent.height - self.height)/2;ink:Theme.text-secondary;}
+                            }
+                            heading-pointer:=TouchArea{clicked=>{heading-keyboard.focus();root.open-node-menu(self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px);}}
+                            heading-keyboard:=FocusScope{key-pressed(event)=>{if event.text==" "||event.text=="\n"||event.text==Key.DownArrow{root.open-node-menu(root.absolute-position.x/1px+80,(root.absolute-position.y+56px)/1px);return accept;}return reject;}}
+                        }
+                        if root.show-dms || root.active-guild-idx >= 0 :Text {text:root.show-dms?@tr("Direct messages"):root.active-guild-idx<root.guilds.length?root.guilds[root.active-guild-idx].name:"";color:Theme.text-primary;font-size:Theme.font-size;font-weight:600;overflow:elide;horizontal-stretch:1;vertical-alignment:center;}
                         VerticalLayout { alignment: center; ActionButton { text: @tr("Disconnect from server"); icon: "log-out"; width: 32px; quiet: true; clicked => { root.disconnect(); } } }
                     }
                 }
                 Flickable {
                     content-width: self.width;
+                    TouchArea{enabled:root.node-admin&&!root.show-dms&&root.active-guild-idx<0;pointer-event(event)=>{if event.button==PointerEventButton.right&&event.kind==PointerEventKind.up{root.open-channel-menu("",(self.absolute-position.x+self.mouse-x)/1px,(self.absolute-position.y+self.mouse-y)/1px);}}}
                     VerticalLayout {
                         padding: 10px; spacing: 3px;
                         if root.show-dms : NavRow { label: @tr("Friends"); symbol: "at-sign"; clicked => { root.show-friends(); } }
@@ -110,19 +159,21 @@ export component Sidebar inherits Rectangle {
                             selected: root.active-dm-id == dm.dm_id;
                             clicked => { root.dm-selected(dm.dm_id); }
                         }
-                        if !root.show-dms : Text { text: @tr("Text channels"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 32px; vertical-alignment: bottom; }
-                        for ch in root.channels: NavRow {
-                            visible: !root.show-dms && ch.kind != "voice";
-                            label: ch.name;
-                            selected: root.active-channel-id == ch.channel_id;
-                            clicked => { root.channel-selected(ch.channel_id); }
+                        if !root.show-dms : HorizontalLayout {
+                            height:32px;
+                            Text{text:@tr("Channels");color:Theme.text-muted;font-size:Math.max(11px,Theme.font-size*0.75);vertical-alignment:bottom;horizontal-stretch:1;}
+                            if root.node-admin && root.active-guild-idx < 0 :ActionButton{text:@tr("Create channel");icon:"plus";quiet:true;width:28px;clicked=>{root.open-channel-menu("",self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px);}}
                         }
-                        if !root.show-dms : Text { text: @tr("Voice rooms"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 40px; vertical-alignment: bottom; }
-                        for ch in root.channels: NavRow {
-                            visible: !root.show-dms && ch.kind == "voice";
-                            label: ch.name; symbol: "volume-2";
-                            selected: root.voice-connected && root.voice-channel-name == ch.name;
-                            clicked => { root.channel-selected(ch.channel_id); }
+                        for ch in root.channels:NavRow {
+                            visible:!root.show-dms;
+                            label:ch.name;category:ch.kind=="category";collapsed:ch.collapsed;indented:ch.indented;
+                            symbol:ch.kind=="voice"?"volume-2":ch.kind=="forum"?"messages-square":"hash";
+                            manageable:ch.is-global && root.node-admin && root.active-guild-idx < 0;
+                            selected:ch.kind=="voice"?root.voice-connected&&root.voice-channel-name==ch.name:root.active-channel-id==ch.channel_id;
+                            clicked=>{if ch.kind=="category"{root.toggle-category(ch.channel_id);}else{root.channel-selected(ch.channel_id);}}
+                            context-menu(x,y)=>{if root.node-admin&&root.active-guild-idx<0{root.open-channel-menu(ch.channel_id,x,y);}}
+                            add-child=>{root.open-channel-menu(ch.channel_id,self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px);}
+                            rename=>{root.rename-global-channel(ch.channel_id);}remove=>{root.delete-global-channel(ch.channel_id);}
                         }
                         Rectangle { vertical-stretch: 1; }
                     }
@@ -131,7 +182,7 @@ export component Sidebar inherits Rectangle {
                     height: 88px;
                     background: Theme.voice-bg;
                     border-radius: 8px;
-                    border-width: 1px; border-color: Theme.border;
+                    border-width: 1px; border-color: Theme.success.with-alpha(0.65);
                     VerticalLayout {
                         padding: 10px; spacing: 5px;
                         HorizontalLayout {
@@ -142,8 +193,8 @@ export component Sidebar inherits Rectangle {
                         Text { text: root.voice-channel-name; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
                         HorizontalLayout {
                             spacing: 6px;
-                            ActionButton { text: @tr("Open"); clicked => { root.show-voice(); } }
-                            ActionButton { text: @tr("Leave"); danger: true; clicked => { root.leave-voice(); } }
+                            ActionButton { text: @tr("Open"); primary: true; clicked => { root.show-voice(); } }
+                            ActionButton { text: @tr("Leave"); icon: "phone-off"; labeled: true; danger: true; clicked => { root.leave-voice(); } }
                         }
                     }
                 }
@@ -154,7 +205,7 @@ export component Sidebar inherits Rectangle {
                         padding: 9px; spacing: 5px;
                         Rectangle {
                             width: 34px;
-                            AvatarView { width: 32px; height: 32px; y: (parent.height - self.height) / 2; source: root.own-avatar; has-source: root.has-avatar; initials: root.own-initials; mask: Theme.bg-elevated; }
+                            AvatarView { width: 32px; height: 32px; y: (parent.height - self.height) / 2; source: root.own-avatar; has-source: root.has-avatar; initials: root.own-initials; speaking: root.local-speaking; mask: Theme.bg-elevated; }
                             PresenceDot { x: 21px; y: parent.height / 2 + 6px; presence: "online"; ring: Theme.bg-elevated; }
                         }
                         VerticalLayout {
@@ -162,8 +213,8 @@ export component Sidebar inherits Rectangle {
                             Text { text: root.username; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; overflow: elide; }
                             Text { text: root.user-status; color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
                         }
-                        VerticalLayout { alignment: center; ActionButton { text: root.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); icon: root.mic-enabled ? "mic" : "mic-off"; width: 30px; danger: !root.mic-enabled; quiet: true; clicked => { root.toggle-mic(); } } }
-                        VerticalLayout { alignment: center; ActionButton { text: root.deafened ? @tr("Undeafen") : @tr("Deafen"); icon: root.deafened ? "headphone-off" : "headphones"; width: 30px; danger: root.deafened; quiet: true; clicked => { root.toggle-deafen(); } } }
+                        VerticalLayout { alignment: center; AudioDeviceButton { text: root.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); icon: root.mic-enabled ? "mic" : "mic-off"; danger: !root.mic-enabled; model: root.input-devices; current-index: root.input-device-index; heading: @tr("Microphone"); clicked => { root.toggle-mic(); } refresh => { root.refresh-devices(); } chosen(index) => { root.device-selected(index, root.output-device-index); } } }
+                        VerticalLayout { alignment: center; AudioDeviceButton { text: root.deafened ? @tr("Undeafen") : @tr("Deafen"); icon: root.deafened ? "headphone-off" : "headphones"; danger: root.deafened; model: root.output-devices; current-index: root.output-device-index; heading: @tr("Headphones or speakers"); clicked => { root.toggle-deafen(); } refresh => { root.refresh-devices(); } chosen(index) => { root.device-selected(root.input-device-index, index); } } }
                         VerticalLayout { alignment: center; ActionButton { text: @tr("Settings"); icon: "settings"; width: 30px; quiet: true; clicked => { root.open-settings(); } } }
                     }
                 }

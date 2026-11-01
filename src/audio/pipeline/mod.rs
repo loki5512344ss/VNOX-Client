@@ -6,7 +6,7 @@ mod playback;
 
 use std::sync::{
     Arc, Mutex,
-    atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+    atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
     mpsc::{self, Receiver, Sender},
 };
 use tracing::info;
@@ -19,7 +19,15 @@ use crate::audio::{
 
 pub use playback::JitterConfig;
 
+struct WorkerFinished(Arc<AtomicUsize>);
+impl Drop for WorkerFinished {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Release);
+    }
+}
+
 pub struct AudioPipeline {
+    workers: Arc<AtomicUsize>,
     stopped: Arc<AtomicBool>,
     encoded_rx: Receiver<EncodedFrame>,
     microphone_tap: media::MicrophoneTap,
@@ -49,6 +57,18 @@ impl Drop for AudioPipeline {
 }
 
 impl AudioPipeline {
+    /// Completes only after both worker functions have released their audio streams.
+    pub fn shutdown_signal(&self) -> Arc<AtomicUsize> {
+        self.workers.clone()
+    }
+
+    /// Mutes outgoing capture before a separate local monitoring stream starts.
+    pub fn pause_microphone(&self) {
+        if let Ok(mut gate) = self.gate.lock() {
+            gate.mic_enabled = false;
+        }
+        self.local_speaking.store(false, Ordering::Relaxed);
+    }
     pub fn enable_media_microphone(&self, enabled: bool) {
         self.microphone_tap.enable(enabled);
     }
@@ -158,7 +178,10 @@ pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
 
     let (encoded_tx, encoded_rx) = mpsc::channel::<EncodedFrame>();
     let (voice_tx, voice_rx) = mpsc::channel::<IncomingVoice>();
-    let gate = Arc::new(Mutex::new(TransmitGate::default()));
+    let gate = Arc::new(Mutex::new(TransmitGate {
+        mic_enabled: false,
+        ..Default::default()
+    }));
     let gate_cap = gate.clone();
     let output_volume = Arc::new(Mutex::new(90.0f32));
     let vol_play = output_volume.clone();
@@ -181,7 +204,11 @@ pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
     let capture_stopped = stopped.clone();
     let channel_id = cfg.channel_key;
     let enc_tx = encoded_tx.clone();
+    let workers = Arc::new(AtomicUsize::new(2));
+    let capture_workers = workers.clone();
+    let playback_workers = workers.clone();
     std::thread::spawn(move || {
+        let _finished = WorkerFinished(capture_workers);
         if let Err(e) = capture::run(
             input,
             in_cfg,
@@ -199,6 +226,7 @@ pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
         }
     });
     std::thread::spawn(move || {
+        let _finished = WorkerFinished(playback_workers);
         if let Err(e) = playback::run(
             output,
             out_cfg,
@@ -215,6 +243,7 @@ pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
     });
 
     Ok(AudioPipeline {
+        workers,
         stopped,
         encoded_rx,
         microphone_tap,

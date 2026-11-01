@@ -11,6 +11,13 @@ mod social;
 
 pub async fn incoming(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Result<()> {
     match pid {
+        PID_FORUM_RESULT => { let _ = tx.send(NetEvent::ForumResult(crate::net::wire::decode(payload)?)).await; }
+        PID_FORUM_CHANGED => { let _ = tx.send(NetEvent::ForumChanged(crate::net::wire::decode(payload)?)).await; }
+        PID_PROFILE_UPDATED => {
+            let _ = tx
+                .send(NetEvent::ProfileUpdated(crate::net::wire::decode(payload)?))
+                .await;
+        }
         PID_MEDIA_EVENT => {
             let event = crate::net::wire::decode(payload)?;
             let _ = tx.send(NetEvent::MediaEvent(event)).await;
@@ -36,7 +43,9 @@ pub async fn incoming(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> 
                 .await;
         }
 
-        PID_CHANNEL_CREATE
+        PID_ATTACHMENT_RESULT
+        | PID_CHANNEL_CREATE
+        | PID_CHANNEL_EDIT
         | PID_CHANNEL_DELETE
         | PID_CHANNEL_LIST
         | PID_CHANNEL_STATE

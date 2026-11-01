@@ -1,10 +1,67 @@
 import { Theme, ActionButton, Symbol } from "theme.slint";
 
+export component DeviceList inherits Rectangle {
+    in property <[string]> model;
+    in property <int> current-index;
+    in property <string> heading;
+    callback chosen(int);
+    background: Theme.bg-surface;
+    border-radius: 8px;
+    border-width: 1px; border-color: Theme.border;
+    VerticalLayout {
+        padding: 8px; spacing: 6px;
+        if root.heading != "" : Text { text: root.heading; height: 28px; color: Theme.text-primary; font-size: 14px; font-weight: 600; vertical-alignment: center; }
+        Flickable {
+            content-width: self.width;
+            VerticalLayout {
+                spacing: 3px;
+                for item[index] in root.model: Rectangle {
+                    height: 36px; border-radius: 5px;
+                    background: index == root.current-index ? Theme.selected : touch.has-hover ? Theme.bg-hover : transparent;
+                    accessible-role: button; accessible-label: item;
+                    HorizontalLayout {
+                        padding-left: 10px; padding-right: 10px; spacing: 10px;
+                        Text { text: item; horizontal-stretch: 1; overflow: elide; color: Theme.text-primary; font-size: 13px; vertical-alignment: center; }
+                        Rectangle { width: 16px; VerticalLayout { alignment: center; Rectangle { height: 16px; border-radius: 8px; border-width: 1px; border-color: index == root.current-index ? Theme.accent : Theme.text-muted; background: index == root.current-index ? Theme.accent : transparent; } } }
+                    }
+                    touch := TouchArea { clicked => { root.chosen(index); } }
+                }
+            }
+        }
+    }
+}
+
+export component AudioDeviceButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> danger;
+    in property <[string]> model;
+    in property <int> current-index;
+    in property <string> heading;
+    callback clicked();
+    callback refresh();
+    callback chosen(int);
+    width: 46px; height: 32px;
+    HorizontalLayout {
+        spacing: 0;
+        ActionButton { text: root.text; icon: root.icon; danger: root.danger; width: 30px; clicked => { root.clicked(); } right-clicked => { root.refresh(); devices.show(); } }
+        ActionButton { text: root.heading; icon: "chevron-down"; width: 16px; clicked => { root.refresh(); devices.show(); } right-clicked => { root.refresh(); devices.show(); } }
+    }
+    devices := PopupWindow {
+        width: 310px;
+        height: Math.min(root.model.length * 39px + 56px, 310px);
+        x: root.width - self.width; y: -self.height - 8px;
+        DeviceList { model: root.model; heading: root.heading; current-index: root.current-index; chosen(index) => { root.chosen(index); devices.close(); } }
+    }
+}
+
 export component DeviceSelect inherits Rectangle {
     in property <[string]> model;
     in-out property <int> current-index;
     callback selected(string);
     height: 34px;
+    max-width: 560px;
+    horizontal-stretch: 0;
     background: Theme.bg-interactive;
     border-radius: 6px;
     border-width: 1px;
@@ -32,20 +89,7 @@ export component DeviceSelect inherits Rectangle {
         x: 0px; y: root.height + 3px;
         width: root.width;
         height: Math.min(root.model.length * 36px + 12px, 264px);
-        Rectangle {
-            background: Theme.bg-surface; border-radius: 6px;
-            border-width: 1px; border-color: Theme.border;
-            Flickable {
-                content-width: self.width;
-                VerticalLayout {
-                    padding: 6px; spacing: 3px;
-                    for item[index] in root.model: ActionButton {
-                        text: item; active: index == root.current-index;
-                        clicked => { root.current-index = index; root.selected(item); popup.close(); }
-                    }
-                }
-            }
-        }
+        DeviceList { model: root.model; current-index: root.current-index; chosen(index) => { root.current-index = index; root.selected(root.model[index]); popup.close(); } }
     }
 }
 

@@ -173,7 +173,7 @@ mod tests {
 
     #[test]
     fn built_in_themes_roundtrip_without_color_or_alpha_loss() {
-        for mode in ["light", "dark", "black"] {
+        for mode in super::super::BUILTIN_THEME_IDS {
             let theme = ThemeSpec::builtin(mode);
             assert_eq!(parse_css(&theme.to_css()).unwrap(), theme);
         }

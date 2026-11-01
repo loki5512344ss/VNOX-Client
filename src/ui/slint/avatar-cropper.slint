@@ -9,6 +9,7 @@ export component AvatarCropper inherits Rectangle {
     in property <float> offset-y;
     in-out property <float> zoom: 1;
     in property <string> error;
+    in property <bool> saving;
     callback crop-moved(float, float);
     callback zoom-changed(float);
     callback confirm();
@@ -109,7 +110,7 @@ export component AvatarCropper inherits Rectangle {
                     spacing: 9px;
                     ActionButton { text: @tr("Cancel"); quiet: true; clicked => { root.cancel(); } }
                     Rectangle { horizontal-stretch: 1; }
-                    ActionButton { text: @tr("Use photo"); active: true; clicked => { root.confirm(); } }
+                    ActionButton { text: root.saving ? @tr("Saving...") : @tr("Use photo"); active: true; clicked => { root.confirm(); } }
                 }
             }
         }

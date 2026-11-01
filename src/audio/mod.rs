@@ -1,6 +1,7 @@
 pub mod config;
 pub mod devices;
 pub mod diagnostics;
+pub mod microphone_test;
 mod pipeline;
 mod processing;
 pub mod sounds;

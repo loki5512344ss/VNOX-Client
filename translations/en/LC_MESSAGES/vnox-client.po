@@ -5,6 +5,9 @@ msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: en\nPlural-Forms: npl
 msgid " · edited"
 msgstr " · edited"
 
+msgid "A Central account is required to connect to servers. Your private identity key stays on this device."
+msgstr "A Central account is required to connect to servers. Your private identity key stays on this device."
+
 msgid "Accept"
 msgstr "Accept"
 
@@ -46,6 +49,9 @@ msgstr "Appearance"
 
 msgid "Apply"
 msgstr "Apply"
+
+msgid "Aubergine"
+msgstr "Aubergine"
 
 msgid "Audio & microphone"
 msgstr "Audio & microphone"
@@ -96,6 +102,9 @@ msgstr "Change passphrase"
 
 msgid "Change photo"
 msgstr "Change photo"
+
+msgid "Channel name"
+msgstr "Channel name"
 
 msgid "Channel webhooks"
 msgstr "Channel webhooks"
@@ -154,6 +163,15 @@ msgstr "Copy this content into a file and keep it separately from this device."
 msgid "Create backup"
 msgstr "Create backup"
 
+msgid "Create channel"
+msgstr "Create channel"
+
+msgid "Create text channel"
+msgstr "Create text channel"
+
+msgid "Create voice room"
+msgstr "Create voice room"
+
 msgid "Create webhook"
 msgstr "Create webhook"
 
@@ -166,8 +184,8 @@ msgstr "Currently stored only on this device."
 msgid "Custom"
 msgstr "Custom"
 
-msgid "Dark"
-msgstr "Dark"
+msgid "Dark themes"
+msgstr "Dark themes"
 
 msgid "Deafen"
 msgstr "Deafen"
@@ -178,8 +196,17 @@ msgstr "Decline"
 msgid "Delete"
 msgstr "Delete"
 
+msgid "Delete channel"
+msgstr "Delete channel"
+
+msgid "Delete channel?"
+msgstr "Delete channel?"
+
 msgid "Delete message?"
 msgstr "Delete message?"
+
+msgid "Delete “{}”? This removes the channel for everyone on this server."
+msgstr "Delete “{}”? This removes the channel for everyone on this server."
 
 msgid "Device security"
 msgstr "Device security"
@@ -199,6 +226,9 @@ msgstr "Disconnect from server"
 msgid "Dismiss"
 msgstr "Dismiss"
 
+msgid "Display name"
+msgstr "Display name"
+
 msgid "Drag the photo and adjust the zoom."
 msgstr "Drag the photo and adjust the zoom."
 
@@ -216,6 +246,9 @@ msgstr "Enter a local .css path to import or export a theme."
 
 msgid "Enter your server address or choose a saved server."
 msgstr "Enter your server address or choose a saved server."
+
+msgid "Espresso"
+msgstr "Espresso"
 
 msgid "Export"
 msgstr "Export"
@@ -246,6 +279,12 @@ msgstr "Gestures"
 
 msgid "GitHub updates"
 msgstr "GitHub updates"
+
+msgid "Glacier"
+msgstr "Glacier"
+
+msgid "Graphite"
+msgstr "Graphite"
 
 msgid "Headphones or speakers"
 msgstr "Headphones or speakers"
@@ -322,8 +361,8 @@ msgstr "Leave room"
 msgid "Less bandwidth"
 msgstr "Less bandwidth"
 
-msgid "Light"
-msgstr "Light"
+msgid "Light themes"
+msgstr "Light themes"
 
 msgid "Like"
 msgstr "Like"
@@ -358,8 +397,20 @@ msgstr "Microphone"
 msgid "Microphone is transmitting"
 msgstr "Microphone is transmitting"
 
+msgid "Microphone test"
+msgstr "Microphone test"
+
+msgid "Microphone test failed: {}"
+msgstr "Microphone test failed: {}"
+
 msgid "Microphone uses your existing voice controls. This preview never enables or mixes it."
 msgstr "Microphone uses your existing voice controls. This preview never enables or mixes it."
+
+msgid "Midnight"
+msgstr "Midnight"
+
+msgid "Mist"
+msgstr "Mist"
 
 msgid "Mute broadcast"
 msgstr "Mute broadcast"
@@ -403,6 +454,12 @@ msgstr "No saved servers yet."
 msgid "No webhooks yet. Add an integration below."
 msgstr "No webhooks yet. Add an integration below."
 
+msgid "Noise suppression"
+msgstr "Noise suppression"
+
+msgid "Noise suppression is not included in this build."
+msgstr "Noise suppression is not included in this build."
+
 msgid "Nothing found"
 msgstr "Nothing found"
 
@@ -411,6 +468,9 @@ msgstr "Nothing is being broadcast"
 
 msgid "Objects and activities"
 msgstr "Objects and activities"
+
+msgid "Off"
+msgstr "Off"
 
 msgid "One application"
 msgstr "One application"
@@ -442,17 +502,23 @@ msgstr "Open a friend's profile to send a message."
 msgid "Open microphone"
 msgstr "Open microphone"
 
+msgid "Open sign-in page"
+msgstr "Open sign-in page"
+
 msgid "Outgoing events"
 msgstr "Outgoing events"
 
 msgid "Passphrase protected"
 msgstr "Passphrase protected"
 
-msgid "Photo"
-msgstr "Photo"
+msgid "Paste image"
+msgstr "Paste image"
 
 msgid "Photo crop area. Drag the image to adjust the crop."
 msgstr "Photo crop area. Drag the image to adjust the crop."
+
+msgid "Pine"
+msgstr "Pine"
 
 msgid "Play a test sound"
 msgstr "Play a test sound"
@@ -462,6 +528,9 @@ msgstr "Play sounds"
 
 msgid "Playback volume for voice rooms."
 msgstr "Playback volume for voice rooms."
+
+msgid "Porcelain"
+msgstr "Porcelain"
 
 msgid "Preview"
 msgstr "Preview"
@@ -487,6 +556,9 @@ msgstr "Profile photo"
 msgid "Push to talk"
 msgstr "Push to talk"
 
+msgid "RNNoise reduces steady background noise. Compare it with the microphone test."
+msgstr "RNNoise reduces steady background noise. Compare it with the microphone test."
+
 msgid "Receive updates here, or send signed channel events to your own service."
 msgstr "Receive updates here, or send signed channel events to your own service."
 
@@ -504,6 +576,9 @@ msgstr "Remove passphrase"
 
 msgid "Remove saved server"
 msgstr "Remove saved server"
+
+msgid "Rename channel"
+msgstr "Rename channel"
 
 msgid "Repeat backup passphrase"
 msgstr "Repeat backup passphrase"
@@ -535,6 +610,9 @@ msgstr "Revoke this webhook?"
 msgid "Revoke webhook"
 msgstr "Revoke webhook"
 
+msgid "Rose"
+msgstr "Rose"
+
 msgid "Rotate"
 msgstr "Rotate"
 
@@ -544,8 +622,20 @@ msgstr "Rotate secret"
 msgid "Rotate this secret?"
 msgstr "Rotate this secret?"
 
+msgid "Sage"
+msgstr "Sage"
+
+msgid "Sand"
+msgstr "Sand"
+
+msgid "Save"
+msgstr "Save"
+
 msgid "Save address"
 msgstr "Save address"
+
+msgid "Save name"
+msgstr "Save name"
 
 msgid "Save passphrase"
 msgstr "Save passphrase"
@@ -555,6 +645,12 @@ msgstr "Save this secret now"
 
 msgid "Saved servers"
 msgstr "Saved servers"
+
+msgid "Saved to Central and synced with connected members."
+msgstr "Saved to Central and synced with connected members."
+
+msgid "Saving..."
+msgstr "Saving..."
 
 msgid "Screen capture is not available in this build."
 msgstr "Screen capture is not available in this build."
@@ -570,6 +666,9 @@ msgstr "Security and backup"
 
 msgid "Send"
 msgstr "Send"
+
+msgid "Send image"
+msgstr "Send image"
 
 msgid "Server address"
 msgstr "Server address"
@@ -591,6 +690,15 @@ msgstr "Share audio"
 
 msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 msgstr "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
+
+msgid "Sign in through browser"
+msgstr "Sign in through browser"
+
+msgid "Sign in to Central"
+msgstr "Sign in to Central"
+
+msgid "Sign out of Central"
+msgstr "Sign out of Central"
 
 msgid "Smileys"
 msgstr "Smileys"
@@ -619,8 +727,14 @@ msgstr "Stop"
 msgid "Stop broadcast"
 msgstr "Stop broadcast"
 
+msgid "Stop microphone test"
+msgstr "Stop microphone test"
+
 msgid "Stop watching"
 msgstr "Stop watching"
+
+msgid "Synced with your Central account and other devices."
+msgstr "Synced with your Central account and other devices."
 
 msgid "System default"
 msgstr "System default"
@@ -630,6 +744,9 @@ msgstr "System output"
 
 msgid "System output includes notifications and other applications. Select it only if you intend to share all of that output."
 msgstr "System output includes notifications and other applications. Select it only if you intend to share all of that output."
+
+msgid "Test microphone"
+msgstr "Test microphone"
 
 msgid "Text channels"
 msgstr "Text channels"
@@ -685,6 +802,9 @@ msgstr "Unmute broadcast"
 msgid "Unmute microphone"
 msgstr "Unmute microphone"
 
+msgid "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
+msgstr "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
+
 msgid "Use photo"
 msgstr "Use photo"
 
@@ -736,6 +856,9 @@ msgstr "Webhook secret"
 msgid "Webhooks"
 msgstr "Webhooks"
 
+msgid "Your display name"
+msgstr "Your display name"
+
 msgid "Your key"
 msgstr "Your key"
 
@@ -754,8 +877,8 @@ msgstr "Your preview appears here after you choose a source."
 msgid "Your profile, kept safe."
 msgstr "Your profile, kept safe."
 
-msgid "Your public key identifies your profile. You can share it; your secret key stays on this device."
-msgstr "Your public key identifies your profile. You can share it; your secret key stays on this device."
+msgid "Your public key identifies this device. Your Central account keeps your name and photo in sync."
+msgstr "Your public key identifies this device. Your Central account keeps your name and photo in sync."
 
 msgid "Your server. Your community."
 msgstr "Your server. Your community."

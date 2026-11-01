@@ -1,7 +1,7 @@
 import { AvatarView } from "avatar-view.slint";
 import { Theme, ActionButton, Symbol, TipBubble } from "theme.slint";
 
-export struct VoiceMemberItem { user_id: string, nickname: string, speaking: bool, avatar_text: string, is_own: bool }
+export struct VoiceMemberItem { avatar: image, has_avatar: bool, user_id: string, nickname: string, speaking: bool, avatar_text: string, is_own: bool }
 
 /// Round control of the voice room bar. `off` shows the muted state highlighted in red.
 component RoundControl inherits Rectangle {
@@ -42,7 +42,7 @@ component ParticipantCard inherits Rectangle {
     in property <bool> has-own-avatar;
     border-radius: 16px;
     background: Theme.bg-elevated;
-    border-width: root.member.speaking ? 2px : 1px;
+    border-width: root.member.speaking ? 3px : 1px;
     border-color: root.member.speaking ? Theme.success : Theme.border;
     VerticalLayout {
         padding: 18px; spacing: 10px; alignment: center;
@@ -50,7 +50,7 @@ component ParticipantCard inherits Rectangle {
             alignment: center;
             AvatarView {
                 width: 80px; height: 80px;
-                source: root.own-avatar; has-source: root.has-own-avatar && root.member.is_own;
+                source: root.member.avatar; has-source: root.member.has_avatar;
                 initials: root.member.avatar_text; mask: Theme.bg-elevated;
                 speaking: root.member.speaking;
             }

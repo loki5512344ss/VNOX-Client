@@ -173,6 +173,8 @@ mod tests {
             ..connected_ui()
         };
         let join = |channel: &str, user: &str| NetEvent::UserJoin {
+            account_id: String::new(),
+            avatar_url: String::new(),
             channel_id: channel.into(),
             user_id: user.into(),
             nickname: user.into(),

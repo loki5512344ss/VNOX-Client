@@ -6,6 +6,7 @@ use super::types::{ConnState, UiState, VoiceUiState};
 impl Default for UiState {
     fn default() -> Self {
         Self {
+            central_account: None,
             appearance: crate::ui::appearance::AppearancePreferences::default(),
             conn: ConnState::Disconnected,
             connect_input: "127.0.0.1:7600".into(),
@@ -13,6 +14,7 @@ impl Default for UiState {
             selected_bookmark: 0,
             status_msg: None,
             trust_prompt: None,
+            forum: Default::default(),
             channels: Vec::new(),
             active_channel: None,
             messages: Default::default(),
@@ -26,6 +28,7 @@ impl Default for UiState {
             scroll_bottom: false,
             voice: VoiceUiState::Off,
             voice_joined_at: None,
+            member_profiles: Default::default(),
             user_names: Default::default(),
             rtt_ms: None,
 
@@ -43,11 +46,16 @@ impl Default for UiState {
             output_device: 0,
             output_device_id: String::new(),
             output_volume: 90.0,
+            noise_suppress: false,
+            mic_test_running: false,
+            mic_test_level: 0.0,
+            mic_test_error: None,
             sounds: Default::default(),
             device_lists: Default::default(),
             vad_mode_chosen: false,
 
             auto_reconnect: true,
+            connection: Default::default(),
 
             guilds: Vec::new(),
             active_guild_id: None,
@@ -63,6 +71,12 @@ impl Default for UiState {
             user_colors: HashMap::new(),
 
             private_mode: false,
+            node_admin: false,
+            node_settings_supported: false,
+            channel_structure_supported: false,
+            server_settings: Default::default(),
+            collapsed_categories: Default::default(),
+            channel_admin: Default::default(),
 
             typing_users: HashMap::new(),
             read_receipts: HashMap::new(),

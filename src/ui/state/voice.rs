@@ -44,6 +44,20 @@ impl UiState {
         true
     }
 
+    /// Leaving also cancels a join waiting on an asynchronous profile refresh.
+    pub fn take_voice_leave_targets(&mut self) -> Vec<String> {
+        let mut targets = Vec::new();
+        for id in [self.voice_target.take(), self.pending_voice_join.take()]
+            .into_iter()
+            .flatten()
+        {
+            if !targets.contains(&id) {
+                targets.push(id);
+            }
+        }
+        targets
+    }
+
     /// The server refused or lost a pending join: stop showing "joining". The current session
     /// is left untouched.
     pub fn cancel_pending_voice_join(&mut self) {
@@ -54,6 +68,25 @@ impl UiState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leaving_cancels_pending_room_and_current_room_without_duplicate_requests() {
+        let mut ui = UiState {
+            voice_target: Some("current".into()),
+            pending_voice_join: Some("waiting-for-profile".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            ui.take_voice_leave_targets(),
+            vec!["current", "waiting-for-profile"]
+        );
+        assert!(ui.voice_target.is_none());
+        assert!(ui.pending_voice_join.is_none());
+        ui.voice_target = Some("same".into());
+        ui.pending_voice_join = Some("same".into());
+        assert_eq!(ui.take_voice_leave_targets(), vec!["same"]);
+        assert!(ui.take_voice_leave_targets().is_empty());
+    }
 
     fn connected() -> UiState {
         UiState {

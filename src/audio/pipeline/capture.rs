@@ -76,6 +76,7 @@ pub fn run(
         .context("cannot start the microphone stream")?;
     info!("capture started ({} Hz)", cfg.sample_rate);
     let mut vad = VoiceActivity::default();
+    let mut speaking_indicator = VoiceActivity::default();
     let mut silent_frames: u32 = 0;
     let mut silence_reported = false;
 
@@ -121,9 +122,10 @@ pub fn run(
             if gate_snapshot.noise_suppress {
                 denoise.process(&mut pcm);
             }
-            let speaking = gate_snapshot.decide(&pcm, &mut vad, frame_ms);
+            let transmitting = gate_snapshot.decide(&pcm, &mut vad, frame_ms);
+            let speaking = speech_indicator(&pcm, transmitting, &mut speaking_indicator, frame_ms);
             local_speaking.store(speaking, Ordering::Relaxed);
-            if !speaking {
+            if !transmitting {
                 b = buf.lock().unwrap();
                 continue;
             }
@@ -162,6 +164,16 @@ fn raw_peak(samples: &[f32]) -> f32 {
     samples.iter().fold(0.0f32, |peak, s| peak.max(s.abs()))
 }
 
+fn speech_indicator(
+    pcm: &[f32],
+    transmitting: bool,
+    detector: &mut VoiceActivity,
+    frame_ms: u32,
+) -> bool {
+    let speech = detector.update(crate::audio::processing::frame_rms(pcm), 0.02, frame_ms);
+    transmitting && speech
+}
+
 fn frame_samples_at(sample_rate: u32, frame_ms: u32) -> usize {
     (sample_rate as usize * frame_ms as usize) / 1000
 }
@@ -182,7 +194,15 @@ fn apply_bitrate(
 
 #[cfg(test)]
 mod tests {
-    use super::frame_samples_at;
+    use super::{VoiceActivity, frame_samples_at, speech_indicator};
+
+    #[test]
+    fn open_microphone_silence_does_not_light_the_speaking_ring() {
+        let mut detector = VoiceActivity::default();
+        assert!(!speech_indicator(&[0.0; 960], true, &mut detector, 20));
+        assert!(speech_indicator(&[0.1; 960], true, &mut detector, 20));
+        assert!(!speech_indicator(&[0.1; 960], false, &mut detector, 20));
+    }
 
     #[test]
     fn frame_sizes_scale_with_ms() {

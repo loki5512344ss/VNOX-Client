@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { Theme, ActionButton } from "../theme.slint";
 import { DeviceSelect, AudioSlider } from "../controls.slint";
 
 export component AudioSettings inherits Rectangle {
@@ -6,6 +6,13 @@ export component AudioSettings inherits Rectangle {
     in property <[string]> output-devices;
     in-out property <int> input-device-index;
     in-out property <int> output-device-index;
+    in-out property <bool> noise-suppress;
+    in property <bool> noise-suppress-available;
+    in property <bool> mic-test-running;
+    in property <float> mic-test-level;
+    in property <string> mic-test-error;
+    callback toggle-microphone-test();
+    callback noise-suppression-changed(bool);
     in-out property <float> voice-bitrate;
     in-out property <int> vad-mode;
     in-out property <float> volume;
@@ -32,6 +39,27 @@ export component AudioSettings inherits Rectangle {
             selected(value) => { root.audio-changed(); }
         }
         Rectangle { height: 29px; }
+        Text { text: @tr("Microphone test"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."); color: Theme.text-secondary; font-size: 13px; wrap: word-wrap; }
+        Rectangle { height: 12px; }
+        ActionButton { text: root.mic-test-running ? @tr("Stop microphone test") : @tr("Test microphone"); icon: "mic"; labeled: true; primary: !root.mic-test-running; danger: root.mic-test-running; clicked => { root.toggle-microphone-test(); } }
+        Rectangle { height: 10px; }
+        Rectangle {
+            height: 10px; background: Theme.bg-rail; border-radius: 5px;
+            Rectangle { width: parent.width * Math.clamp(root.mic-test-level, 0, 1); height: parent.height; background: Theme.success; border-radius: 5px; }
+        }
+        if root.mic-test-error != "" : Text { text: @tr("Microphone test failed: {}", root.mic-test-error); color: Theme.danger; font-size: 13px; wrap: word-wrap; }
+        Rectangle { height: 22px; }
+        Text { text: @tr("Noise suppression"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; }
+        Text { text: @tr("RNNoise reduces steady background noise. Compare it with the microphone test."); color: Theme.text-secondary; font-size: 13px; wrap: word-wrap; }
+        Rectangle { height: 8px; }
+        if root.noise-suppress-available : DeviceSelect {
+            model: [@tr("Off"), "RNNoise"];
+            current-index: root.noise-suppress ? 1 : 0;
+            selected(value) => { root.noise-suppress = self.current-index == 1; root.noise-suppression-changed(root.noise-suppress); }
+        }
+        if !root.noise-suppress-available : Text { text: @tr("Noise suppression is not included in this build."); color: Theme.text-muted; font-size: 13px; wrap: word-wrap; }
+        Rectangle { height: 26px; }
         Rectangle { height: 1px; background: Theme.border; }
         Rectangle { height: 26px; }
         HorizontalLayout {

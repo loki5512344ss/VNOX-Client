@@ -44,6 +44,7 @@ pub enum TrustPromptKind {
 }
 
 pub struct UiState {
+    pub central_account: Option<crate::net::account::AccountSummary>,
     pub appearance: crate::ui::appearance::AppearancePreferences,
     pub conn: ConnState,
     pub connect_input: String,
@@ -52,6 +53,7 @@ pub struct UiState {
     pub status_msg: Option<crate::ui::i18n::Message>,
     pub trust_prompt: Option<TrustPrompt>,
 
+    pub forum: crate::ui::forum::ForumState,
     pub channels: Vec<super::Channel>,
     pub active_channel: Option<String>,
     pub messages: HashMap<String, Vec<super::ChatMessage>>,
@@ -69,6 +71,7 @@ pub struct UiState {
     pub voice: VoiceUiState,
     pub voice_joined_at: Option<Instant>,
 
+    pub member_profiles: HashMap<String, (String, String)>,
     pub user_names: HashMap<String, String>,
     pub rtt_ms: Option<u32>,
 
@@ -90,6 +93,10 @@ pub struct UiState {
     /// Persisted output device id; empty is the system default.
     pub output_device_id: String,
     pub output_volume: f32,
+    pub noise_suppress: bool,
+    pub mic_test_running: bool,
+    pub mic_test_level: f32,
+    pub mic_test_error: Option<String>,
     pub sounds: vnox_client::audio::sounds::SoundSettings,
     /// Devices behind the picker positions, as of the last enumeration.
     pub device_lists: vnox_client::audio::DeviceLists,
@@ -97,8 +104,15 @@ pub struct UiState {
     pub vad_mode_chosen: bool,
 
     pub auto_reconnect: bool,
+    pub connection: crate::ui::connection::Preferences,
 
     pub private_mode: bool,
+    pub node_admin: bool,
+    pub node_settings_supported: bool,
+    pub channel_structure_supported: bool,
+    pub server_settings: crate::ui::server_settings::ServerSettingsState,
+    pub collapsed_categories: std::collections::HashSet<String>,
+    pub channel_admin: crate::ui::channel_admin::AdminState,
 
     pub guilds: Vec<super::GuildState>,
     pub active_guild_id: Option<String>,

@@ -1,5 +1,21 @@
 #[derive(Debug)]
 pub enum NetCommand {
+    ForumRequest(crate::net::wire::ForumRequest),
+    /// Fence an administrative channel mutation to the authenticated session that prepared it.
+    ForSession {
+        session_id: String,
+        command: Box<NetCommand>,
+    },
+    AttachmentUpload {
+        request_id: String,
+        channel_id: String,
+        data: Vec<u8>,
+    },
+    AttachmentFetch {
+        request_id: String,
+        channel_id: String,
+        attachment_id: String,
+    },
     MediaControl(crate::net::wire::MediaControl),
     Webhook {
         operation: WebhookOperation,
@@ -15,11 +31,20 @@ pub enum NetCommand {
     LeaveChannel {
         channel_id: String,
     },
+    NodeSettingsRequest(crate::net::wire::NodeSettingsRequest),
     ChannelCreate {
         channel_id: String,
         channel_name: String,
         kind: String,
         guild_id: Option<String>,
+        parent_id: Option<String>,
+        position: i32,
+    },
+    ChannelEdit {
+        channel_id: String,
+        channel_name: String,
+        parent_id: Option<String>,
+        position: Option<i32>,
     },
     ChannelDelete {
         channel_id: String,

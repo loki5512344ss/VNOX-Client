@@ -5,6 +5,9 @@ msgstr "Content-Type: text/plain; charset=UTF-8\nLanguage: ru\nPlural-Forms: npl
 msgid " · edited"
 msgstr " · изменено"
 
+msgid "A Central account is required to connect to servers. Your private identity key stays on this device."
+msgstr "Для подключения к серверам нужен аккаунт Central. Секретный ключ вашей identity остаётся на этом устройстве."
+
 msgid "Accept"
 msgstr "Принять"
 
@@ -46,6 +49,9 @@ msgstr "Внешний вид"
 
 msgid "Apply"
 msgstr "Применить"
+
+msgid "Aubergine"
+msgstr "Баклажан"
 
 msgid "Audio & microphone"
 msgstr "Звук и микрофон"
@@ -97,6 +103,9 @@ msgstr "Изменить пароль"
 
 msgid "Change photo"
 msgstr "Изменить фото"
+
+msgid "Channel name"
+msgstr "Название канала"
 
 msgid "Channel webhooks"
 msgstr "Вебхуки канала"
@@ -155,6 +164,15 @@ msgstr "Скопируй содержимое в файл и сохрани от
 msgid "Create backup"
 msgstr "Создать копию"
 
+msgid "Create channel"
+msgstr "Создать канал"
+
+msgid "Create text channel"
+msgstr "Создать текстовый канал"
+
+msgid "Create voice room"
+msgstr "Создать голосовую комнату"
+
 msgid "Create webhook"
 msgstr "Создать вебхук"
 
@@ -167,8 +185,8 @@ msgstr "Пока хранится только на этом устройств�
 msgid "Custom"
 msgstr "Своя тема"
 
-msgid "Dark"
-msgstr "Тёмная"
+msgid "Dark themes"
+msgstr "Тёмные темы"
 
 msgid "Deafen"
 msgstr "Выключить звук"
@@ -179,8 +197,17 @@ msgstr "Отклонить"
 msgid "Delete"
 msgstr "Удалить"
 
+msgid "Delete channel"
+msgstr "Удалить канал"
+
+msgid "Delete channel?"
+msgstr "Удалить канал?"
+
 msgid "Delete message?"
 msgstr "Удалить сообщение?"
+
+msgid "Delete “{}”? This removes the channel for everyone on this server."
+msgstr "Удалить «{}»? Канал будет удалён для всех на этом сервере."
 
 msgid "Device security"
 msgstr "Защита на устройстве"
@@ -200,6 +227,9 @@ msgstr "Отключиться от сервера"
 msgid "Dismiss"
 msgstr "Скрыть"
 
+msgid "Display name"
+msgstr "Отображаемое имя"
+
 msgid "Drag the photo and adjust the zoom."
 msgstr "Перетащи фото и выбери масштаб."
 
@@ -217,6 +247,9 @@ msgstr "Введи локальный путь к .css, чтобы импорт�
 
 msgid "Enter your server address or choose a saved server."
 msgstr "Введи адрес своего сервера или выбери сохранённый."
+
+msgid "Espresso"
+msgstr "Эспрессо"
 
 msgid "Export"
 msgstr "Экспортировать"
@@ -247,6 +280,12 @@ msgstr "Жесты"
 
 msgid "GitHub updates"
 msgstr "Обновления GitHub"
+
+msgid "Glacier"
+msgstr "Ледник"
+
+msgid "Graphite"
+msgstr "Графит"
 
 msgid "Headphones or speakers"
 msgstr "Наушники или колонки"
@@ -323,8 +362,8 @@ msgstr "Покинуть комнату"
 msgid "Less bandwidth"
 msgstr "Меньше трафика"
 
-msgid "Light"
-msgstr "Светлая"
+msgid "Light themes"
+msgstr "Светлые темы"
 
 msgid "Like"
 msgstr "Нравится"
@@ -359,8 +398,20 @@ msgstr "Микрофон"
 msgid "Microphone is transmitting"
 msgstr "Микрофон передаёт звук"
 
+msgid "Microphone test"
+msgstr "Проверка микрофона"
+
+msgid "Microphone test failed: {}"
+msgstr "Ошибка проверки микрофона: {}"
+
 msgid "Microphone uses your existing voice controls. This preview never enables or mixes it."
 msgstr "Микрофон управляется обычными кнопками голосовой связи. Предпросмотр не включает и не подмешивает его."
+
+msgid "Midnight"
+msgstr "Полночь"
+
+msgid "Mist"
+msgstr "Дымка"
 
 msgid "Mute broadcast"
 msgstr "Выключить звук трансляции"
@@ -404,6 +455,12 @@ msgstr "Сохранённых серверов пока нет."
 msgid "No webhooks yet. Add an integration below."
 msgstr "Вебхуков пока нет. Добавьте интеграцию ниже."
 
+msgid "Noise suppression"
+msgstr "Шумоподавление"
+
+msgid "Noise suppression is not included in this build."
+msgstr "Шумоподавление недоступно в этой сборке."
+
 msgid "Nothing found"
 msgstr "Ничего не найдено"
 
@@ -412,6 +469,9 @@ msgstr "Трансляция не ведётся"
 
 msgid "Objects and activities"
 msgstr "Предметы и занятия"
+
+msgid "Off"
+msgstr "Выключено"
 
 msgid "One application"
 msgstr "Одно приложение"
@@ -443,17 +503,23 @@ msgstr "Открой профиль друга, чтобы написать ем
 msgid "Open microphone"
 msgstr "Открытый микрофон"
 
+msgid "Open sign-in page"
+msgstr "Открыть страницу входа"
+
 msgid "Outgoing events"
 msgstr "Исходящие события"
 
 msgid "Passphrase protected"
 msgstr "Защищено паролем"
 
-msgid "Photo"
-msgstr "Фото"
+msgid "Paste image"
+msgstr "Вставить изображение"
 
 msgid "Photo crop area. Drag the image to adjust the crop."
 msgstr "Область фото. Перетаскивай изображение, чтобы изменить кадрирование."
+
+msgid "Pine"
+msgstr "Хвоя"
 
 msgid "Play a test sound"
 msgstr "Проверить звук"
@@ -463,6 +529,9 @@ msgstr "Воспроизводить звуки"
 
 msgid "Playback volume for voice rooms."
 msgstr "Общий уровень воспроизведения голосовых комнат."
+
+msgid "Porcelain"
+msgstr "Фарфор"
 
 msgid "Preview"
 msgstr "Предпросмотр"
@@ -488,6 +557,9 @@ msgstr "Фото профиля"
 msgid "Push to talk"
 msgstr "Нажми и говори"
 
+msgid "RNNoise reduces steady background noise. Compare it with the microphone test."
+msgstr "RNNoise уменьшает постоянный фоновый шум. Сравните звук во время проверки микрофона."
+
 msgid "Receive updates here, or send signed channel events to your own service."
 msgstr "Получайте обновления в этом канале или отправляйте подписанные события в свой сервис."
 
@@ -505,6 +577,9 @@ msgstr "Убрать пароль"
 
 msgid "Remove saved server"
 msgstr "Убрать сохранённый сервер"
+
+msgid "Rename channel"
+msgstr "Переименовать канал"
 
 msgid "Repeat backup passphrase"
 msgstr "Повтори пароль копии"
@@ -536,6 +611,9 @@ msgstr "Отозвать этот вебхук?"
 msgid "Revoke webhook"
 msgstr "Отозвать вебхук"
 
+msgid "Rose"
+msgstr "Роза"
+
 msgid "Rotate"
 msgstr "Заменить секрет"
 
@@ -545,8 +623,20 @@ msgstr "Заменить секрет"
 msgid "Rotate this secret?"
 msgstr "Заменить этот секрет?"
 
+msgid "Sage"
+msgstr "Шалфей"
+
+msgid "Sand"
+msgstr "Песок"
+
+msgid "Save"
+msgstr "Сохранить"
+
 msgid "Save address"
 msgstr "Сохранить адрес"
+
+msgid "Save name"
+msgstr "Сохранить название"
 
 msgid "Save passphrase"
 msgstr "Сохранить пароль"
@@ -556,6 +646,12 @@ msgstr "Сохраните секрет сейчас"
 
 msgid "Saved servers"
 msgstr "Сохранённые серверы"
+
+msgid "Saved to Central and synced with connected members."
+msgstr "Сохраняется в Central и синхронизируется с подключёнными участниками."
+
+msgid "Saving..."
+msgstr "Сохранение…"
 
 msgid "Screen capture is not available in this build."
 msgstr "Захват экрана недоступен в этой сборке."
@@ -571,6 +667,9 @@ msgstr "Защита и резервная копия"
 
 msgid "Send"
 msgstr "Отправить"
+
+msgid "Send image"
+msgstr "Отправить изображение"
 
 msgid "Server address"
 msgstr "Адрес сервера"
@@ -592,6 +691,15 @@ msgstr "Звук демонстрации"
 
 msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 msgstr "Короткие сигналы для голосовых комнат, сообщений и смены состояния связи. Пока звук выключен, они молчат."
+
+msgid "Sign in through browser"
+msgstr "Войти через браузер"
+
+msgid "Sign in to Central"
+msgstr "Войдите в Central"
+
+msgid "Sign out of Central"
+msgstr "Выйти из Central"
 
 msgid "Smileys"
 msgstr "Смайлики"
@@ -620,8 +728,14 @@ msgstr "Остановить"
 msgid "Stop broadcast"
 msgstr "Остановить трансляцию"
 
+msgid "Stop microphone test"
+msgstr "Остановить проверку"
+
 msgid "Stop watching"
 msgstr "Закрыть просмотр"
+
+msgid "Synced with your Central account and other devices."
+msgstr "Синхронизируется с аккаунтом Central и другими устройствами."
 
 msgid "System default"
 msgstr "Как в системе"
@@ -631,6 +745,9 @@ msgstr "Системный звук"
 
 msgid "System output includes notifications and other applications. Select it only if you intend to share all of that output."
 msgstr "Системный звук включает уведомления и другие приложения. Выбирай его, только если хочешь передавать весь этот звук."
+
+msgid "Test microphone"
+msgstr "Проверить микрофон"
 
 msgid "Text channels"
 msgstr "Текстовые каналы"
@@ -686,6 +803,9 @@ msgstr "Включить звук трансляции"
 msgid "Unmute microphone"
 msgstr "Включить микрофон"
 
+msgid "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
+msgstr "Используйте наушники. До 30 секунд вы слышите себя локально. Звук не отправляется в комнату; передача голоса на время проверки приостанавливается."
+
 msgid "Use photo"
 msgstr "Использовать фото"
 
@@ -726,7 +846,7 @@ msgid "Volume"
 msgstr "Громкость"
 
 msgid "Waiting for the server…"
-msgstr "Ожидание ответа сервера…"
+msgstr "Ожидаем ответ сервера…"
 
 msgid "Watch broadcast"
 msgstr "Смотреть трансляцию"
@@ -736,6 +856,9 @@ msgstr "Секрет вебхука"
 
 msgid "Webhooks"
 msgstr "Вебхуки"
+
+msgid "Your display name"
+msgstr "Ваше отображаемое имя"
 
 msgid "Your key"
 msgstr "Твой ключ"
@@ -755,8 +878,8 @@ msgstr "После выбора источника здесь появится �
 msgid "Your profile, kept safe."
 msgstr "Твой профиль и его сохранность."
 
-msgid "Your public key identifies your profile. You can share it; your secret key stays on this device."
-msgstr "Открытый ключ определяет твой профиль. Им можно поделиться; секретный ключ остаётся на устройстве."
+msgid "Your public key identifies this device. Your Central account keeps your name and photo in sync."
+msgstr "Открытый ключ идентифицирует это устройство. Имя и фото синхронизируются через аккаунт Central."
 
 msgid "Your server. Your community."
 msgstr "Твой сервер. Твоё сообщество."

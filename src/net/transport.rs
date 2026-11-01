@@ -18,9 +18,9 @@ impl<T: AsyncRead + AsyncWrite + Unpin + Send> AsyncStream for T {}
 pub type Stream = Box<dyn AsyncStream>;
 
 /// ALPN protocol id required from the gateway.
-pub const ALPN: &[u8] = b"vnox-lnex/3";
+pub const ALPN: &[u8] = b"vnox-lnex/4";
 /// TLS exporter label of the channel binding (must match the gateway).
-pub const EXPORTER_LABEL: &[u8] = b"EXPORTER-VNOX-LNEx-v3-channel-binding";
+pub const EXPORTER_LABEL: &[u8] = b"EXPORTER-VNOX-LNEx-v4-channel-binding";
 /// Length of the exported channel binding.
 pub const BINDING_LEN: usize = 32;
 
@@ -220,7 +220,7 @@ pub async fn connect_with_peer(address: &str, trust: &TrustStore) -> Result<Conn
         || connection.alpn_protocol() != Some(ALPN)
     {
         return Err(TransportError::ProtocolMismatch(
-            "The server did not negotiate TLS 1.3 with LNEx v3. Ask its owner to update the server."
+            "The server did not negotiate TLS 1.3 with LNEx v4. Ask its owner to update the server."
                 .into(),
         )
         .into());
@@ -237,7 +237,7 @@ pub async fn connect_with_peer(address: &str, trust: &TrustStore) -> Result<Conn
     })
 }
 
-const NOT_TLS13: &str = "The server does not speak TLS 1.3 (LNEx v3). It is probably an outdated server or a non-VNOX port, ask its owner to update it.";
+const NOT_TLS13: &str = "The server does not speak TLS 1.3 (LNEx v4). It is probably an outdated server or a non-VNOX port, ask its owner to update it.";
 
 fn map_tls_error(
     error: std::io::Error,

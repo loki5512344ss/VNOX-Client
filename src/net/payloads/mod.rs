@@ -13,6 +13,7 @@ pub const PID_CHANNEL_STATE: u16 = 0x0032;
 pub const PID_CHANNEL_CREATE: u16 = 0x0033;
 pub const PID_CHANNEL_DELETE: u16 = 0x0034;
 pub const PID_CHANNEL_LIST: u16 = 0x0035;
+pub const PID_CHANNEL_EDIT: u16 = 0x0036;
 pub const PID_USER_JOIN: u16 = 0x0040;
 pub const PID_USER_LEAVE: u16 = 0x0041;
 pub const PID_DM_START: u16 = 0x0060;
@@ -67,7 +68,7 @@ pub const PID_FRIEND_EVENT: u16 = 0x0158;
 pub const PID_ERROR: u16 = 0x00F0;
 pub const PID_DISCONNECT: u16 = 0x00FF;
 
-pub const LNEX_VERSION: &str = "v3";
+pub const LNEX_VERSION: &str = "v4";
 pub const HDR_SIZE: usize = 12;
 pub const MAX_PAYLOAD: u32 = 4 * 1024 * 1024;
 
@@ -93,3 +94,18 @@ pub const PID_WEBHOOK_ERROR_RESULT: u16 = 0x0206;
 pub const PID_VOICE_SESSION: u16 = 0x0012;
 
 pub const PID_VOICE_STATE: u16 = 0x0011;
+
+pub const PID_ATTACHMENT_UPLOAD: u16 = 0x0220;
+pub const PID_ATTACHMENT_FETCH: u16 = 0x0221;
+pub const PID_ATTACHMENT_RESULT: u16 = 0x0222;
+
+pub const PID_PROFILE_UPDATE: u16 = 0x0042;
+pub const PID_PROFILE_UPDATED: u16 = 0x0043;
+
+pub const PID_FORUM_REQUEST: u16 = 0x0240;
+pub const PID_FORUM_RESULT: u16 = 0x0241;
+pub const PID_FORUM_CHANGED: u16 = 0x0242;
+
+pub const PID_NODE_SETTINGS_REQUEST: u16 = 0x0230;
+pub const PID_NODE_SETTINGS_RESULT: u16 = 0x0231;
+pub const PID_CLIENT_FEATURES: u16 = 0x0232;
