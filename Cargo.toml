@@ -50,6 +50,11 @@ tracing            = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 anyhow             = "1"
 hex                = "0.4"
+flate2             = "1"
+tar                = "0.4"
+semver             = "1"
+base64             = "0.23"
+zip                = { version = "8", default-features = false, features = ["deflate"] }
 uuid               = { version = "1", features = ["v4"] }
 argon2             = "0.6"
 opus               = "0.4"
@@ -65,6 +70,7 @@ rfd                = { version = "0.17.2", default-features = false, features = 
 [dev-dependencies]
 # Test gateway certificates, and a TLS 1.2 only server for the downgrade test.
 rcgen = "0.14"
+tempfile = "3"
 rustls = { version = "0.23", features = ["tls12"] }
 
 [features]
