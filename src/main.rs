@@ -93,6 +93,7 @@ fn main() -> Result<()> {
     let _account_timer = ui::account::wire(&window, &state);
     ui::media::wire(&window, &state)?;
     ui::chat_media::wire(&window, &state);
+    let _update_timer = ui::updater::wire(&window, &state);
 
     let timer = slint::Timer::default();
     {

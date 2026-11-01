@@ -62,6 +62,9 @@ msgstr "Audio transmits continuously while the microphone is enabled."
 msgid "Back to the app"
 msgstr "Back to the app"
 
+msgid "Back to topics"
+msgstr "Back to topics"
+
 msgid "Backup"
 msgstr "Backup"
 
@@ -97,17 +100,35 @@ msgstr "Cancel broadcast"
 msgid "Cancel reply"
 msgstr "Cancel reply"
 
+msgid "Category"
+msgstr "Category"
+
 msgid "Change passphrase"
 msgstr "Change passphrase"
 
 msgid "Change photo"
 msgstr "Change photo"
 
+msgid "Changes apply to everyone on this server."
+msgstr "Changes apply to everyone on this server."
+
 msgid "Channel name"
 msgstr "Channel name"
 
 msgid "Channel webhooks"
 msgstr "Channel webhooks"
+
+msgid "Channels"
+msgstr "Channels"
+
+msgid "Channels and categories"
+msgstr "Channels and categories"
+
+msgid "Check and download in the background, install on the next start. Never during a voice call."
+msgstr "Check and download in the background, install on the next start. Never during a voice call."
+
+msgid "Check for updates"
+msgstr "Check for updates"
 
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Choose a screen or window in the system dialog…"
@@ -163,17 +184,29 @@ msgstr "Copy this content into a file and keep it separately from this device."
 msgid "Create backup"
 msgstr "Create backup"
 
+msgid "Create category"
+msgstr "Create category"
+
 msgid "Create channel"
 msgstr "Create channel"
 
+msgid "Create forum"
+msgstr "Create forum"
+
 msgid "Create text channel"
 msgstr "Create text channel"
+
+msgid "Create topic"
+msgstr "Create topic"
 
 msgid "Create voice room"
 msgstr "Create voice room"
 
 msgid "Create webhook"
 msgstr "Create webhook"
+
+msgid "Creating…"
+msgstr "Creating…"
 
 msgid "Crop photo"
 msgstr "Crop photo"
@@ -208,6 +241,9 @@ msgstr "Delete message?"
 msgid "Delete “{}”? This removes the channel for everyone on this server."
 msgstr "Delete “{}”? This removes the channel for everyone on this server."
 
+msgid "Description"
+msgstr "Description"
+
 msgid "Device security"
 msgstr "Device security"
 
@@ -228,6 +264,9 @@ msgstr "Dismiss"
 
 msgid "Display name"
 msgstr "Display name"
+
+msgid "Download"
+msgstr "Download"
 
 msgid "Drag the photo and adjust the zoom."
 msgstr "Drag the photo and adjust the zoom."
@@ -262,11 +301,17 @@ msgstr "Extra dark"
 msgid "Fingerprint (SHA-256)"
 msgstr "Fingerprint (SHA-256)"
 
+msgid "First message"
+msgstr "First message"
+
 msgid "For example: /home/user/themes/my-vnox.css"
 msgstr "For example: /home/user/themes/my-vnox.css"
 
 msgid "Forget this server"
 msgstr "Forget this server"
+
+msgid "Forum"
+msgstr "Forum"
 
 msgid "Friend ID"
 msgstr "Friend ID"
@@ -322,6 +367,12 @@ msgstr "Incoming message"
 msgid "Incoming requests"
 msgstr "Incoming requests"
 
+msgid "Install"
+msgstr "Install"
+
+msgid "Installed version"
+msgstr "Installed version"
+
 msgid "Integration name"
 msgstr "Integration name"
 
@@ -349,6 +400,9 @@ msgstr "LOCAL PREVIEW"
 msgid "Language"
 msgstr "Language"
 
+msgid "Latest on the server"
+msgstr "Latest on the server"
+
 msgid "Laugh"
 msgstr "Laugh"
 
@@ -366,6 +420,9 @@ msgstr "Light themes"
 
 msgid "Like"
 msgstr "Like"
+
+msgid "Loading…"
+msgstr "Loading…"
 
 msgid "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 msgstr "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
@@ -412,6 +469,12 @@ msgstr "Midnight"
 msgid "Mist"
 msgstr "Mist"
 
+msgid "More replies"
+msgstr "More replies"
+
+msgid "More topics"
+msgstr "More topics"
+
 msgid "Mute broadcast"
 msgstr "Mute broadcast"
 
@@ -426,6 +489,9 @@ msgstr "New messages in chats you are not looking at"
 
 msgid "New passphrase · at least 8 characters"
 msgstr "New passphrase · at least 8 characters"
+
+msgid "New topic"
+msgstr "New topic"
 
 msgid "No audio"
 msgstr "No audio"
@@ -450,6 +516,9 @@ msgstr "No passphrase"
 
 msgid "No saved servers yet."
 msgstr "No saved servers yet."
+
+msgid "No topics yet. Start the first discussion."
+msgstr "No topics yet. Start the first discussion."
 
 msgid "No webhooks yet. Add an integration below."
 msgstr "No webhooks yet. Add an integration below."
@@ -553,6 +622,9 @@ msgstr "Profile passphrase"
 msgid "Profile photo"
 msgstr "Profile photo"
 
+msgid "Protocol version"
+msgstr "Protocol version"
+
 msgid "Push to talk"
 msgstr "Push to talk"
 
@@ -570,6 +642,9 @@ msgstr "Reconnect automatically"
 
 msgid "Refresh"
 msgstr "Refresh"
+
+msgid "Reload"
+msgstr "Reload"
 
 msgid "Remove passphrase"
 msgstr "Remove passphrase"
@@ -610,6 +685,9 @@ msgstr "Revoke this webhook?"
 msgid "Revoke webhook"
 msgstr "Revoke webhook"
 
+msgid "Roll back to the previous version"
+msgstr "Roll back to the previous version"
+
 msgid "Rose"
 msgstr "Rose"
 
@@ -633,6 +711,9 @@ msgstr "Save"
 
 msgid "Save address"
 msgstr "Save address"
+
+msgid "Save changes"
+msgstr "Save changes"
 
 msgid "Save name"
 msgstr "Save name"
@@ -670,6 +751,9 @@ msgstr "Send"
 msgid "Send image"
 msgstr "Send image"
 
+msgid "Sending…"
+msgstr "Sending…"
+
 msgid "Server address"
 msgstr "Server address"
 
@@ -678,6 +762,15 @@ msgstr "Server fingerprint changed"
 
 msgid "Server identity changed"
 msgstr "Server identity changed"
+
+msgid "Server menu"
+msgstr "Server menu"
+
+msgid "Server name"
+msgstr "Server name"
+
+msgid "Server settings"
+msgstr "Server settings"
 
 msgid "Settings"
 msgstr "Settings"
@@ -721,6 +814,9 @@ msgstr "Start broadcast"
 msgid "Starting broadcast…"
 msgstr "Starting broadcast…"
 
+msgid "Stay current, safely."
+msgstr "Stay current, safely."
+
 msgid "Stop"
 msgstr "Stop"
 
@@ -748,8 +844,8 @@ msgstr "System output includes notifications and other applications. Select it o
 msgid "Test microphone"
 msgstr "Test microphone"
 
-msgid "Text channels"
-msgstr "Text channels"
+msgid "Text"
+msgstr "Text"
 
 msgid "Text size"
 msgstr "Text size"
@@ -781,6 +877,12 @@ msgstr "This cannot be undone."
 msgid "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match."
 msgstr "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match."
 
+msgid "This server does not support forums yet."
+msgstr "This server does not support forums yet."
+
+msgid "Topic title"
+msgstr "Topic title"
+
 msgid "Trust and connect"
 msgstr "Trust and connect"
 
@@ -802,6 +904,15 @@ msgstr "Unmute broadcast"
 msgid "Unmute microphone"
 msgstr "Unmute microphone"
 
+msgid "Update automatically"
+msgstr "Update automatically"
+
+msgid "Updates"
+msgstr "Updates"
+
+msgid "Updates are signed and checked before they are installed. Your profile and data are not touched."
+msgstr "Updates are signed and checked before they are installed. Your profile and data are not touched."
+
 msgid "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
 msgstr "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
 
@@ -814,6 +925,9 @@ msgstr "Use this key to verify X-Vnox-Signature over the timestamp and raw reque
 msgid "Use your server's HTTPS webhook endpoint. Generic integrations send this secret in Authorization: Bearer; GitHub uses it as the webhook secret."
 msgstr "Use your server's HTTPS webhook endpoint. Generic integrations send this secret in Authorization: Bearer; GitHub uses it as the webhook secret."
 
+msgid "Version and updates"
+msgstr "Version and updates"
+
 msgid "Video, application audio and your microphone stay separate."
 msgstr "Video, application audio and your microphone stay separate."
 
@@ -822,6 +936,9 @@ msgstr "Vnox will ask for your passphrase to unlock your keys on startup."
 
 msgid "Vnox: unlock"
 msgstr "Vnox: unlock"
+
+msgid "Voice"
+msgstr "Voice"
 
 msgid "Voice activation"
 msgstr "Voice activation"
@@ -837,9 +954,6 @@ msgstr "Voice quality"
 
 msgid "Voice room"
 msgstr "Voice room"
-
-msgid "Voice rooms"
-msgstr "Voice rooms"
 
 msgid "Volume"
 msgstr "Volume"
@@ -880,6 +994,9 @@ msgstr "Your profile, kept safe."
 msgid "Your public key identifies this device. Your Central account keeps your name and photo in sync."
 msgstr "Your public key identifies this device. Your Central account keeps your name and photo in sync."
 
+msgid "Your reply"
+msgstr "Your reply"
+
 msgid "Your server. Your community."
 msgstr "Your server. Your community."
 
@@ -898,3 +1015,6 @@ msgstr[1] "{n} participants"
 
 msgid "{} kbps"
 msgstr "{} kbps"
+
+msgid "{} replies"
+msgstr "{} replies"

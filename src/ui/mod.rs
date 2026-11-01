@@ -14,6 +14,7 @@ pub mod sounds;
 pub mod state;
 pub mod timestamps;
 pub mod update;
+pub mod updater;
 
 pub mod webhooks;
 
