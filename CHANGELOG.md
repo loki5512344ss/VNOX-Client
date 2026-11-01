@@ -5,9 +5,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-01
+
+### Added: server management
+- Server name menu and right-click channel menu (text, voice, category, forum), collapsible categories, node settings with server confirmation, and a forum with topics and replies. Categories and forums never start voice or touch the microphone; older gateways receive no new packets.
+
 ### Added: signed updater
 - Settings, Updates: installed client version and LNEx protocol version, manual check, download and install, rollback, and an automatic update switch (check and download in the background, install on the next start, never during a voice call).
-- Updates come from the Gitea release `manifest.json` plus detached Ed25519 `manifest.json.sig`, verified before parsing; archive size and SHA-256 are verified, downgrades and foreign hosts are refused, the archive is extracted safely and the previous release is kept for rollback. The embedded release key in `src/update/keys.rs` is a placeholder until the real key is set, so updates stay off until then.
+- Updates come from the Gitea release `manifest.json` plus detached Ed25519 `manifest.json.sig`, verified before parsing; archive size and SHA-256 are verified, downgrades and foreign hosts are refused, the archive is extracted safely and the previous release is kept for rollback. The release public key is embedded in `src/update/keys.rs`.
 
 ### Changed (breaking): LNEx v3, TLS 1.3 control connection
 - The control connection is TLS 1.3 only (rustls, ALPN `vnox-lnex/3`). The custom X25519/HKDF/ChaCha20 TCP layer, the plaintext loopback shortcut and the `lnex://` plaintext meaning are removed. Protocol version `v3`; old gateways are refused with an explicit error, no fallback.
