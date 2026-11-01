@@ -34,14 +34,13 @@ jobs:
           done
           [ "$miss" = 0 ]
 
-      - name: Install Rust toolchain
+      - name: Verify Rust toolchain
         run: |
-          if ! command -v rustup >/dev/null; then
-            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-          fi
-          . "$HOME/.cargo/env" 2>/dev/null || true
-          rustup toolchain install stable --profile minimal -c rustfmt -c clippy
-          rustup component add rustfmt clippy
+          set -euo pipefail
+          # Use the host toolchain as is; CI must not update or change it.
+          command -v cargo >/dev/null || { echo "::error::cargo is not installed on the runner"; exit 1; }
+          cargo fmt --version
+          cargo clippy --version
           cargo --version
 
       - name: Cache cargo
