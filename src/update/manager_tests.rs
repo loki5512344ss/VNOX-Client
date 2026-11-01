@@ -181,7 +181,7 @@ async fn placeholder_key_disables_updates() {
     let fx = Fixture::new().await;
     fx.publish_good("0.2.0");
     let mut cfg = fx.config();
-    cfg.public_keys = keys::production_keys();
+    cfg.public_keys = vec![[0u8; 32]];
     let manager = UpdateManager::new(cfg, None, fx.dir.path().join("u.json"));
     assert!(matches!(
         manager.check().await,
