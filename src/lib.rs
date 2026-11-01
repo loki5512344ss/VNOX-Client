@@ -4,6 +4,7 @@ pub mod identity;
 pub mod identity_vault;
 pub mod jitter;
 pub mod net;
+pub mod update;
 
 pub mod media;
 
