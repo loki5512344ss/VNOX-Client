@@ -13,7 +13,7 @@ use super::layout::{Activation, Layout};
 use super::manager::{InstallOutcome, UpdateConfig, UpdateManager, UpdatePhase};
 use super::manifest::{Manifest, sample};
 use super::test_support::FakeServer;
-use super::{CLIENT_VERSION, LNEX_PROTOCOL, RELEASE_REPO, UpdateError, keys};
+use super::{CLIENT_VERSION, LNEX_PROTOCOL, RELEASE_REPO, UpdateError};
 
 const API: &str = "/api/v1/repos/boba/VNOX-Client/releases/latest";
 
