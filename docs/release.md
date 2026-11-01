@@ -10,7 +10,7 @@ CI и релизы работают на Gitea Actions. Workflow-файлы ле
 
 ## Регистрация act_runner
 
-Нужен хотя бы один runner с лейблом `ubuntu-latest` (Docker на хосте runner'а обязателен).
+Нужен хотя бы один runner с лейблом `self-hosted` (Docker на хосте runner'а обязателен).
 
 1. В Gitea откройте Site Administration, Actions, Runners (для всего инстанса) либо
    Settings, Actions, Runners в репозитории или организации, и нажмите Create new runner.
@@ -23,7 +23,7 @@ CI и релизы работают на Gitea Actions. Workflow-файлы ле
      --instance https://git.wihuk.pro \
      --token <REGISTRATION_TOKEN> \
      --name vnox-runner-1 \
-     --labels "ubuntu-latest:docker://catthehacker/ubuntu:act-22.04"
+     --labels "self-hosted:docker://catthehacker/ubuntu:act-22.04"
    ```
 
 4. Запустите демон: `./act_runner daemon` (рекомендуется systemd-юнит).
@@ -175,3 +175,7 @@ scripts/release/keygen.py --private-out vnox-release.key
 - Job `publish` получает `VNOX_RELEASE_SIGNING_KEY` и токен только в тех шагах, где они нужны, проверяет `SHA256SUMS` и подписывает manifest.
 - Рекомендуется включить защищённые теги `v*` в настройках репозитория Gitea (кто может создавать теги релиза).
 - Gitea 1.22 поддерживает `actions/upload-artifact@v3`/`download-artifact@v3`, не v4.
+
+## Раннер
+
+Workflow используют метку `self-hosted` (раннер `pink-star-ci`, режим хоста). На хосте должны быть: Rust stable ≥ 1.94 (или rustup), Node.js для `actions/*`, и пакеты из шага «Install system dependencies» (apt пропускается, если нет root/sudo без пароля).
