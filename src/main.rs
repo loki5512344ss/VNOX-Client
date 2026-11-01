@@ -83,6 +83,7 @@ fn main() -> Result<()> {
     ))?));
     wire_signals(&window, &state);
     ui::media::wire(&window, &state)?;
+    let _update_timer = ui::updater::wire(&window, &state);
 
     let timer = slint::Timer::default();
     {

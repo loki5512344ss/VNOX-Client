@@ -100,6 +100,12 @@ msgstr "Change photo"
 msgid "Channel webhooks"
 msgstr "Channel webhooks"
 
+msgid "Check and download in the background, install on the next start. Never during a voice call."
+msgstr "Check and download in the background, install on the next start. Never during a voice call."
+
+msgid "Check for updates"
+msgstr "Check for updates"
+
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Choose a screen or window in the system dialog…"
 
@@ -199,6 +205,9 @@ msgstr "Disconnect from server"
 msgid "Dismiss"
 msgstr "Dismiss"
 
+msgid "Download"
+msgstr "Download"
+
 msgid "Drag the photo and adjust the zoom."
 msgstr "Drag the photo and adjust the zoom."
 
@@ -283,6 +292,12 @@ msgstr "Incoming message"
 msgid "Incoming requests"
 msgstr "Incoming requests"
 
+msgid "Install"
+msgstr "Install"
+
+msgid "Installed version"
+msgstr "Installed version"
+
 msgid "Integration name"
 msgstr "Integration name"
 
@@ -309,6 +324,9 @@ msgstr "LOCAL PREVIEW"
 
 msgid "Language"
 msgstr "Language"
+
+msgid "Latest on the server"
+msgstr "Latest on the server"
 
 msgid "Laugh"
 msgstr "Laugh"
@@ -484,6 +502,9 @@ msgstr "Profile passphrase"
 msgid "Profile photo"
 msgstr "Profile photo"
 
+msgid "Protocol version"
+msgstr "Protocol version"
+
 msgid "Push to talk"
 msgstr "Push to talk"
 
@@ -534,6 +555,9 @@ msgstr "Revoke this webhook?"
 
 msgid "Revoke webhook"
 msgstr "Revoke webhook"
+
+msgid "Roll back to the previous version"
+msgstr "Roll back to the previous version"
 
 msgid "Rotate"
 msgstr "Rotate"
@@ -613,6 +637,9 @@ msgstr "Start broadcast"
 msgid "Starting broadcast…"
 msgstr "Starting broadcast…"
 
+msgid "Stay current, safely."
+msgstr "Stay current, safely."
+
 msgid "Stop"
 msgstr "Stop"
 
@@ -685,6 +712,15 @@ msgstr "Unmute broadcast"
 msgid "Unmute microphone"
 msgstr "Unmute microphone"
 
+msgid "Update automatically"
+msgstr "Update automatically"
+
+msgid "Updates"
+msgstr "Updates"
+
+msgid "Updates are signed and checked before they are installed. Your profile and data are not touched."
+msgstr "Updates are signed and checked before they are installed. Your profile and data are not touched."
+
 msgid "Use photo"
 msgstr "Use photo"
 
@@ -693,6 +729,9 @@ msgstr "Use this key to verify X-Vnox-Signature over the timestamp and raw reque
 
 msgid "Use your server's HTTPS webhook endpoint. Generic integrations send this secret in Authorization: Bearer; GitHub uses it as the webhook secret."
 msgstr "Use your server's HTTPS webhook endpoint. Generic integrations send this secret in Authorization: Bearer; GitHub uses it as the webhook secret."
+
+msgid "Version and updates"
+msgstr "Version and updates"
 
 msgid "Video, application audio and your microphone stay separate."
 msgstr "Video, application audio and your microphone stay separate."

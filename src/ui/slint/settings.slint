@@ -3,6 +3,7 @@ import { AudioSettings } from "settings/audio.slint";
 import { SoundSettings } from "settings/sounds.slint";
 import { AppearanceSettings } from "settings/appearance.slint";
 import { IdentitySettings } from "settings/identity.slint";
+import { UpdateSettings } from "settings/updates.slint";
 
 component SettingsNav inherits Rectangle {
     in property <string> label;
@@ -102,6 +103,7 @@ export component SettingsWindow inherits Rectangle {
                 SettingsNav { label: @tr("Audio & microphone"); detail: @tr("Devices and voice input"); mark: "mic"; active: root.active-tab == "audio"; clicked => { root.active-tab = "audio"; } }
                 SettingsNav { label: @tr("Appearance"); detail: @tr("Themes, colours and text"); mark: "palette"; active: root.active-tab == "appearance"; clicked => { root.active-tab = "appearance"; } }
                 SettingsNav { label: @tr("Profile and keys"); detail: @tr("Security and backup"); mark: "user"; active: root.active-tab == "identity"; clicked => { root.active-tab = "identity"; } }
+                SettingsNav { label: @tr("Updates"); detail: @tr("Version and updates"); mark: "shield-check"; active: root.active-tab == "updates"; clicked => { root.active-tab = "updates"; } }
                 Rectangle { vertical-stretch: 1; }
                 Rectangle { height: 1px; background: Theme.border; }
                 Text { text: "VNOX"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 3px, 11px); font-weight: 700; height: 30px; vertical-alignment: bottom; }
@@ -118,8 +120,8 @@ export component SettingsWindow inherits Rectangle {
                     padding-left: 34px; padding-right: 28px; padding-top: 29px; padding-bottom: 20px; spacing: 18px;
                     VerticalLayout {
                         spacing: 6px;
-                        Text { text: root.active-tab == "appearance" ? @tr("Appearance") : root.active-tab == "identity" ? @tr("Profile and keys") : @tr("Audio & microphone"); color: Theme.text-primary; font-size: Theme.font-size + 12px; font-weight: 700; }
-                        Text { text: root.active-tab == "appearance" ? @tr("Make Vnox yours.") : root.active-tab == "identity" ? @tr("Your profile, kept safe.") : @tr("Make yourself heard, your way."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); }
+                        Text { text: root.active-tab == "appearance" ? @tr("Appearance") : root.active-tab == "identity" ? @tr("Profile and keys") : root.active-tab == "updates" ? @tr("Updates") : @tr("Audio & microphone"); color: Theme.text-primary; font-size: Theme.font-size + 12px; font-weight: 700; }
+                        Text { text: root.active-tab == "appearance" ? @tr("Make Vnox yours.") : root.active-tab == "identity" ? @tr("Your profile, kept safe.") : root.active-tab == "updates" ? @tr("Stay current, safely.") : @tr("Make yourself heard, your way."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     VerticalLayout { alignment: start; ActionButton { text: @tr("Close settings"); icon: "x"; width: 34px; height: 34px; quiet: true; clicked => { root.close(); } } }
@@ -130,7 +132,7 @@ export component SettingsWindow inherits Rectangle {
                 content-width: self.width;
                 VerticalLayout {
                     padding-left: 34px; padding-right: 34px; padding-top: 28px; padding-bottom: 16px; spacing: 0;
-                    if root.active-tab == "audio" || (root.active-tab != "appearance" && root.active-tab != "identity") : AudioSettings {
+                    if root.active-tab == "audio" || (root.active-tab != "appearance" && root.active-tab != "identity" && root.active-tab != "updates") : AudioSettings {
                         input-devices: root.input-devices;
                         output-devices: root.output-devices;
                         input-device-index <=> root.input-device-index;
@@ -140,7 +142,7 @@ export component SettingsWindow inherits Rectangle {
                         volume <=> root.volume;
                         audio-changed => { root.audio-changed(); }
                     }
-                    if root.active-tab == "audio" || (root.active-tab != "appearance" && root.active-tab != "identity") : SoundSettings {
+                    if root.active-tab == "audio" || (root.active-tab != "appearance" && root.active-tab != "identity" && root.active-tab != "updates") : SoundSettings {
                         sounds-enabled <=> root.sounds-enabled;
                         sounds-volume <=> root.sounds-volume;
                         sounds-voice-room <=> root.sounds-voice-room;
@@ -167,6 +169,7 @@ export component SettingsWindow inherits Rectangle {
                         import-theme(path) => { root.import-theme(path); }
                         export-theme(path) => { root.export-theme(path); }
                     }
+                    if root.active-tab == "updates" : UpdateSettings { }
                     if root.active-tab == "identity" : IdentitySettings {
                         own-avatar: root.own-avatar;
                         has-avatar: root.has-avatar;
