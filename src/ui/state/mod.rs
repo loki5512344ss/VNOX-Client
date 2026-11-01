@@ -229,6 +229,8 @@ mod live_profile_tests {
             name: "General".into(),
             kind: "text".into(),
             guild_id: None,
+            parent_id: None,
+            position: 0,
             members: vec!["device-a".into(), "device-b".into()],
         });
         for device in ["device-a", "device-b"] {

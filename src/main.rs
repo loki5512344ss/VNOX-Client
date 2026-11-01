@@ -387,11 +387,23 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         window.on_channel_selected(move |id| {
             let id = id.to_string();
             let mut s = state.borrow_mut();
-            let kind = s.ui.channels.iter().find(|channel| channel.id == id && channel.guild_id == s.ui.active_guild_id).map(|channel|channel.kind.as_str()).unwrap_or("").to_owned();
-            if kind == "forum" { ui::forum::select(&mut s, &id); return; }
+            let kind =
+                s.ui.channels
+                    .iter()
+                    .find(|channel| channel.id == id && channel.guild_id == s.ui.active_guild_id)
+                    .map(|channel| channel.kind.as_str())
+                    .unwrap_or("")
+                    .to_owned();
+            if kind == "forum" {
+                ui::forum::select(&mut s, &id);
+                return;
+            }
             let send_join = match kind.as_str() {
                 "voice" => s.ui.request_voice_join(&id),
-                "text" => { s.ui.select_text_channel(id.clone()); true },
+                "text" => {
+                    s.ui.select_text_channel(id.clone());
+                    true
+                }
                 _ => return,
             };
             let net = s.net.clone();

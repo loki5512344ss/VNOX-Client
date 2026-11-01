@@ -3,8 +3,8 @@ use std::net::SocketAddr;
 
 #[derive(Debug, Clone)]
 pub enum NetEvent {
-    ForumResult(crate::net::wire::ForumResult),
-    ForumChanged(crate::net::wire::ForumChanged),
+    ForumResult(Box<crate::net::wire::ForumResult>),
+    ForumChanged(Box<crate::net::wire::ForumChanged>),
     /// A local profile refresh/activity warning; it is not a gateway join refusal.
     ProfileWarning {
         message: String,
@@ -21,7 +21,10 @@ pub enum NetEvent {
     WebhookResult(WebhookManagementResult),
     WebhookList(crate::net::wire::WebhookListResult),
     WebhookError(crate::net::wire::WebhookErrorResult),
-    NodeSettingsResult { session_id: String, result: crate::net::wire::NodeSettingsResult },
+    NodeSettingsResult {
+        session_id: String,
+        result: crate::net::wire::NodeSettingsResult,
+    },
     Connected {
         session_id: String,
         node_name: String,

@@ -41,7 +41,14 @@ fn bytes(command: &NetCommand) -> usize {
             reply_to,
         } => content.len() + channel_id.len() + reply_to.as_ref().map_or(0, String::len),
         NetCommand::JoinChannel { channel_id } => channel_id.len(),
-        NetCommand::ForumRequest(request) => request.request_id.len() + request.channel_id.len() + request.topic_id.len() + request.message_id.len() + request.title.len() + request.content.len(),
+        NetCommand::ForumRequest(request) => {
+            request.request_id.len()
+                + request.channel_id.len()
+                + request.topic_id.len()
+                + request.message_id.len()
+                + request.title.len()
+                + request.content.len()
+        }
         _ => 0,
     }
 }
@@ -106,7 +113,9 @@ pub(super) async fn actions(
 ) -> Result<()> {
     while let Some(action) = pending.pop_front() {
         match action {
-            NetCommand::ForumRequest(request) => { crate::net::forum::write(stream, seq, &request).await?; }
+            NetCommand::ForumRequest(request) => {
+                crate::net::forum::write(stream, seq, &request).await?;
+            }
             NetCommand::JoinChannel { channel_id } => {
                 super::core::track_channel(channels, &channel_id);
                 framing::write(
@@ -150,7 +159,9 @@ pub(super) async fn actions(
                 )
                 .await?;
             }
-            _ => unreachable!("only chat, image, forum mutation and join commands can wait for profile refresh"),
+            _ => unreachable!(
+                "only chat, image, forum mutation and join commands can wait for profile refresh"
+            ),
         }
     }
     stream.flush().await?;

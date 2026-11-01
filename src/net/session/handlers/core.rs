@@ -76,9 +76,17 @@ pub async fn session_loop(
         .await;
 
     if outcome.node_settings || outcome.channel_structure || outcome.forums {
-        framing::write(&mut stream, PID_CLIENT_FEATURES, &mut seq, &wire::encode(&wire::ClientFeatures {
-            node_settings: outcome.node_settings, channel_structure: outcome.channel_structure, forums: outcome.forums,
-        })?).await?;
+        framing::write(
+            &mut stream,
+            PID_CLIENT_FEATURES,
+            &mut seq,
+            &wire::encode(&wire::ClientFeatures {
+                node_settings: outcome.node_settings,
+                channel_structure: outcome.channel_structure,
+                forums: outcome.forums,
+            })?,
+        )
+        .await?;
     }
     let node_settings = outcome.node_settings;
     let mut profile_updates = crate::net::account::subscribe_profiles();
@@ -362,10 +370,14 @@ mod session_fence_tests {
                     channel_name: "Global".into(),
                     kind: "text".into(),
                     guild_id: None,
+                    parent_id: None,
+                    position: 0,
                 },
                 NetCommand::ChannelEdit {
                     channel_id: "global".into(),
                     channel_name: "Renamed".into(),
+                    parent_id: None,
+                    position: None,
                 },
                 NetCommand::ChannelDelete {
                     channel_id: "global".into(),

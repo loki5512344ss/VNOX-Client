@@ -57,7 +57,8 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .send(NetEvent::ChannelEdited {
                     channel_id: p.channel_id,
                     channel_name: p.channel_name,
-                    parent_id: p.parent_id, position: p.position,
+                    parent_id: p.parent_id,
+                    position: p.position,
                 })
                 .await;
         }
@@ -81,7 +82,8 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                             channel_name: c.channel_name,
                             kind: c.kind,
                             guild_id: c.guild_id,
-                            parent_id: c.parent_id, position: c.position,
+                            parent_id: c.parent_id,
+                            position: c.position,
                         })
                         .collect(),
                 })
@@ -230,13 +232,15 @@ mod channel_edit_tests {
         let bytes = wire::encode(&ChannelEditPayload {
             channel_id: "global".into(),
             channel_name: "Renamed".into(),
+            parent_id: None,
+            position: None,
         })
         .unwrap();
         super::super::incoming(PID_CHANNEL_EDIT, &bytes, &tx)
             .await
             .unwrap();
         assert!(
-            matches!(rx.recv().await.unwrap(),NetEvent::ChannelEdited{channel_id,channel_name} if channel_id=="global" && channel_name=="Renamed")
+            matches!(rx.recv().await.unwrap(),NetEvent::ChannelEdited{channel_id,channel_name,..} if channel_id=="global" && channel_name=="Renamed")
         );
     }
 }

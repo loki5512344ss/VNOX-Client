@@ -248,6 +248,8 @@ mode = "private"
             channel_name: "Integrations".into(),
             kind: "text".into(),
             guild_id: Some(guild_id),
+            parent_id: None,
+            position: 0,
         })
         .await;
     event(
