@@ -101,6 +101,12 @@ msgstr "Изменить фото"
 msgid "Channel webhooks"
 msgstr "Вебхуки канала"
 
+msgid "Check and download in the background, install on the next start. Never during a voice call."
+msgstr "Проверка и загрузка в фоне, установка при следующем запуске. Никогда во время голосового звонка."
+
+msgid "Check for updates"
+msgstr "Проверить обновления"
+
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Выбери экран или окно в системном диалоге…"
 
@@ -200,6 +206,9 @@ msgstr "Отключиться от сервера"
 msgid "Dismiss"
 msgstr "Скрыть"
 
+msgid "Download"
+msgstr "Скачать"
+
 msgid "Drag the photo and adjust the zoom."
 msgstr "Перетащи фото и выбери масштаб."
 
@@ -284,6 +293,12 @@ msgstr "Входящие сообщения"
 msgid "Incoming requests"
 msgstr "Входящие запросы"
 
+msgid "Install"
+msgstr "Установить"
+
+msgid "Installed version"
+msgstr "Установленная версия"
+
 msgid "Integration name"
 msgstr "Название интеграции"
 
@@ -310,6 +325,9 @@ msgstr "ЛОКАЛЬНЫЙ ПРОСМОТР"
 
 msgid "Language"
 msgstr "Язык"
+
+msgid "Latest on the server"
+msgstr "Последняя на сервере"
 
 msgid "Laugh"
 msgstr "Смех"
@@ -485,6 +503,9 @@ msgstr "Пароль профиля"
 msgid "Profile photo"
 msgstr "Фото профиля"
 
+msgid "Protocol version"
+msgstr "Версия протокола"
+
 msgid "Push to talk"
 msgstr "Нажми и говори"
 
@@ -535,6 +556,9 @@ msgstr "Отозвать этот вебхук?"
 
 msgid "Revoke webhook"
 msgstr "Отозвать вебхук"
+
+msgid "Roll back to the previous version"
+msgstr "Вернуться к предыдущей версии"
 
 msgid "Rotate"
 msgstr "Заменить секрет"
@@ -614,6 +638,9 @@ msgstr "Начать трансляцию"
 msgid "Starting broadcast…"
 msgstr "Запуск трансляции…"
 
+msgid "Stay current, safely."
+msgstr "Всегда актуальная версия, безопасно."
+
 msgid "Stop"
 msgstr "Остановить"
 
@@ -686,6 +713,15 @@ msgstr "Включить звук трансляции"
 msgid "Unmute microphone"
 msgstr "Включить микрофон"
 
+msgid "Update automatically"
+msgstr "Обновлять автоматически"
+
+msgid "Updates"
+msgstr "Обновления"
+
+msgid "Updates are signed and checked before they are installed. Your profile and data are not touched."
+msgstr "Обновления подписаны и проверяются перед установкой. Профиль и данные не затрагиваются."
+
 msgid "Use photo"
 msgstr "Использовать фото"
 
@@ -694,6 +730,9 @@ msgstr "Проверяйте X-Vnox-Signature этим ключом: подпи�
 
 msgid "Use your server's HTTPS webhook endpoint. Generic integrations send this secret in Authorization: Bearer; GitHub uses it as the webhook secret."
 msgstr "Используйте HTTPS-адрес вебхуков вашего сервера. Обычные интеграции передают секрет в Authorization: Bearer; в GitHub укажите его как секрет вебхука."
+
+msgid "Version and updates"
+msgstr "Версия и обновления"
 
 msgid "Video, application audio and your microphone stay separate."
 msgstr "Видео, звук приложения и микрофон передаются отдельно."
