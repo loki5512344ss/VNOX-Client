@@ -14,7 +14,7 @@ jobs:
   build:
     runs-on: self-hosted
     env:
-      TAG: ${{ gitea.ref_name }}
+      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -121,9 +121,9 @@ jobs:
     runs-on: self-hosted
     env:
       MIN_VERSION: ${{ vars.VNOX_MIN_VERSION }}
-      TAG: ${{ gitea.ref_name }}
-      SERVER_URL: ${{ gitea.server_url }}
-      REPO: ${{ gitea.repository }}
+      TAG: ${{ github.ref_name }}
+      SERVER_URL: ${{ github.server_url }}
+      REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
 
