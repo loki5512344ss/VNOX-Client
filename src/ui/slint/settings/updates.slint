@@ -1,0 +1,79 @@
+import { Theme, ActionButton } from "../theme.slint";
+
+// State and actions of the updater. Rust fills the properties and handles the callbacks
+// (src/ui/updater.rs); the panel below only shows them.
+export global UpdateUi {
+    in-out property <string> installed-version;
+    in-out property <string> lnex-version;
+    in-out property <string> state-text;
+    in-out property <string> central-text;
+    in-out property <bool> auto-update: true;
+    in-out property <bool> busy;
+    in-out property <bool> can-download;
+    in-out property <bool> can-install;
+    in-out property <bool> can-rollback;
+    callback check();
+    callback download();
+    callback install();
+    callback rollback();
+    callback auto-update-changed(bool);
+}
+
+component InfoRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    height: 30px;
+    HorizontalLayout {
+        spacing: 12px;
+        Text { text: root.label; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 2px, 11px); width: 170px; vertical-alignment: center; }
+        Text { text: root.value; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); vertical-alignment: center; overflow: elide; }
+    }
+}
+
+export component UpdateSettings inherits Rectangle {
+    VerticalLayout {
+        spacing: 0;
+        alignment: start;
+        Text { text: @tr("Version and updates"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Updates are signed and checked before they are installed. Your profile and data are not touched."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 18px; }
+        InfoRow { label: @tr("Installed version"); value: UpdateUi.installed-version; }
+        InfoRow { label: @tr("Protocol version"); value: UpdateUi.lnex-version; }
+        if UpdateUi.central-text != "" : InfoRow { label: @tr("Latest on the server"); value: UpdateUi.central-text; }
+        Rectangle { height: 10px; }
+        Text { text: UpdateUi.state-text; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 1px, 12px); wrap: word-wrap; accessible-role: text; accessible-label: UpdateUi.state-text; }
+        Rectangle { height: 14px; }
+        HorizontalLayout {
+            spacing: 10px; alignment: start;
+            ActionButton { text: @tr("Check for updates"); width: 170px; opacity: UpdateUi.busy ? 0.5 : 1.0; clicked => { UpdateUi.check(); } }
+            if UpdateUi.can-download : ActionButton { text: @tr("Download"); width: 120px; opacity: UpdateUi.busy ? 0.5 : 1.0; clicked => { UpdateUi.download(); } }
+            if UpdateUi.can-install : ActionButton { text: @tr("Install"); primary: true; width: 120px; opacity: UpdateUi.busy ? 0.5 : 1.0; clicked => { UpdateUi.install(); } }
+        }
+        Rectangle { height: 16px; }
+        Rectangle {
+            height: 46px;
+            accessible-role: checkbox;
+            accessible-label: @tr("Update automatically");
+            accessible-checked: UpdateUi.auto-update;
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center; spacing: 2px; horizontal-stretch: 1;
+                    Text { text: @tr("Update automatically"); color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
+                    Text { text: @tr("Check and download in the background, install on the next start. Never during a voice call."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); wrap: word-wrap; }
+                }
+                ActionButton {
+                    text: UpdateUi.auto-update ? "✓" : "○"; width: 34px; height: 30px; quiet: true;
+                    clicked => { UpdateUi.auto-update = !UpdateUi.auto-update; UpdateUi.auto-update-changed(UpdateUi.auto-update); }
+                }
+            }
+        }
+        if UpdateUi.can-rollback : Rectangle {
+            height: 52px;
+            HorizontalLayout {
+                alignment: start;
+                ActionButton { text: @tr("Roll back to the previous version"); width: 280px; quiet: true; opacity: UpdateUi.busy ? 0.5 : 1.0; clicked => { UpdateUi.rollback(); } }
+            }
+        }
+    }
+}

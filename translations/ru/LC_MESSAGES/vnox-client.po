@@ -62,6 +62,9 @@ msgstr "Звук передаётся постоянно, пока микроф�
 msgid "Back to the app"
 msgstr "Вернуться в приложение"
 
+msgid "Back to topics"
+msgstr "Назад к темам"
+
 msgid "Backup"
 msgstr "Резервная копия"
 
@@ -98,17 +101,35 @@ msgstr "Отменить трансляцию"
 msgid "Cancel reply"
 msgstr "Отменить ответ"
 
+msgid "Category"
+msgstr "Категория"
+
 msgid "Change passphrase"
 msgstr "Изменить пароль"
 
 msgid "Change photo"
 msgstr "Изменить фото"
 
+msgid "Changes apply to everyone on this server."
+msgstr "Изменения применяются для всех на этом сервере."
+
 msgid "Channel name"
 msgstr "Название канала"
 
 msgid "Channel webhooks"
 msgstr "Вебхуки канала"
+
+msgid "Channels"
+msgstr "Каналы"
+
+msgid "Channels and categories"
+msgstr "Каналы и категории"
+
+msgid "Check and download in the background, install on the next start. Never during a voice call."
+msgstr "Проверка и загрузка в фоне, установка при следующем запуске. Никогда во время голосового звонка."
+
+msgid "Check for updates"
+msgstr "Проверить обновления"
 
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Выбери экран или окно в системном диалоге…"
@@ -164,17 +185,29 @@ msgstr "Скопируй содержимое в файл и сохрани от
 msgid "Create backup"
 msgstr "Создать копию"
 
+msgid "Create category"
+msgstr "Создать категорию"
+
 msgid "Create channel"
 msgstr "Создать канал"
 
+msgid "Create forum"
+msgstr "Создать форум"
+
 msgid "Create text channel"
 msgstr "Создать текстовый канал"
+
+msgid "Create topic"
+msgstr "Создать тему"
 
 msgid "Create voice room"
 msgstr "Создать голосовую комнату"
 
 msgid "Create webhook"
 msgstr "Создать вебхук"
+
+msgid "Creating…"
+msgstr "Создание…"
 
 msgid "Crop photo"
 msgstr "Выбрать область фото"
@@ -209,6 +242,9 @@ msgstr "Удалить сообщение?"
 msgid "Delete “{}”? This removes the channel for everyone on this server."
 msgstr "Удалить «{}»? Канал будет удалён для всех на этом сервере."
 
+msgid "Description"
+msgstr "Описание"
+
 msgid "Device security"
 msgstr "Защита на устройстве"
 
@@ -229,6 +265,9 @@ msgstr "Скрыть"
 
 msgid "Display name"
 msgstr "Отображаемое имя"
+
+msgid "Download"
+msgstr "Скачать"
 
 msgid "Drag the photo and adjust the zoom."
 msgstr "Перетащи фото и выбери масштаб."
@@ -263,11 +302,17 @@ msgstr "Мега-тёмная"
 msgid "Fingerprint (SHA-256)"
 msgstr "Отпечаток (SHA-256)"
 
+msgid "First message"
+msgstr "Первое сообщение"
+
 msgid "For example: /home/user/themes/my-vnox.css"
 msgstr "Например: /home/user/themes/my-vnox.css"
 
 msgid "Forget this server"
 msgstr "Забыть этот сервер"
+
+msgid "Forum"
+msgstr "Форум"
 
 msgid "Friend ID"
 msgstr "ID друга"
@@ -323,6 +368,12 @@ msgstr "Входящие сообщения"
 msgid "Incoming requests"
 msgstr "Входящие запросы"
 
+msgid "Install"
+msgstr "Установить"
+
+msgid "Installed version"
+msgstr "Установленная версия"
+
 msgid "Integration name"
 msgstr "Название интеграции"
 
@@ -350,6 +401,9 @@ msgstr "ЛОКАЛЬНЫЙ ПРОСМОТР"
 msgid "Language"
 msgstr "Язык"
 
+msgid "Latest on the server"
+msgstr "Последняя на сервере"
+
 msgid "Laugh"
 msgstr "Смех"
 
@@ -367,6 +421,9 @@ msgstr "Светлые темы"
 
 msgid "Like"
 msgstr "Нравится"
+
+msgid "Loading…"
+msgstr "Загрузка…"
 
 msgid "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 msgstr "Основные переменные: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. Полный список описан в документации тем."
@@ -413,6 +470,12 @@ msgstr "Полночь"
 msgid "Mist"
 msgstr "Дымка"
 
+msgid "More replies"
+msgstr "Ещё ответы"
+
+msgid "More topics"
+msgstr "Ещё темы"
+
 msgid "Mute broadcast"
 msgstr "Выключить звук трансляции"
 
@@ -427,6 +490,9 @@ msgstr "Новые сообщения в чатах, которые вы сей�
 
 msgid "New passphrase · at least 8 characters"
 msgstr "Новый пароль · минимум 8 символов"
+
+msgid "New topic"
+msgstr "Новая тема"
 
 msgid "No audio"
 msgstr "Без звука"
@@ -451,6 +517,9 @@ msgstr "Без пароля"
 
 msgid "No saved servers yet."
 msgstr "Сохранённых серверов пока нет."
+
+msgid "No topics yet. Start the first discussion."
+msgstr "Тем пока нет. Начните первое обсуждение."
 
 msgid "No webhooks yet. Add an integration below."
 msgstr "Вебхуков пока нет. Добавьте интеграцию ниже."
@@ -554,6 +623,9 @@ msgstr "Пароль профиля"
 msgid "Profile photo"
 msgstr "Фото профиля"
 
+msgid "Protocol version"
+msgstr "Версия протокола"
+
 msgid "Push to talk"
 msgstr "Нажми и говори"
 
@@ -570,6 +642,9 @@ msgid "Reconnect automatically"
 msgstr "Переподключаться при потере связи"
 
 msgid "Refresh"
+msgstr "Обновить"
+
+msgid "Reload"
 msgstr "Обновить"
 
 msgid "Remove passphrase"
@@ -611,6 +686,9 @@ msgstr "Отозвать этот вебхук?"
 msgid "Revoke webhook"
 msgstr "Отозвать вебхук"
 
+msgid "Roll back to the previous version"
+msgstr "Вернуться к предыдущей версии"
+
 msgid "Rose"
 msgstr "Роза"
 
@@ -634,6 +712,9 @@ msgstr "Сохранить"
 
 msgid "Save address"
 msgstr "Сохранить адрес"
+
+msgid "Save changes"
+msgstr "Сохранить изменения"
 
 msgid "Save name"
 msgstr "Сохранить название"
@@ -671,6 +752,9 @@ msgstr "Отправить"
 msgid "Send image"
 msgstr "Отправить изображение"
 
+msgid "Sending…"
+msgstr "Отправка…"
+
 msgid "Server address"
 msgstr "Адрес сервера"
 
@@ -679,6 +763,15 @@ msgstr "Отпечаток сервера изменился"
 
 msgid "Server identity changed"
 msgstr "Ключ сервера изменился"
+
+msgid "Server menu"
+msgstr "Меню сервера"
+
+msgid "Server name"
+msgstr "Название сервера"
+
+msgid "Server settings"
+msgstr "Настройки сервера"
 
 msgid "Settings"
 msgstr "Настройки"
@@ -722,6 +815,9 @@ msgstr "Начать трансляцию"
 msgid "Starting broadcast…"
 msgstr "Запуск трансляции…"
 
+msgid "Stay current, safely."
+msgstr "Всегда актуальная версия, безопасно."
+
 msgid "Stop"
 msgstr "Остановить"
 
@@ -749,8 +845,8 @@ msgstr "Системный звук включает уведомления и �
 msgid "Test microphone"
 msgstr "Проверить микрофон"
 
-msgid "Text channels"
-msgstr "Текстовые каналы"
+msgid "Text"
+msgstr "Текстовый"
 
 msgid "Text size"
 msgstr "Размер текста"
@@ -782,6 +878,12 @@ msgstr "Это действие нельзя отменить."
 msgid "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match."
 msgstr "Это первое подключение к этому серверу. Его сертификат выдан не публичным центром сертификации, поэтому Vnox не может проверить его автоматически. Сравни отпечаток с тем, что опубликовал владелец сервера, и доверяй, только если они совпадают."
 
+msgid "This server does not support forums yet."
+msgstr "Этот сервер пока не поддерживает форумы."
+
+msgid "Topic title"
+msgstr "Название темы"
+
 msgid "Trust and connect"
 msgstr "Доверять и подключиться"
 
@@ -803,6 +905,15 @@ msgstr "Включить звук трансляции"
 msgid "Unmute microphone"
 msgstr "Включить микрофон"
 
+msgid "Update automatically"
+msgstr "Обновлять автоматически"
+
+msgid "Updates"
+msgstr "Обновления"
+
+msgid "Updates are signed and checked before they are installed. Your profile and data are not touched."
+msgstr "Обновления подписаны и проверяются перед установкой. Профиль и данные не затрагиваются."
+
 msgid "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
 msgstr "Используйте наушники. До 30 секунд вы слышите себя локально. Звук не отправляется в комнату; передача голоса на время проверки приостанавливается."
 
@@ -815,6 +926,9 @@ msgstr "Проверяйте X-Vnox-Signature этим ключом: подпи�
 msgid "Use your server's HTTPS webhook endpoint. Generic integrations send this secret in Authorization: Bearer; GitHub uses it as the webhook secret."
 msgstr "Используйте HTTPS-адрес вебхуков вашего сервера. Обычные интеграции передают секрет в Authorization: Bearer; в GitHub укажите его как секрет вебхука."
 
+msgid "Version and updates"
+msgstr "Версия и обновления"
+
 msgid "Video, application audio and your microphone stay separate."
 msgstr "Видео, звук приложения и микрофон передаются отдельно."
 
@@ -823,6 +937,9 @@ msgstr "При запуске Vnox потребуется пароль для д
 
 msgid "Vnox: unlock"
 msgstr "Vnox: разблокировка"
+
+msgid "Voice"
+msgstr "Голосовой"
 
 msgid "Voice activation"
 msgstr "Активация голосом"
@@ -838,9 +955,6 @@ msgstr "Качество голоса"
 
 msgid "Voice room"
 msgstr "Голосовая комната"
-
-msgid "Voice rooms"
-msgstr "Голосовые комнаты"
 
 msgid "Volume"
 msgstr "Громкость"
@@ -881,6 +995,9 @@ msgstr "Твой профиль и его сохранность."
 msgid "Your public key identifies this device. Your Central account keeps your name and photo in sync."
 msgstr "Открытый ключ идентифицирует это устройство. Имя и фото синхронизируются через аккаунт Central."
 
+msgid "Your reply"
+msgstr "Ваш ответ"
+
 msgid "Your server. Your community."
 msgstr "Твой сервер. Твоё сообщество."
 
@@ -901,3 +1018,6 @@ msgstr[2] "{n} участников"
 
 msgid "{} kbps"
 msgstr "{} кбит/с"
+
+msgid "{} replies"
+msgstr "Ответов: {}"
