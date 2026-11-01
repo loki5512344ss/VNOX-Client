@@ -9,7 +9,7 @@ version     = "0.1.0"
 edition     = "2024"
 license     = "GPL-3.0"
 authors     = ["VNOX Contributors"]
-repository  = "https://github.com/loki5512344/Vnox"
+repository  = "https://git.wihuk.pro/boba/VNOX-Client.git"
 rust-version = "1.94"
 default-run = "vnox-client"
 
@@ -33,6 +33,7 @@ typed-index-collections = "=3.2.3"
 
 [dependencies]
 prost = "0.14"
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "json"] }
 tokio-rustls = "0.26"
 rustls = "0.23"
 webpki-roots = "1"
@@ -54,12 +55,14 @@ uuid               = { version = "1", features = ["v4"] }
 argon2             = "0.6"
 opus               = "0.4"
 cpal               = "0.18"
+chrono             = { version = "0.4.45", default-features = false, features = ["clock"] }
 dirs               = "7"
 sys-locale         = "0.3"
 slint              = { version = "=1.18.1", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-18"] }
 nnnoiseless        = { version = "0.5.2", default-features = false, optional = true }
 
-image              = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+image              = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
+arboard            = { version = "3.7", features = ["wayland-data-control"] }
 rfd                = { version = "0.17.2", default-features = false, features = ["xdg-portal", "wayland"] }
 
 [dev-dependencies]
@@ -68,12 +71,13 @@ rcgen = "0.14"
 rustls = { version = "0.23", features = ["tls12"] }
 
 [features]
-default = ["screen-capture"]
+default = ["screen-capture", "rnnoise"]
 rnnoise = ["dep:nnnoiseless"]
 
 screen-capture = ["dep:zbus", "dep:gstreamer", "dep:gstreamer-app", "dep:gstreamer-video", "dep:gstreamer-webrtc", "dep:gstreamer-sdp"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
+cpal = { version = "0.18", features = ["pulseaudio"] }
 zbus = { version = "6.1", optional = true }
 gstreamer = { version = "0.25.2", optional = true }
 gstreamer-app = { version = "0.25.2", optional = true }

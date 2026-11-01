@@ -23,6 +23,7 @@ struct AudioPreferences {
     /// True once the person picked the voice input mode explicitly.
     mode_chosen: bool,
     volume: Option<f32>,
+    noise_suppress: bool,
     /// Notification sound switches and volume.
     sounds: SoundSettings,
 }
@@ -69,6 +70,7 @@ pub fn load(state: &mut UiState) {
     state.voice_bitrate = prefs.bitrate.unwrap_or(64.0).clamp(8.0, 128.0);
     (state.vad_mode, state.vad_mode_chosen) = resolve_mode(&prefs);
     state.output_volume = prefs.volume.unwrap_or(90.0).clamp(0.0, 100.0);
+    state.noise_suppress = prefs.noise_suppress && cfg!(feature = "rnnoise");
     state.sounds = SoundSettings {
         volume: prefs.sounds.volume.clamp(0.0, 100.0),
         ..prefs.sounds
@@ -89,6 +91,7 @@ pub fn save(state: &UiState) -> anyhow::Result<()> {
         mode: Some(state.vad_mode),
         mode_chosen: state.vad_mode_chosen,
         volume: Some(state.output_volume),
+        noise_suppress: state.noise_suppress,
         sounds: state.sounds,
     };
     std::fs::write(path, serde_json::to_vec_pretty(&preferences)?)?;

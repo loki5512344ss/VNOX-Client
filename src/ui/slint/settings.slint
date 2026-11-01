@@ -31,9 +31,18 @@ component SettingsNav inherits Rectangle {
 }
 
 export component SettingsWindow inherits Rectangle {
+    in property <string> account-name;
+    in property <bool> central-authenticated;
+    in-out property <string> profile-display-name;
+    in property <bool> profile-saving;
+    in property <string> profile-initials;
+    in property <string> profile-error;
+    callback save-profile-name(string);
+    callback account-sign-out();
     in property <image> own-avatar;
     in property <bool> has-avatar;
     in property <string> avatar-error;
+    in property <bool> avatar-saving;
     callback choose-avatar();
     callback remove-avatar();
     in property <[string]> input-devices;
@@ -44,6 +53,13 @@ export component SettingsWindow inherits Rectangle {
     in-out property <bool> vault-enabled;
     in-out property <string> voice-input-device;
     in-out property <string> voice-output-device;
+    in-out property <bool> noise-suppress;
+    in property <bool> noise-suppress-available;
+    in property <bool> mic-test-running;
+    in property <float> mic-test-level;
+    in property <string> mic-test-error;
+    callback toggle-microphone-test();
+    callback noise-suppression-changed(bool);
     in-out property <float> voice-bitrate;
     in-out property <int> vad-mode;
     in-out property <float> volume;
@@ -106,6 +122,8 @@ export component SettingsWindow inherits Rectangle {
                 Rectangle { height: 1px; background: Theme.border; }
                 Text { text: "VNOX"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 3px, 11px); font-weight: 700; height: 30px; vertical-alignment: bottom; }
                 Text { text: @tr("Settings for this device"); color: Theme.text-disabled; font-size: Math.max(Theme.font-size - 5px, 11px); }
+                if root.account-name != "" : Text { text: root.account-name; color: Theme.text-primary; font-size: 13px; overflow: elide; }
+                if root.account-name != "" : ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; labeled: true; clicked => { root.account-sign-out(); } }
                 ActionButton { text: @tr("Back to the app"); quiet: true; clicked => { root.close(); } }
             }
         }
@@ -135,6 +153,13 @@ export component SettingsWindow inherits Rectangle {
                         output-devices: root.output-devices;
                         input-device-index <=> root.input-device-index;
                         output-device-index <=> root.output-device-index;
+                        noise-suppress <=> root.noise-suppress;
+                        noise-suppress-available: root.noise-suppress-available;
+                        mic-test-running: root.mic-test-running;
+                        mic-test-level: root.mic-test-level;
+                        mic-test-error: root.mic-test-error;
+                        toggle-microphone-test => { root.toggle-microphone-test(); }
+                        noise-suppression-changed(enabled) => { root.noise-suppression-changed(enabled); }
                         voice-bitrate <=> root.voice-bitrate;
                         vad-mode <=> root.vad-mode;
                         volume <=> root.volume;
@@ -171,6 +196,13 @@ export component SettingsWindow inherits Rectangle {
                         own-avatar: root.own-avatar;
                         has-avatar: root.has-avatar;
                         avatar-error: root.avatar-error;
+                        avatar-saving: root.avatar-saving;
+                        central-authenticated: root.central-authenticated;
+                        profile-display-name <=> root.profile-display-name;
+                        profile-saving: root.profile-saving;
+                        profile-initials: root.profile-initials;
+                        profile-error: root.profile-error;
+                        save-profile-name(name) => { root.save-profile-name(name); }
                         choose-avatar => { root.choose-avatar(); }
                         remove-avatar => { root.remove-avatar(); }
                         identity-pubkey: root.identity-pubkey;

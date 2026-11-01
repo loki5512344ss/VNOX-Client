@@ -16,7 +16,7 @@ use crate::net::{
 };
 
 use super::super::switch::ReconnectRequested;
-use super::{VoiceState, handle_cmd};
+use super::{VoiceState, handle_cmd, profile};
 
 pub async fn session_loop(
     identity: &Identity,
@@ -60,23 +60,61 @@ pub async fn session_loop(
     let session_id = outcome.session_id;
     let node_name = outcome.node_name;
     let private_mode = outcome.private_mode;
+    let live_profiles = outcome.live_profiles;
+    let forums = outcome.forums;
     let _ = event_tx
         .send(NetEvent::Connected {
             session_id: session_id.clone(),
             node_name,
             restored,
             private_mode,
+            node_admin: outcome.node_admin,
+            node_settings: outcome.node_settings,
+            channel_structure: outcome.channel_structure,
+            forums: outcome.forums,
         })
         .await;
 
-    for channel_id in channels.clone() {
-        framing::write(
+    if outcome.node_settings || outcome.channel_structure || outcome.forums {
+        framing::write(&mut stream, PID_CLIENT_FEATURES, &mut seq, &wire::encode(&wire::ClientFeatures {
+            node_settings: outcome.node_settings, channel_structure: outcome.channel_structure, forums: outcome.forums,
+        })?).await?;
+    }
+    let node_settings = outcome.node_settings;
+    let mut profile_updates = crate::net::account::subscribe_profiles();
+    let mut last_profile_proof = None;
+    let mut pending_profile_actions = std::collections::VecDeque::new();
+    if live_profiles
+        && let Some(update) = crate::net::account::latest_profile()
+        && update.public_key == identity.pubkey_hex
+        && update.epoch == crate::net::account::enrollment_epoch()
+        && let Some(proof) = update.proof
+    {
+        profile::send(
+            live_profiles,
             &mut stream,
-            PID_JOIN_CHANNEL,
             &mut seq,
-            &wire::encode(&JoinChannelPayload { channel_id })?,
+            proof,
+            &mut last_profile_proof,
         )
         .await?;
+    }
+    let profile_ready = !live_profiles || last_profile_proof.is_some();
+    for channel_id in channels.clone() {
+        if profile_ready {
+            framing::write(
+                &mut stream,
+                PID_JOIN_CHANNEL,
+                &mut seq,
+                &wire::encode(&JoinChannelPayload { channel_id })?,
+            )
+            .await?;
+        } else {
+            profile::enqueue(
+                &mut pending_profile_actions,
+                NetCommand::JoinChannel { channel_id },
+            );
+        }
     }
 
     let (reader, mut stream) = tokio::io::split(stream);
@@ -89,8 +127,48 @@ pub async fn session_loop(
     let mut ping_tick = interval(Duration::from_secs(2));
     ping_tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
 
+    let mut last_profile_refresh = profile_ready.then(std::time::Instant::now);
+    let mut profile_job = profile::RefreshTask::default();
+    if live_profiles && !profile_ready {
+        profile_job.task = Some(profile::refresh(identity));
+    }
     loop {
         tokio::select! {
+            changed = profile_updates.changed(), if live_profiles => {
+                if changed.is_ok() {
+                    let update = profile_updates.borrow_and_update().clone();
+                    if let Some(update) = update
+                        && update.public_key == identity.pubkey_hex && update.epoch == crate::net::account::enrollment_epoch() {
+                        if let Some(proof) = update.proof {
+                            profile::send(live_profiles, &mut stream,&mut seq,proof,&mut last_profile_proof).await?;
+                            last_profile_refresh = Some(std::time::Instant::now());
+                            profile::actions(&mut stream,&mut seq,identity,channels,&mut pending_profile_actions).await?;
+                        } else {
+                            last_profile_refresh = None;
+                            if profile_job.task.is_none() {profile_job.task=Some(profile::refresh(identity));}
+                        }
+                    }
+                }
+            }
+            result = async { profile_job.task.as_mut().expect("guarded profile job").await }, if live_profiles && profile_job.task.is_some() => {
+                profile_job.task = None;
+                let latest = crate::net::account::latest_profile().filter(|update|update.public_key == identity.pubkey_hex && update.epoch == crate::net::account::enrollment_epoch());
+                match result {
+                    Ok(Ok(proof)) => {
+                        if latest.as_ref().is_some_and(|update|update.proof.is_none()) {
+                            // A mutation committed after this HTTP refresh: obtain its newer proof.
+                            last_profile_refresh=None;profile_job.task=Some(profile::refresh(identity));continue;
+                        }
+                        let proof = latest.and_then(|update|update.proof).unwrap_or(proof);
+                        profile::send(live_profiles, &mut stream,&mut seq,proof,&mut last_profile_proof).await?;
+                    }
+                    _ => {
+                        let _=event_tx.send(NetEvent::ProfileWarning {message:"Central profile refresh failed; using last verified profile".into(),rejected_join:None}).await;
+                    }
+                }
+                last_profile_refresh=Some(std::time::Instant::now());
+                profile::actions(&mut stream,&mut seq,identity,channels,&mut pending_profile_actions).await?;
+            }
             _ = voice_tick.tick() => { if let Some(voice)=voice_state.as_mut() {voice.keep_alive().await?;} }
             _ = ping_tick.tick() => {
                 let ts = now_ms();
@@ -117,6 +195,11 @@ pub async fn session_loop(
                     }
                     continue;
                 }
+                if pkt.packet_id == PID_NODE_SETTINGS_RESULT && node_settings {
+                    let result = wire::decode(&pkt.payload)?;
+                    let _ = event_tx.send(NetEvent::NodeSettingsResult { session_id: session_id.clone(), result }).await;
+                    continue;
+                }
                 if pkt.packet_id == PID_CHANNEL_STATE
                     && let Ok(p) = wire::decode::<ChannelStatePayload>(&pkt.payload)
                     && p.kind == "voice" && !p.voice_endpoint.is_empty()
@@ -129,13 +212,26 @@ pub async fn session_loop(
                 internal::dispatch::incoming(pkt.packet_id, &pkt.payload, event_tx).await?;
             }
             cmd = cmd_rx.recv() => {
+                let cmd = match cmd {
+                    Some(command) => match command_for_session(command, &session_id) {
+                        Some(command) => Some(command),
+                        None => continue,
+                    },
+                    None => None,
+                };
                 match cmd {
+                    Some(NetCommand::AttachmentFetch { request_id, channel_id, attachment_id }) => {
+                        framing::write(&mut stream, PID_ATTACHMENT_FETCH, &mut seq,
+                            &wire::encode(&wire::AttachmentFetch { request_id, channel_id, attachment_id })?).await?;
+                    }
                     None | Some(NetCommand::Disconnect) => {
+                        profile::cancel(&mut profile_job, &mut pending_profile_actions);
                         let _ = framing::write(&mut stream, PID_DISCONNECT, &mut seq,
                             &wire::encode(&Disconnect {reason: "bye".into()})?).await;
                         return Ok(());
                     }
                     Some(NetCommand::Connect { address, auto_reconnect }) => {
+                        profile::cancel(&mut profile_job, &mut pending_profile_actions);
                         warn!("connect while connected to {address}, reconnecting");
                         if channels.is_empty() {
                             *channels = vec!["general".into()];
@@ -145,42 +241,61 @@ pub async fn session_loop(
                             auto_reconnect,
                         }));
                     }
-                    Some(NetCommand::JoinChannel { channel_id }) => {
-                        track_channel(channels, &channel_id);
-                        framing::write(&mut stream, PID_JOIN_CHANNEL, &mut seq,
-                            &wire::encode(&JoinChannelPayload { channel_id })?).await?;
+                    Some(command @ (NetCommand::JoinChannel { .. } | NetCommand::SendChat { .. } | NetCommand::AttachmentUpload { .. } | NetCommand::ForumRequest(_))) => {
+                        if let NetCommand::ForumRequest(request) = &command {
+                            if !forums { crate::net::forum::unsupported(request, event_tx).await; continue; }
+                            if !crate::net::forum::is_mutation(request) { crate::net::forum::write(&mut stream, &mut seq, request).await?; continue; }
+                        }
+                        let rejected_join = if let NetCommand::JoinChannel {channel_id}=&command {Some(channel_id.clone())} else {None};
+                        let upload = if let NetCommand::AttachmentUpload {request_id,channel_id,data}=&command {
+                            if data.is_empty() || data.len()>3*1024*1024 || request_id.len()>128 || channel_id.len()>128 {
+                                let _=event_tx.send(NetEvent::AttachmentResult(wire::AttachmentResult {request_id:request_id.clone(),channel_id:channel_id.clone(),error:"invalid image upload (maximum 3 MiB)".into(),..Default::default()})).await;continue;
+                            }
+                            Some((request_id.clone(),channel_id.clone()))
+                        } else {None};
+                        let forum_request = if let NetCommand::ForumRequest(request) = &command { Some(wire::ForumRequest { request_id:request.request_id.clone(),operation:request.operation,channel_id:request.channel_id.clone(),topic_id:request.topic_id.clone(),..Default::default() }) } else { None };
+                        if !profile::enqueue(&mut pending_profile_actions, command) {
+                            if let Some(request) = forum_request { crate::net::forum::error(&request, "Too many pending profile actions; retry shortly", event_tx).await; continue; }
+                            if let Some((request_id,channel_id))=upload {
+                                let _=event_tx.send(NetEvent::AttachmentResult(wire::AttachmentResult {request_id,channel_id,error:"Too many pending profile actions; retry shortly".into(),..Default::default()})).await;
+                            } else {let _=event_tx.send(NetEvent::ProfileWarning {message:"Too many pending profile actions; retry shortly".into(),rejected_join}).await;}
+                            continue;
+                        }
+                        if profile::due(live_profiles, last_profile_refresh) {
+                            if profile_job.task.is_none() {profile_job.task=Some(profile::refresh(identity));}
+                        } else {
+                            profile::actions(&mut stream,&mut seq,identity,channels,&mut pending_profile_actions).await?;
+                        }
                     }
                     Some(NetCommand::LeaveChannel { channel_id }) => {
+                        profile::cancel_channel(&mut pending_profile_actions, &channel_id);
                         channels.retain(|c| c != &channel_id);
                         if voice_state.as_ref().and_then(|value|value.channel_id())==Some(channel_id.as_str()) {voice_state=None;voice_endpoint=None;}
                         framing::write(&mut stream, PID_LEAVE_CHANNEL, &mut seq,
                             &wire::encode(&LeaveChannelPayload { channel_id })?).await?;
                     }
-                    Some(NetCommand::ChannelCreate { channel_id, channel_name, kind, guild_id }) => {
+                    Some(NetCommand::ChannelCreate { channel_id, channel_name, kind, guild_id, parent_id, position }) => {
                         let payload = wire::encode(&ChannelCreatePayload {
                             channel_id,
                             channel_name,
                             kind,
-                            guild_id,
+                            guild_id, parent_id, position,
                         })?;
                         framing::write(&mut stream, PID_CHANNEL_CREATE, &mut seq, &payload).await?;
+                    }
+                    Some(NetCommand::ChannelEdit { channel_id, channel_name, parent_id, position }) => {
+                        let payload = wire::encode(&ChannelEditPayload { channel_id, channel_name, parent_id, position })?;
+                        framing::write(&mut stream, PID_CHANNEL_EDIT, &mut seq, &payload).await?;
                     }
                     Some(NetCommand::ChannelDelete { channel_id }) => {
                         let payload = wire::encode(&ChannelDeletePayload { channel_id })?;
                         framing::write(&mut stream, PID_CHANNEL_DELETE, &mut seq, &payload).await?;
                     }
+                    Some(NetCommand::NodeSettingsRequest(request)) => {
+                        if node_settings { framing::write(&mut stream, PID_NODE_SETTINGS_REQUEST, &mut seq, &wire::encode(&request)?).await?; }
+                    }
                     Some(NetCommand::ChannelList) => {
                         framing::write(&mut stream, PID_CHANNEL_LIST, &mut seq, b"").await?;
-                    }
-                    Some(NetCommand::SendChat { channel_id, content, reply_to }) => {
-                        let msg = ChatMessagePayload {
-                            message_id: uuid_v4(), channel_id,
-                            sender_id: identity.pubkey_hex.clone(),
-                            content, timestamp: now_ms(),
-                            edited: false,
-                            reply_to,
-                        };
-                        framing::write(&mut stream, PID_CHAT_MESSAGE, &mut seq, &wire::encode(&msg)?).await?;
                     }
                     Some(NetCommand::SendVoice { channel_id, voice_seq: voice_pkt_seq, timestamp, opus_data }) => {
                         if let Some(voice)=voice_state.as_mut(){voice.send(Some(channel_id), voice_pkt_seq, timestamp, &opus_data).await?;}
@@ -207,8 +322,73 @@ pub(super) fn uuid_v4() -> String {
     uuid::Uuid::new_v4().to_string()
 }
 
-fn track_channel(channels: &mut Vec<String>, channel_id: &str) {
+pub(super) fn track_channel(channels: &mut Vec<String>, channel_id: &str) {
     if !channels.iter().any(|c| c == channel_id) {
         channels.push(channel_id.to_string());
+    }
+}
+
+/// UI tasks can outlive a node switch. Only the original authenticated session may
+/// consume their channel mutation; wrappers cannot smuggle a connect or arbitrary command.
+fn command_for_session(command: NetCommand, current: &str) -> Option<NetCommand> {
+    match command {
+        NetCommand::ForSession {
+            session_id,
+            command,
+        } => (session_id == current
+            && matches!(
+                &*command,
+                NetCommand::ForumRequest(_)
+                    | NetCommand::JoinChannel { .. }
+                    | NetCommand::ChannelCreate { .. }
+                    | NetCommand::ChannelEdit { .. }
+                    | NetCommand::ChannelDelete { .. }
+                    | NetCommand::NodeSettingsRequest(_)
+            ))
+        .then_some(*command),
+        command => Some(command),
+    }
+}
+
+#[cfg(test)]
+mod session_fence_tests {
+    use super::*;
+    #[test]
+    fn admin_mutations_survive_only_the_session_that_prepared_them() {
+        for current in ["original-session", "new-session-after-switch"] {
+            let commands = [
+                NetCommand::ChannelCreate {
+                    channel_id: "global".into(),
+                    channel_name: "Global".into(),
+                    kind: "text".into(),
+                    guild_id: None,
+                },
+                NetCommand::ChannelEdit {
+                    channel_id: "global".into(),
+                    channel_name: "Renamed".into(),
+                },
+                NetCommand::ChannelDelete {
+                    channel_id: "global".into(),
+                },
+            ];
+            for command in commands {
+                let command = NetCommand::ForSession {
+                    session_id: "original-session".into(),
+                    command: Box::new(command),
+                };
+                assert_eq!(
+                    command_for_session(command, current).is_some(),
+                    current == "original-session"
+                );
+            }
+        }
+        let command = NetCommand::ForSession {
+            session_id: "original-session".into(),
+            command: Box::new(NetCommand::Connect {
+                address: "another-node".into(),
+                auto_reconnect: true,
+            }),
+        };
+        assert!(command_for_session(command, "original-session").is_none());
     }
 }

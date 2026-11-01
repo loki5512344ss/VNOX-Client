@@ -26,7 +26,6 @@ fn presence_key(status: &str) -> &'static str {
 
 type MainWindow = crate::ui::slint::MainWindow;
 type BookmarkItem = crate::ui::slint::BookmarkItem;
-type ChannelItem = crate::ui::slint::ChannelItem;
 type DmItem = crate::ui::slint::DmItem;
 type GuildItem = crate::ui::slint::GuildItem;
 type MessageItem = crate::ui::slint::MessageItem;
@@ -45,7 +44,7 @@ fn replace_model<T: Clone + PartialEq + 'static>(
     }
 }
 
-fn initials(name: &str) -> SharedString {
+pub(crate) fn initials(name: &str) -> SharedString {
     name.chars().take(2).collect::<String>().into()
 }
 
@@ -74,23 +73,29 @@ fn reaction_items(m: &crate::ui::state::ChatMessage, own_user_id: &str) -> Vec<R
 
 /// Field by field comparison; `ModelRc` fields (reactions) compare by identity otherwise and
 /// would make every refresh look like a change.
-fn same_message(a: &MessageItem, b: &MessageItem) -> bool {
+pub(crate) fn same_message(a: &MessageItem, b: &MessageItem) -> bool {
     a.message_id == b.message_id
         && a.sender_id == b.sender_id
         && a.sender_name == b.sender_name
         && a.content == b.content
+        && a.media_source == b.media_source
         && a.timestamp == b.timestamp
         && a.is_own == b.is_own
         && a.edited == b.edited
         && a.reply_to == b.reply_to
+        && a.has_avatar == b.has_avatar
+        && (!a.has_avatar || a.avatar == b.avatar)
         && a.avatar_text == b.avatar_text
         && a.show_author == b.show_author
         && a.reactions.iter().eq(b.reactions.iter())
 }
 
-fn fmt_ts(ts: i64) -> String {
-    let secs = (ts / 1000).abs() % 86400;
-    format!("{:02}:{:02}", secs / 3600, (secs % 3600) / 60)
+fn profile_avatar(state: &UiState, device: &str, own_device: &str) -> slint::Image {
+    state
+        .avatar_path_for(device, own_device)
+        .as_deref()
+        .map(super::avatar::central::image)
+        .unwrap_or_default()
 }
 
 fn set_messages(
@@ -99,19 +104,39 @@ fn set_messages(
     msgs: &[crate::ui::state::ChatMessage],
     own_user_id: &str,
 ) {
+    let now = chrono::Local::now();
     let items: Vec<MessageItem> = msgs
         .iter()
         .enumerate()
         .map(|(index, m)| MessageItem {
+            media_image: Default::default(),
+            media_ready: false,
+            media_status: Default::default(),
+            media_ratio: 1.0,
+            avatar: profile_avatar(state, &m.sender_id, own_user_id),
+            has_avatar: profile_avatar(state, &m.sender_id, own_user_id)
+                .size()
+                .width
+                > 0,
             avatar_text: initials(state.nick_for(&m.sender_id)),
             show_author: index == 0
                 || msgs[index - 1].sender_id != m.sender_id
+                || !super::timestamps::same_day_at(
+                    msgs[index - 1].timestamp,
+                    m.timestamp,
+                    &chrono::Local,
+                )
                 || m.timestamp.saturating_sub(msgs[index - 1].timestamp) > 300_000,
             message_id: SharedString::from(m.message_id.as_str()),
             sender_id: SharedString::from(m.sender_id.as_str()),
             sender_name: SharedString::from(state.nick_for(&m.sender_id)),
-            content: SharedString::from(m.content.as_str()),
-            timestamp: SharedString::from(fmt_ts(m.timestamp)),
+            media_source: m.content.as_str().into(),
+            content: if m.content.starts_with("vnox-attachment:") {
+                "".into()
+            } else {
+                m.content.as_str().into()
+            },
+            timestamp: SharedString::from(super::timestamps::format_at(m.timestamp, &now)),
             is_own: m.sender_id == own_user_id,
             edited: m.edited,
             reactions: Rc::new(VecModel::from(reaction_items(m, own_user_id))).into(),
@@ -147,19 +172,31 @@ fn set_messages(
     }
 }
 
+fn same_member(a: &MemberItem, b: &MemberItem) -> bool {
+    a.user_id == b.user_id
+        && a.nickname == b.nickname
+        && a.status == b.status
+        && a.presence == b.presence
+        && a.avatar_text == b.avatar_text
+        && a.is_own == b.is_own
+        && a.has_avatar == b.has_avatar
+        && (!a.has_avatar || a.avatar == b.avatar)
+}
+
 fn set_members_state(window: &MainWindow, state: &UiState, ch_id: &str, own_user_id: &str) {
     if let Some(ch) = state.channels.iter().find(|c| c.id == ch_id) {
-        let items: Vec<MemberItem> = ch
-            .members
-            .iter()
-            .map(|nick| {
-                let user_id = state
-                    .user_names
-                    .iter()
-                    .find(|(_, n)| *n == nick)
-                    .map(|(id, _)| id.clone())
-                    .unwrap_or_else(|| nick.clone());
-                let is_own = user_id == own_user_id;
+        let items: Vec<MemberItem> = state
+            .account_members(&ch.members)
+            .into_iter()
+            .map(|device| {
+                let user_id = device.clone();
+                let nick = state.nick_for(device);
+                let is_own = user_id == own_user_id
+                    || state
+                        .member_profiles
+                        .get(&user_id)
+                        .zip(state.member_profiles.get(own_user_id))
+                        .is_some_and(|(member, own)| !member.0.is_empty() && member.0 == own.0);
                 // This client is connected whenever the member list is shown, so the local user
                 // is online even though the server sends no presence update about oneself.
                 let status = if is_own {
@@ -169,40 +206,38 @@ fn set_members_state(window: &MainWindow, state: &UiState, ch_id: &str, own_user
                         .presences
                         .get(&user_id)
                         .map(|p| p.status.as_str())
-                        .unwrap_or("offline")
+                        .unwrap_or("online")
                 };
+                let avatar = profile_avatar(
+                    state,
+                    if is_own { own_user_id } else { device },
+                    own_user_id,
+                );
                 MemberItem {
+                    has_avatar: avatar.size().width > 0,
+                    avatar,
                     avatar_text: initials(nick),
                     user_id: SharedString::from(user_id),
-                    nickname: SharedString::from(nick.as_str()),
+                    nickname: SharedString::from(nick),
                     status: presence_label(status).into(),
                     presence: presence_key(status).into(),
                     is_own,
                 }
             })
             .collect();
-        replace_model(window.get_members(), items, |model| {
-            window.set_members(model)
-        });
+        let current = window.get_members();
+        if current.row_count() != items.len()
+            || !current.iter().zip(&items).all(|(a, b)| same_member(&a, b))
+        {
+            window.set_members(Rc::new(VecModel::from(items)).into());
+        }
     }
 }
 
 fn sync_sidebar(window: &MainWindow, state: &UiState, own_nickname: &str) {
+    crate::ui::channel_admin::sync(window, state);
     let guild_id = state.active_guild_id.as_deref();
-
-    let channels: Vec<ChannelItem> = state
-        .channels
-        .iter()
-        .filter(|c| match guild_id {
-            None => true,
-            Some(gid) => c.guild_id.as_deref() == Some(gid) || c.guild_id.is_none(),
-        })
-        .map(|c| ChannelItem {
-            channel_id: SharedString::from(c.id.as_str()),
-            name: SharedString::from(c.name.as_str()),
-            kind: SharedString::from(c.kind.as_str()),
-        })
-        .collect();
+    let channels = crate::ui::channel_admin::sidebar_channels(state);
     replace_model(window.get_channels(), channels, |model| {
         window.set_channels(model)
     });
@@ -273,7 +308,7 @@ fn sync_chat(window: &MainWindow, state: &UiState, own_user_id: &str) {
     window.set_e2ee_enabled(false);
     window.set_dm_partner_name(dm.map_or("", |c| c.other_nickname.as_str()).into());
     window.set_show_voice(state.showing_voice);
-    window.set_show_chat(!state.showing_voice && (dm.is_some() || channel.is_some()));
+    window.set_show_chat(!state.showing_voice && (dm.is_some() || channel.is_some_and(|channel| channel.kind == "text")));
     window.set_show_friends(!state.showing_voice && dm.is_none() && channel.is_none());
     if let Some(dm) = dm {
         window.set_active_channel_name(dm.other_nickname.as_str().into());
@@ -324,7 +359,7 @@ fn sync_friends(window: &MainWindow, state: &UiState) {
                     .presences
                     .get(&f.user_id)
                     .map(|p| p.status.as_str())
-                    .unwrap_or("offline"),
+                    .unwrap_or("online"),
             )
             .into(),
             status: SharedString::from(
@@ -332,7 +367,7 @@ fn sync_friends(window: &MainWindow, state: &UiState) {
                     .presences
                     .get(&f.user_id)
                     .map(|p| p.status.as_str())
-                    .unwrap_or("offline"),
+                    .unwrap_or("online"),
             ),
         })
         .collect();
@@ -378,25 +413,39 @@ pub fn sync_voice(window: &MainWindow, state: &UiState, own_user_id: &str) {
             )
         })
         .flat_map(|c| c.members.iter())
-        .map(|nick| {
-            let user_id = state
-                .user_names
-                .iter()
-                .find(|(_, n)| *n == nick)
-                .map(|(id, _)| id.clone())
-                .unwrap_or_else(|| nick.clone());
+        .map(|device| {
+            let user_id = device.clone();
+            let nick = state.nick_for(device);
+            let avatar = profile_avatar(state, device, own_user_id);
             VoiceMemberItem {
+                has_avatar: avatar.size().width > 0,
+                avatar,
                 avatar_text: initials(nick),
                 is_own: user_id == own_user_id,
                 user_id: SharedString::from(user_id.clone()),
-                nickname: SharedString::from(nick.as_str()),
-                speaking: state.remote_speaking && state.last_remote_speaker_id == user_id,
+                nickname: SharedString::from(nick),
+                speaking: if user_id == own_user_id {
+                    state.local_speaking
+                } else {
+                    state.remote_speaking && state.last_remote_speaker_id == user_id
+                },
             }
         })
         .collect();
-    replace_model(window.get_voice_members(), members, |model| {
-        window.set_voice_members(model)
-    });
+    let current = window.get_voice_members();
+    if current.row_count() != members.len()
+        || !current.iter().zip(&members).all(|(a, b)| {
+            a.user_id == b.user_id
+                && a.nickname == b.nickname
+                && a.speaking == b.speaking
+                && a.avatar_text == b.avatar_text
+                && a.is_own == b.is_own
+                && a.has_avatar == b.has_avatar
+                && (!a.has_avatar || a.avatar == b.avatar)
+        })
+    {
+        window.set_voice_members(Rc::new(VecModel::from(members)).into());
+    }
     window.set_mic_enabled(state.mic_enabled);
     window.set_deafened(state.deafen);
 
@@ -487,6 +536,12 @@ pub fn sync_settings(window: &MainWindow, state: &UiState, own_pubkey: &str) {
     window.set_voice_bitrate(state.voice_bitrate);
     window.set_vad_mode(state.vad_mode as i32);
     window.set_volume(state.output_volume);
+    window.set_noise_suppress(state.noise_suppress);
+    window.set_noise_suppress_available(cfg!(feature = "rnnoise"));
+    window.set_mic_test_running(state.mic_test_running);
+    window.set_mic_test_level(state.mic_test_level);
+    window.set_mic_test_error(state.mic_test_error.as_deref().unwrap_or("").into());
+    window.set_local_speaking(state.local_speaking);
     window.set_sounds_enabled(state.sounds.enabled);
     window.set_sounds_volume(state.sounds.volume);
     window.set_sounds_voice_room(state.sounds.voice_room);
@@ -531,10 +586,49 @@ pub fn sync_ui(
     own_nickname: &str,
     own_pubkey: &str,
 ) {
+    crate::ui::forum::sync(window, state, own_user_id);
+    if let Some(account) = &state.central_account {
+        if window.get_profile_display_name() == window.get_account_name() {
+            window.set_profile_display_name(account.display_name.clone().into());
+        }
+        window.set_account_name(account.display_name.clone().into());
+        window.set_profile_initials(initials(&account.display_name));
+        let image = super::avatar::central::image(
+            &state
+                .avatar_path_for(own_user_id, own_user_id)
+                .unwrap_or_default(),
+        );
+        window.set_has_avatar(image.size().width > 0);
+        window.set_own_avatar(image);
+    }
+    let own_nickname = state
+        .central_account
+        .as_ref()
+        .map(|account| account.display_name.as_str())
+        .unwrap_or(own_nickname);
     sync_sidebar(window, state, own_nickname);
     sync_chat(window, state, own_user_id);
     sync_friends(window, state);
     sync_voice(window, state, own_user_id);
     sync_connect(window, state);
     sync_settings(window, state, own_pubkey);
+}
+
+#[cfg(test)]
+mod avatar_model_tests {
+    #[test]
+    fn empty_avatars_do_not_replace_unchanged_message_and_member_models() {
+        let message = super::MessageItem::default();
+        assert!(super::same_message(
+            &message,
+            &super::MessageItem::default()
+        ));
+        let member = super::MemberItem::default();
+        assert!(super::same_member(&member, &super::MemberItem::default()));
+        let changed = super::MemberItem {
+            has_avatar: true,
+            ..Default::default()
+        };
+        assert!(!super::same_member(&member, &changed));
+    }
 }

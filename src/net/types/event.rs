@@ -3,6 +3,17 @@ use std::net::SocketAddr;
 
 #[derive(Debug, Clone)]
 pub enum NetEvent {
+    ForumResult(crate::net::wire::ForumResult),
+    ForumChanged(crate::net::wire::ForumChanged),
+    /// A local profile refresh/activity warning; it is not a gateway join refusal.
+    ProfileWarning {
+        message: String,
+        rejected_join: Option<String>,
+    },
+    ProfileUpdated(crate::net::wire::ProfileUpdated),
+    /// Central enrollment must be approved again; retries cannot repair it.
+    AccountRequired,
+    AttachmentResult(crate::net::wire::AttachmentResult),
     VoiceRevoked {
         channel_id: String,
     },
@@ -10,11 +21,16 @@ pub enum NetEvent {
     WebhookResult(WebhookManagementResult),
     WebhookList(crate::net::wire::WebhookListResult),
     WebhookError(crate::net::wire::WebhookErrorResult),
+    NodeSettingsResult { session_id: String, result: crate::net::wire::NodeSettingsResult },
     Connected {
         session_id: String,
         node_name: String,
         restored: bool,
         private_mode: bool,
+        node_admin: bool,
+        node_settings: bool,
+        channel_structure: bool,
+        forums: bool,
     },
     Disconnected {
         reason: String,
@@ -33,12 +49,22 @@ pub enum NetEvent {
         members: Vec<MemberInfo>,
         voice_endpoint: String,
         guild_id: Option<String>,
+        parent_id: Option<String>,
+        position: i32,
     },
     ChannelCreated {
         channel_id: String,
         channel_name: String,
         kind: String,
         guild_id: Option<String>,
+        parent_id: Option<String>,
+        position: i32,
+    },
+    ChannelEdited {
+        channel_id: String,
+        channel_name: String,
+        parent_id: Option<String>,
+        position: Option<i32>,
     },
     ChannelDeleted {
         channel_id: String,
@@ -61,6 +87,8 @@ pub enum NetEvent {
         messages: Vec<ChatMsg>,
     },
     UserJoin {
+        account_id: String,
+        avatar_url: String,
         channel_id: String,
         user_id: String,
         nickname: String,

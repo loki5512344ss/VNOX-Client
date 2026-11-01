@@ -23,8 +23,8 @@ fn snapshot_scale() -> u32 {
 
 fn render(window: &MainWindow, surface: &MinimalSoftwareWindow, name: &str) {
     window.window().request_redraw();
-    let scale = snapshot_scale();
-    let (width, height) = (1280 * scale, 800 * scale);
+    let size = window.window().size();
+    let (width, height) = (size.width, size.height);
     let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
     assert!(surface.draw_if_needed(|renderer| {
         renderer.render(pixels.make_mut_slice(), width as usize);
@@ -81,14 +81,14 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
             name: "общий".into(),
             kind: "text".into(),
             guild_id: None,
-            members: vec!["Локи".into()],
+            members: vec![identity.pubkey_hex.clone()],
         },
         ui::state::Channel {
             id: "lounge".into(),
             name: "Общая".into(),
             kind: "voice".into(),
             guild_id: None,
-            members: vec!["Локи".into()],
+            members: vec![identity.pubkey_hex.clone()],
         },
     ];
     ui.user_names
@@ -102,6 +102,9 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         reply_to: None,
     }]);
     let state = Rc::new(RefCell::new(AppState {
+        audio_shutdown: None,
+        microphone_test: None,
+        device_refresh: Default::default(),
         webhooks: None,
         connection_generation: 0,
         identity,
@@ -112,7 +115,9 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         last_pipeline_config: None,
     }));
     let window = MainWindow::new().unwrap();
+    window.set_account_authenticated(true);
     wire_signals(&window, &state);
+    ui::chat_media::wire(&window, &state);
     let sync = || {
         let s = state.borrow();
         ui::bridge::sync_ui(
@@ -140,6 +145,27 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         });
     surface.set_size(PhysicalSize::new(1280 * scale, 800 * scale));
     render(&window, &surface, "native-chat");
+    // Render the actual native image row and an explicit composer preview together.
+    let photo_bytes: Vec<u8> = (0..160 * 100)
+        .flat_map(|pixel| [(pixel % 160) as u8, 90, (pixel / 160) as u8, 255])
+        .collect();
+    let chat_photo =
+        slint::Image::from_rgba8(SharedPixelBuffer::clone_from_slice(&photo_bytes, 160, 100));
+    let original_row = window.get_messages().row_data(0).unwrap();
+    let mut media_row = original_row.clone();
+    media_row.media_image = chat_photo.clone();
+    media_row.media_ready = true;
+    media_row.media_ratio = 1.6;
+    window.get_messages().set_row_data(0, media_row);
+    window.set_pending_image(chat_photo);
+    window.set_has_pending_image(true);
+    window.set_image_status("Image ready. Send it to this channel or cancel.".into());
+    render(&window, &surface, "native-chat-image-preview");
+    window.invoke_cancel_image();
+    assert!(!window.get_has_pending_image());
+    assert!(window.get_image_status().is_empty());
+    window.get_messages().set_row_data(0, original_row);
+    sync();
 
     // Hovering a message reveals the action bar with reply, edit, delete and reactions.
     window.window().dispatch_event(WindowEvent::PointerMoved {
@@ -281,7 +307,7 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     window.invoke_open_settings();
     sync();
     window.set_active_tab("appearance".into());
-    for mode in ["light", "dark", "black"] {
+    for mode in ui::appearance::BUILTIN_THEME_IDS {
         window.invoke_theme_selected(mode.into());
         assert_eq!(state.borrow().ui.appearance.mode, mode);
         let expected = ui::appearance::ThemeSpec::builtin(mode).colors[0].color();
@@ -327,7 +353,7 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         "invalid CSS must leave the palette intact"
     );
     window.invoke_reset_theme();
-    assert_eq!(state.borrow().ui.appearance.mode, "dark");
+    assert_eq!(state.borrow().ui.appearance.mode, "black");
     window.set_active_tab("identity".into());
     let rgba = (0..320 * 240)
         .flat_map(|i| {
@@ -407,16 +433,27 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         state.ui.voice = ui::state::VoiceUiState::Active {
             channel: "lounge".into(),
         };
+        state.ui.local_speaking = true;
     }
     window.invoke_show_voice_view();
     sync();
     assert!(window.get_show_voice());
     assert!(window.get_voice_connected());
+    assert!(window.get_local_speaking());
+    let own_voice = window.get_voice_members().row_data(0).unwrap();
+    assert!(own_voice.is_own);
+    assert!(
+        own_voice.speaking,
+        "local speaking must highlight our own voice card"
+    );
     render(&window, &surface, "native-voice");
     // Every screen must render with all built-in themes and the custom one, without leftovers
     // of the default palette (grey patches, wrong backgrounds). Snapshots are reviewed by eye.
     let forest = include_str!("../examples/themes/forest.css");
-    for mode in ["light", "dark", "black", "custom"] {
+    for mode in ui::appearance::BUILTIN_THEME_IDS
+        .into_iter()
+        .chain(["custom"])
+    {
         window.invoke_theme_selected(mode.into());
         if mode == "custom" {
             window.set_theme_css(forest.into());
@@ -451,5 +488,96 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     sync();
     window.set_address_input("127.0.0.1:7600".into());
     render(&window, &surface, "native-connect");
+    window.set_settings_open(true);
+    window.set_active_tab("appearance".into());
+    for mode in ["black", "light"] {
+        window.invoke_theme_selected(mode.into());
+        for width in [1024, 1280, 1920] {
+            surface.set_size(PhysicalSize::new(width * scale, 800 * scale));
+            render(&window, &surface, &format!("theme-grid-{mode}-{width}"));
+        }
+    }
+    // Synthetic node administrator: no real Central account or gateway is used.
+    window.set_settings_open(false);
+    surface.set_size(PhysicalSize::new(1280 * scale, 800 * scale));
+    {
+        let mut s = state.borrow_mut();
+        s.ui.conn = ConnState::Connected {
+            session_id: "admin-fixture".into(),
+            node_name: "QA node".into(),
+        };
+        s.ui.node_admin = true;
+        s.ui.central_account = Some(net::account::AccountSummary {
+            user_id: "f10ca6c3-296a-40f6-a420-8a097d401e26".into(),
+            handle: "qa_fixture".into(),
+            display_name: "QA fixture".into(),
+            avatar_url: Some("fixture-only-no-network".into()),
+            profile_complete: false,
+        });
+        s.ui.active_guild_id = None;
+        s.ui.browsing_dms = false;
+    }
+    sync();
+    assert!(window.get_node_admin());
+    render(&window, &surface, "node-admin-sidebar");
+    click(&window, 307.0, 163.0);
+    sync();
+    assert!(
+        window.get_channel_admin_open(),
+        "voice plus must open on the first click"
+    );
+    assert_eq!(window.get_channel_admin_kind(), "voice");
+    window.invoke_channel_admin_name_edited("QA voice room".into());
+    sync();
+    render(&window, &surface, "node-admin-create-voice");
+    window.invoke_channel_admin_submit();
+    sync();
+    assert!(window.get_channel_admin_busy());
+    {
+        let mut s = state.borrow_mut();
+        ui::channel_admin::receive(
+            &mut s.ui,
+            &net::NetEvent::Error {
+                code: 1,
+                message: "QA permission denied".into(),
+            },
+        );
+    }
+    sync();
+    assert!(!window.get_channel_admin_busy());
+    assert_eq!(window.get_channel_admin_name(), "QA voice room");
+    assert!(!window.get_channel_admin_error().is_empty());
+    render(&window, &surface, "node-admin-error");
+    window.invoke_channel_admin_cancel();
+    sync();
+    render(&window, &surface, "node-admin-before-rename");
+    click(&window, 263.0, 117.0);
+    sync();
+    assert!(window.get_channel_admin_open());
+    render(&window, &surface, "node-admin-rename");
+    window.invoke_channel_admin_cancel();
+    sync();
+    render(&window, &surface, "node-admin-before-delete");
+    click(&window, 299.0, 117.0);
+    sync();
+    assert!(window.get_channel_admin_open());
+    assert!(
+        !window.get_channel_admin_busy(),
+        "opening delete must only ask for confirmation"
+    );
+    render(&window, &surface, "node-admin-delete-confirm");
+    window.invoke_channel_admin_cancel();
+    sync();
+    render(&window, &surface, "node-admin-before-text");
+    click(&window, 307.0, 85.0);
+    sync();
+    assert!(window.get_channel_admin_open());
+    assert_eq!(window.get_channel_admin_kind(), "text");
+    render(&window, &surface, "node-admin-create-text");
+    state.borrow_mut().ui.node_admin = false;
+    ui::channel_admin::tick(&mut state.borrow_mut().ui);
+    sync();
+    assert!(!window.get_node_admin());
+    assert!(!window.get_channel_admin_open());
     window.hide().unwrap();
 }

@@ -67,16 +67,17 @@ pub(crate) fn raw_device(device: &cpal::Device, alsa: bool) -> Option<RawDevice>
 pub fn enumerate() -> Result<DeviceLists> {
     let host = cpal::default_host();
     let alsa = is_alsa(&host);
-    let collect = |devices: Vec<cpal::Device>| {
+    let collect = |devices: Vec<cpal::Device>, input: bool| {
         let raw: Vec<RawDevice> = devices
             .iter()
             .filter_map(|device| raw_device(device, alsa))
+            .filter(|device| !input || !device.id.ends_with(".monitor"))
             .collect();
         filter::visible_devices(&raw, alsa)
     };
     Ok(DeviceLists {
-        input: collect(host.input_devices()?.collect()),
-        output: collect(host.output_devices()?.collect()),
+        input: collect(host.input_devices()?.collect(), true),
+        output: collect(host.output_devices()?.collect(), false),
     })
 }
 

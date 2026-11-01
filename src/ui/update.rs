@@ -8,7 +8,12 @@ use crate::ui::state::{ChatMessage, ConnState, UiState, VoiceUiState};
 use crate::AppState;
 
 pub fn process_net_events(state: &mut AppState) {
+    crate::ui::forum::tick(&mut state.ui);
+    crate::ui::channel_admin::tick(&mut state.ui);
+    crate::ui::server_settings::tick(&mut state.ui);
     while let Some(event) = state.net.try_recv() {
+        crate::ui::channel_admin::receive(&mut state.ui, &event);
+        crate::ui::server_settings::receive(&mut state.ui, &event);
         if let Some(sound) = crate::ui::sounds::sound_for_event(
             &state.ui,
             &state.identity.pubkey_hex,
@@ -17,7 +22,15 @@ pub fn process_net_events(state: &mut AppState) {
         ) {
             crate::ui::sounds::play(state, sound);
         }
+        crate::ui::forum::observe(&mut state.ui, &state.net, &event);
         match event {
+            NetEvent::ForumResult(result) => crate::ui::forum::result(&mut state.ui, result),
+            NetEvent::ForumChanged(event) => crate::ui::forum::changed(&mut state.ui, event),
+            NetEvent::NodeSettingsResult{..} => {},
+            NetEvent::AccountRequired => {
+                state.ui.connection.authentication_required = true;
+            }
+            NetEvent::AttachmentResult(result) => crate::ui::chat_media::receive(result),
             NetEvent::VoiceRevoked { channel_id } => {
                 if state.voice_channel.as_deref() == Some(channel_id.as_str())
                     || state.ui.voice_target.as_deref() == Some(channel_id.as_str())
@@ -52,13 +65,22 @@ pub fn process_net_events(state: &mut AppState) {
                 node_name,
                 restored,
                 private_mode,
+                node_admin,
+                node_settings,
+                channel_structure,
+                forums,
             } => {
+                crate::ui::connection::connected(state);
                 state.connection_generation = state.connection_generation.wrapping_add(1);
                 state.ui.conn = ConnState::Connected {
                     session_id,
                     node_name: node_name.clone(),
                 };
                 state.ui.private_mode = private_mode;
+                state.ui.node_admin = node_admin;
+                state.ui.node_settings_supported = node_settings;
+                state.ui.channel_structure_supported = channel_structure;
+                state.ui.forum.supported = forums;
                 if restored {
                     state.ui.status_msg = Some("Reconnected".into());
                     let text_channel = state.ui.active_channel.clone();
@@ -139,6 +161,7 @@ pub fn process_net_events(state: &mut AppState) {
                     state.ui.channels.clear();
                     state.ui.active_channel = None;
                     state.ui.user_names.clear();
+                    state.ui.member_profiles.clear();
                     state.ui.rtt_ms = None;
                     state.ui.status_msg = if state.ui.trust_prompt.is_some() {
                         None
@@ -316,7 +339,7 @@ pub fn process_net_events(state: &mut AppState) {
     log_audio_stats(state);
     if let Some(pipeline) = state.audio.as_ref() {
         pipeline.sync_controls(vnox_client::audio::AudioSync {
-            mic_enabled: state.ui.mic_enabled && !state.ui.deafen,
+            mic_enabled: state.ui.mic_enabled && !state.ui.deafen && !state.ui.mic_test_running,
             vad_mode: state.ui.vad_mode,
             vad_threshold: 15.0,
             input_volume: 100.0,
@@ -329,7 +352,7 @@ pub fn process_net_events(state: &mut AppState) {
             jitter_size: 1,
             adaptive_buffer: true,
             voice_bitrate_kbps: state.ui.voice_bitrate,
-            noise_suppress: false,
+            noise_suppress: state.ui.noise_suppress,
         });
         state.ui.local_speaking = pipeline.local_speaking();
         state.ui.remote_speaking = pipeline.remote_speaking(500);
@@ -344,8 +367,10 @@ pub fn process_net_events(state: &mut AppState) {
 
 fn process_net_event(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
     match &event {
-        NetEvent::ChannelState { .. }
+        NetEvent::ProfileUpdated(_)
+        | NetEvent::ChannelState { .. }
         | NetEvent::ChannelCreated { .. }
+        | NetEvent::ChannelEdited { .. }
         | NetEvent::ChannelDeleted { .. }
         | NetEvent::ChannelListEvent { .. }
         | NetEvent::ChatMessage { .. }
@@ -353,6 +378,7 @@ fn process_net_event(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
         | NetEvent::UserJoin { .. }
         | NetEvent::UserLeave { .. }
         | NetEvent::Error { .. }
+        | NetEvent::ProfileWarning { .. }
         | NetEvent::ReactionAdded { .. }
         | NetEvent::ReactionRemoved { .. }
         | NetEvent::MessageEdited { .. }
@@ -391,9 +417,14 @@ fn process_net_event(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
         | NetEvent::PresenceUpdated { .. } => status_handle(ui, net, event),
 
         NetEvent::VoiceRevoked { .. }
+        | NetEvent::AttachmentResult(_)
         | NetEvent::MediaEvent(_)
         | NetEvent::WebhookResult(_)
         | NetEvent::WebhookList(_)
+        | NetEvent::ForumResult(_)
+        | NetEvent::ForumChanged(_)
+        | NetEvent::AccountRequired
+        | NetEvent::NodeSettingsResult{..}
         | NetEvent::WebhookError(_) => unreachable!("handled before generic UI dispatch"),
         NetEvent::Connected { .. }
         | NetEvent::Disconnected { .. }
@@ -457,25 +488,45 @@ fn parse_hex_color(hex: &str) -> Option<String> {
     Some(hex.to_string())
 }
 
+/// Empty ChannelState is also the create acknowledgement, not permission to join/capture.
+fn channel_state_confirms_join(ui: &UiState, id: &str, kind: &str, has_members: bool) -> bool {
+    if kind == "voice" {
+        ui.pending_voice_join.as_deref() == Some(id) || ui.voice_target.as_deref() == Some(id)
+    } else {
+        has_members
+    }
+}
+
 fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
     match event {
+        NetEvent::ProfileUpdated(profile) => {
+            ui.apply_member_profile(profile);
+        }
         NetEvent::ChannelState {
             channel_id,
             channel_name,
             kind,
             members,
-            guild_id,
+            guild_id, parent_id, position,
             ..
         } => {
+            let joined = channel_state_confirms_join(ui, &channel_id, &kind, !members.is_empty());
             let mems: Vec<String> = members
                 .iter()
                 .map(|m| {
                     ui.user_names.insert(m.user_id.clone(), m.nickname.clone());
-                    m.nickname.clone()
+                    ui.member_profiles.insert(
+                        m.user_id.clone(),
+                        (m.account_id.clone(), m.avatar_url.clone()),
+                    );
+                    m.user_id.clone()
                 })
                 .collect();
             if let Some(ch) = ui.channels.iter_mut().find(|c| c.id == channel_id) {
                 ch.members = mems;
+                ch.name = channel_name.clone();
+                ch.parent_id = parent_id.clone();
+                ch.position = position;
                 if guild_id.is_some() {
                     ch.guild_id = guild_id.clone();
                 }
@@ -485,10 +536,11 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
                     name: channel_name,
                     kind: kind.clone(),
                     guild_id: guild_id.clone(),
+                    parent_id, position,
                     members: mems,
                 });
             }
-            if kind == "voice" {
+            if kind == "voice" && joined {
                 ui.voice_target = Some(channel_id.clone());
                 if ui.pending_voice_join.as_deref() == Some(channel_id.as_str()) {
                     ui.pending_voice_join = None;
@@ -497,33 +549,53 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
                 if matches!(ui.voice, VoiceUiState::Error(_)) {
                     ui.voice = VoiceUiState::Off;
                 }
-            } else if ui.active_channel.is_none() && ui.active_dm_id.is_none() {
+            } else if kind != "voice"
+                && joined
+                && ui.active_channel.is_none()
+                && ui.active_dm_id.is_none()
+            {
                 ui.select_text_channel(channel_id.clone());
             }
-            let net = net.clone();
-            let ch_id = channel_id;
-            tokio::spawn(async move {
-                net.send(NetCommand::ReadReceipt {
-                    channel_id: ch_id,
-                    last_read_message_id: uuid::Uuid::new_v4().to_string(),
-                })
-                .await;
-            });
+            if joined {
+                let net = net.clone();
+                let ch_id = channel_id;
+                tokio::spawn(async move {
+                    net.send(NetCommand::ReadReceipt {
+                        channel_id: ch_id,
+                        last_read_message_id: uuid::Uuid::new_v4().to_string(),
+                    })
+                    .await;
+                });
+            }
         }
         NetEvent::ChannelCreated {
             channel_id,
             channel_name,
             kind,
-            guild_id,
+            guild_id, parent_id, position,
         } => {
             if !ui.channels.iter().any(|c| c.id == channel_id) {
                 ui.channels.push(crate::ui::state::Channel {
                     id: channel_id,
                     name: channel_name,
                     kind,
-                    guild_id,
+                    guild_id, parent_id, position,
                     members: Vec::new(),
                 });
+            }
+        }
+        NetEvent::ChannelEdited {
+            channel_id,
+            channel_name, parent_id, position,
+        } => {
+            if let Some(channel) = ui
+                .channels
+                .iter_mut()
+                .find(|channel| channel.id == channel_id)
+            {
+                channel.name = channel_name;
+                if let Some(parent) = parent_id { channel.parent_id = (!parent.is_empty()).then_some(parent); }
+                if let Some(position) = position { channel.position = position; }
             }
         }
         NetEvent::ChannelDeleted { channel_id } => {
@@ -555,6 +627,7 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
                         name: c.channel_name,
                         kind: c.kind,
                         guild_id: c.guild_id,
+                        parent_id: c.parent_id, position: c.position,
                         members,
                     }
                 })
@@ -579,13 +652,16 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
             channel_id,
             user_id,
             nickname,
-            ..
+            account_id,
+            avatar_url,
         } => {
-            ui.user_names.insert(user_id, nickname.clone());
+            ui.member_profiles
+                .insert(user_id.clone(), (account_id, avatar_url));
+            ui.user_names.insert(user_id.clone(), nickname.clone());
             if let Some(ch) = ui.channels.iter_mut().find(|c| c.id == channel_id)
-                && !ch.members.contains(&nickname)
+                && !ch.members.contains(&user_id)
             {
-                ch.members.push(nickname);
+                ch.members.push(user_id);
             }
         }
         NetEvent::UserLeave {
@@ -593,10 +669,7 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
             user_id,
         } => {
             if let Some(ch) = ui.channels.iter_mut().find(|c| c.id == channel_id) {
-                let nickname = ui.user_names.remove(&user_id);
-                ch.members.retain(|m| {
-                    m != &user_id && nickname.as_deref().map(|n| m != n).unwrap_or(true)
-                });
+                ch.members.retain(|m| m != &user_id);
             }
         }
         NetEvent::DmStart {
@@ -650,6 +723,20 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
             ui.messages
                 .insert(channel_id, messages.into_iter().map(into_msg).collect());
             ui.scroll_bottom = true;
+        }
+        NetEvent::ProfileWarning {
+            message,
+            rejected_join,
+        } => {
+            // A failed background refresh still sends the valid queued join using the
+            // last verified profile. Cancel only a join this warning explicitly rejected.
+            if rejected_join
+                .as_deref()
+                .is_some_and(|channel| ui.pending_voice_join.as_deref() == Some(channel))
+            {
+                ui.cancel_pending_voice_join();
+            }
+            ui.status_msg = Some(crate::ui::i18n::text(&message).into());
         }
         NetEvent::Error { message, .. } => {
             ui.cancel_pending_voice_join();
@@ -916,6 +1003,13 @@ pub fn pipeline_config(channel_id: &str, state: &AppState) -> PipelineConfig {
 }
 
 pub fn start_voice(state: &mut AppState, channel_id: &str) {
+    if state
+        .audio_shutdown
+        .as_ref()
+        .is_some_and(|workers| workers.load(std::sync::atomic::Ordering::Acquire) != 0)
+    {
+        return;
+    }
     let cfg = pipeline_config(channel_id, state);
     if matches!(state.ui.voice, VoiceUiState::Error(_))
         && state.last_pipeline_config.as_ref() == Some(&cfg)
@@ -928,7 +1022,11 @@ pub fn start_voice(state: &mut AppState, channel_id: &str) {
     {
         return;
     }
-    state.audio = None;
+    if let Some(audio) = state.audio.take() {
+        state.audio_shutdown = Some(audio.shutdown_signal());
+        state.voice_channel = None;
+        return;
+    }
     match vnox_client::audio::start(cfg.clone()) {
         Ok(pipeline) => {
             tracing::info!("voice active on channel {channel_id}");
@@ -962,7 +1060,9 @@ pub fn start_voice(state: &mut AppState, channel_id: &str) {
 }
 
 pub fn stop_voice(state: &mut AppState) {
-    state.audio = None;
+    if let Some(audio) = state.audio.take() {
+        state.audio_shutdown = Some(audio.shutdown_signal());
+    }
     state.voice_channel = None;
     state.last_pipeline_config = None;
     state.ui.voice = VoiceUiState::Off;
@@ -970,6 +1070,16 @@ pub fn stop_voice(state: &mut AppState) {
 }
 
 pub fn sync_voice_audio(state: &mut AppState) {
+    if state
+        .audio_shutdown
+        .as_ref()
+        .is_some_and(|workers| workers.load(std::sync::atomic::Ordering::Acquire) != 0)
+    {
+        return;
+    }
+    if state.microphone_test.is_some() {
+        return;
+    }
     if !matches!(state.ui.conn, ConnState::Connected { .. }) {
         stop_voice(state);
         return;
@@ -1136,5 +1246,156 @@ mod reaction_tests {
         assert!(matches!(command("👍"), NetCommand::ReactionRemove { .. }));
         assert!(matches!(command("🔥"), NetCommand::ReactionAdd { .. }));
         assert!(matches!(command("😀"), NetCommand::ReactionAdd { .. }));
+    }
+}
+
+#[cfg(test)]
+mod channel_creation_regressions {
+    use super::*;
+    fn state_event(id: &str, kind: &str) -> NetEvent {
+        NetEvent::ChannelState {
+            channel_id: id.into(),
+            channel_name: "Created".into(),
+            kind: kind.into(),
+            members: vec![],
+            voice_endpoint: "127.0.0.1:7601".into(),
+            guild_id: None,
+        }
+    }
+    #[tokio::test]
+    async fn create_and_late_cancelled_create_never_join_select_or_request_receipts() {
+        let identity = crate::identity::generate("fixture");
+        let trust = crate::net::trust::TrustStore::load(
+            std::env::temp_dir().join(format!("vnox-admin-fixture-{}.json", uuid::Uuid::new_v4())),
+        );
+        let net = crate::net::spawn_with_trust(identity, trust);
+        let mut ui = UiState {
+            voice_target: Some("existing-room".into()),
+            voice: VoiceUiState::Active {
+                channel: "existing-room".into(),
+            },
+            ..Default::default()
+        };
+        assert!(!channel_state_confirms_join(
+            &ui, "new-room", "voice", false
+        ));
+        chat_handle(&mut ui, &net, state_event("new-room", "voice"));
+        assert_eq!(ui.voice_target.as_deref(), Some("existing-room"));
+        assert_eq!(
+            ui.voice,
+            VoiceUiState::Active {
+                channel: "existing-room".into()
+            }
+        );
+        assert!(ui.pending_voice_join.is_none());
+        assert!(ui.active_channel.is_none());
+        assert!(!channel_state_confirms_join(&ui, "new-text", "text", false));
+        chat_handle(&mut ui, &net, state_event("new-text", "text"));
+        assert!(ui.active_channel.is_none());
+        // A cancelled create has no active dialog/pending join when its late ACK arrives.
+        ui.voice_target = None;
+        ui.voice = VoiceUiState::Off;
+        chat_handle(&mut ui, &net, state_event("late-room", "voice"));
+        assert!(ui.voice_target.is_none());
+        assert_eq!(ui.voice, VoiceUiState::Off);
+        // An explicit click on Join remains sufficient, including an empty fixture snapshot.
+        assert!(ui.request_voice_join("new-room"));
+        assert!(channel_state_confirms_join(&ui, "new-room", "voice", false));
+        chat_handle(&mut ui, &net, state_event("new-room", "voice"));
+        assert_eq!(ui.voice_target.as_deref(), Some("new-room"));
+        assert!(ui.pending_voice_join.is_none());
+    }
+}
+
+#[cfg(test)]
+mod profile_warning_regressions {
+    use super::*;
+
+    fn voice_ack(channel: &str) -> NetEvent {
+        NetEvent::ChannelState {
+            channel_id: channel.into(),
+            channel_name: "Voice room".into(),
+            kind: "voice".into(),
+            members: vec![],
+            voice_endpoint: "127.0.0.1:7601".into(),
+            guild_id: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn profile_outage_warning_preserves_pending_voice_until_valid_ack_but_server_denial_cancels()
+     {
+        let identity = crate::identity::generate("profile-warning-fixture");
+        let trust = crate::net::trust::TrustStore::load(std::env::temp_dir().join(format!(
+            "vnox-profile-warning-{}.json",
+            uuid::Uuid::new_v4()
+        )));
+        let net = crate::net::spawn_with_trust(identity, trust);
+        let mut ui = UiState::default();
+        assert!(ui.request_voice_join("voice"));
+        process_net_event(
+            &mut ui,
+            &net,
+            NetEvent::ProfileWarning {
+                message: "Central profile refresh failed; using last verified profile".into(),
+                rejected_join: None,
+            },
+        );
+        assert_eq!(ui.pending_voice_join.as_deref(), Some("voice"));
+        assert!(channel_state_confirms_join(&ui, "voice", "voice", false));
+        process_net_event(&mut ui, &net, voice_ack("voice"));
+        assert_eq!(ui.voice_target.as_deref(), Some("voice"));
+        assert!(ui.pending_voice_join.is_none());
+
+        ui.voice_target = None;
+        assert!(ui.request_voice_join("denied-room"));
+        process_net_event(
+            &mut ui,
+            &net,
+            NetEvent::Error {
+                code: 1,
+                message: "VOICE_SPEAK permission required".into(),
+            },
+        );
+        assert!(ui.pending_voice_join.is_none());
+        assert!(!channel_state_confirms_join(
+            &ui,
+            "denied-room",
+            "voice",
+            false
+        ));
+        process_net_event(&mut ui, &net, voice_ack("denied-room"));
+        assert!(ui.voice_target.is_none());
+    }
+
+    #[tokio::test]
+    async fn full_profile_queue_warning_cancels_only_the_explicitly_rejected_join() {
+        let identity = crate::identity::generate("profile-queue-fixture");
+        let trust = crate::net::trust::TrustStore::load(
+            std::env::temp_dir().join(format!("vnox-profile-queue-{}.json", uuid::Uuid::new_v4())),
+        );
+        let net = crate::net::spawn_with_trust(identity, trust);
+        let mut ui = UiState::default();
+        assert!(ui.request_voice_join("accepted-room"));
+        for rejected_join in [None, Some("another-room".into())] {
+            process_net_event(
+                &mut ui,
+                &net,
+                NetEvent::ProfileWarning {
+                    message: "Too many pending profile actions; retry shortly".into(),
+                    rejected_join,
+                },
+            );
+            assert_eq!(ui.pending_voice_join.as_deref(), Some("accepted-room"));
+        }
+        process_net_event(
+            &mut ui,
+            &net,
+            NetEvent::ProfileWarning {
+                message: "Too many pending profile actions; retry shortly".into(),
+                rejected_join: Some("accepted-room".into()),
+            },
+        );
+        assert!(ui.pending_voice_join.is_none());
     }
 }

@@ -3,6 +3,8 @@ pub struct MemberInfo {
     pub user_id: String,
     pub nickname: String,
     pub in_voice: bool,
+    pub account_id: String,
+    pub avatar_url: String,
 }
 
 #[derive(Debug, Clone)]
@@ -11,6 +13,8 @@ pub struct ChannelListItem {
     pub channel_name: String,
     pub kind: String,
     pub guild_id: Option<String>,
+    pub parent_id: Option<String>,
+    pub position: i32,
 }
 
 #[derive(Debug, Clone)]

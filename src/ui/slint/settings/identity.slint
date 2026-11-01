@@ -6,6 +6,13 @@ export component IdentitySettings inherits Rectangle {
     in property <image> own-avatar;
     in property <bool> has-avatar;
     in property <string> avatar-error;
+    in property <bool> avatar-saving;
+    in property <bool> central-authenticated;
+    in-out property <string> profile-display-name;
+    in property <bool> profile-saving;
+    in property <string> profile-initials;
+    in property <string> profile-error;
+    callback save-profile-name(string);
     callback choose-avatar();
     callback remove-avatar();
     in-out property <string> identity-pubkey;
@@ -30,31 +37,43 @@ export component IdentitySettings inherits Rectangle {
     callback import-keyfile(string, string);
     VerticalLayout {
         spacing: 0; alignment: start;
+        if root.central-authenticated : VerticalLayout {
+            spacing: 9px; alignment: start;
+            Text { text: @tr("Display name"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+            HorizontalLayout {
+                spacing: 9px;
+                ThemeInput { text <=> root.profile-display-name; placeholder-text: @tr("Your display name"); horizontal-stretch: 1; }
+                ActionButton { text: root.profile-saving ? @tr("Saving...") : @tr("Save"); clicked => { root.save-profile-name(root.profile-display-name); } }
+            }
+            Text { text: @tr("Saved to Central and synced with connected members."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); wrap: word-wrap; }
+            if root.profile-error != "" : Text { text: root.profile-error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap; }
+            Rectangle { height: 16px; }
+        }
         Text { text: @tr("Profile photo"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
         Text { text: @tr("Choose an image and crop it for your avatar."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
         Rectangle { height: 18px; }
         HorizontalLayout {
             spacing: 20px;
-            AvatarView { width: 82px; height: 82px; source: root.own-avatar; has-source: root.has-avatar; initials: @tr("Photo"); mask: Theme.bg-base; }
+            AvatarView { width: 82px; height: 82px; source: root.own-avatar; has-source: root.has-avatar; initials: root.profile-initials; mask: Theme.bg-base; }
             VerticalLayout {
                 spacing: 9px; alignment: center;
                 HorizontalLayout {
                     spacing: 9px;
-                    ActionButton { text: root.has-avatar ? @tr("Change photo") : @tr("Choose photo"); clicked => { root.choose-avatar(); } }
+                    ActionButton { text: root.avatar-saving ? @tr("Saving...") : root.has-avatar ? @tr("Change photo") : @tr("Choose photo"); clicked => { root.choose-avatar(); } }
                     if root.has-avatar : ActionButton { text: @tr("Delete"); quiet: true; danger: true; clicked => { root.remove-avatar(); } }
                     Rectangle { horizontal-stretch: 1; }
                 }
-                Text { text: @tr("Currently stored only on this device."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); wrap: word-wrap; }
+                Text { text: root.central-authenticated ? @tr("Synced with your Central account and other devices.") : @tr("Currently stored only on this device."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); wrap: word-wrap; }
             }
         }
+        if root.avatar-error != "" : Text { text: root.avatar-error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap; }
         Rectangle { height: 26px; }
         Rectangle { height: 1px; background: Theme.border; }
         Rectangle { height: 24px; }
         Text { text: @tr("Your key"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-        Text { text: @tr("Your public key identifies your profile. You can share it; your secret key stays on this device."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Text { text: @tr("Your public key identifies this device. Your Central account keeps your name and photo in sync."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
         Rectangle { height: 16px; }
         ThemeEditor { text: root.identity-pubkey; read-only: true; height: 78px; }
-        if root.avatar-error != "" : Text { text: root.avatar-error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap; }
         Rectangle { height: 28px; }
         Rectangle { height: 1px; background: Theme.border; }
         Rectangle { height: 24px; }

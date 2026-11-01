@@ -1,25 +1,25 @@
 export global Theme {
-    in-out property <color> bg-base: #272729;
-    in-out property <color> bg-surface: #202022;
-    in-out property <color> bg-rail: #151516;
-    in-out property <color> bg-hover: #38383c;
-    in-out property <color> bg-elevated: #303033;
-    in-out property <color> bg-interactive: #343336;
-    in-out property <color> selected: #3a393c;
-    in-out property <color> border: #ffffff12;
+    in-out property <color> bg-base: #090909;
+    in-out property <color> bg-surface: #111111;
+    in-out property <color> bg-rail: #000000;
+    in-out property <color> bg-hover: #262626;
+    in-out property <color> bg-elevated: #181818;
+    in-out property <color> bg-interactive: #202020;
+    in-out property <color> selected: #303030;
+    in-out property <color> border: #9099a6;
     in-out property <color> accent: #d5b58a;
-    in-out property <color> text-primary: #e9e7e4;
-    in-out property <color> text-secondary: #b8b4b1;
-    in-out property <color> text-muted: #aaa29b;
-    in-out property <color> text-disabled: #85817f;
-    in-out property <color> danger: #e58b85;
-    in-out property <color> success: #a8c1a4;
+    in-out property <color> text-primary: #f8f6fa;
+    in-out property <color> text-secondary: #e0dce5;
+    in-out property <color> text-muted: #ccc7d2;
+    in-out property <color> text-disabled: #b9b2bf;
+    in-out property <color> danger: #ffb4b0;
+    in-out property <color> success: #9ce3b7;
     in-out property <length> font-size: 16px;
     out property <float> scale: font-size / 16px;
-    in-out property <color> on-accent: #29221b;
-    in-out property <color> avatar-bg: #49433d;
-    in-out property <color> voice-bg: #282c28;
-    in-out property <color> overlay: #00000080;
+    in-out property <color> on-accent: #231e19;
+    in-out property <color> avatar-bg: #2f2b26;
+    in-out property <color> voice-bg: #222b25;
+    in-out property <color> overlay: #00000091;
     in-out property <length> radius: 7px;
 }
 
@@ -62,6 +62,8 @@ export component Symbol inherits Image {
         kind == "circle" ? @image-url("assets/icons/circle.svg") :
         kind == "corner-down-right" ? @image-url("assets/icons/corner-down-right.svg") :
         kind == "audio-lines" ? @image-url("assets/icons/audio-lines.svg") :
+        kind == "folder" ? @image-url("assets/icons/folder.svg") :
+        kind == "messages-square" ? @image-url("assets/icons/messages-square.svg") :
         kind == "palette" ? @image-url("assets/icons/palette.svg") :
         kind == "key-round" ? @image-url("assets/icons/key-round.svg") :
         kind == "minus" ? @image-url("assets/icons/minus.svg") :
@@ -104,14 +106,15 @@ export component ActionButton inherits Rectangle {
     // Bubble text. Icon-only buttons show their label here by default.
     in property <string> tooltip: icon != "" && !labeled ? text : "";
     callback clicked();
+    callback right-clicked();
     min-width: 30px;
     horizontal-stretch: 0;
     preferred-width: icon == "" ? label.preferred-width + 22px : labeled ? label.preferred-width + 48px : 32px;
     height: 32px;
     border-radius: 6px;
     background: primary ? (touch.has-hover ? Theme.accent.brighter(8%) : Theme.accent) : active ? Theme.selected : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
-    border-width: keyboard.has-focus ? 1px : 0px;
-    border-color: Theme.accent;
+    border-width: keyboard.has-focus || !quiet ? 1px : 0px;
+    border-color: keyboard.has-focus ? Theme.accent : Theme.border;
     accessible-role: button;
     accessible-label: text;
     Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary; width: 18px; height: 18px; x: root.labeled ? 12px : (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
@@ -127,7 +130,7 @@ export component ActionButton inherits Rectangle {
         vertical-alignment: center;
         overflow: elide;
     }
-    touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
+    touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } pointer-event(event) => { if event.button == PointerEventButton.right && event.kind == PointerEventKind.up { root.right-clicked(); } } }
     keyboard := FocusScope {
         focus-on-click: false;
         key-pressed(event) => {

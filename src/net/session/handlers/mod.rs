@@ -1,4 +1,5 @@
 mod core;
+mod profile;
 mod social;
 mod voice;
 

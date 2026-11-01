@@ -1,0 +1,46 @@
+import { Theme, Symbol } from "theme.slint";
+export struct ManagementAction { text: string, icon: string, action: string, danger: bool }
+/// Themed embedded menu: no host window is required, including on headless platforms.
+export component ManagementMenu inherits Rectangle {
+    in property <[ManagementAction]> actions;
+    in property <float> anchor-x;
+    in property <float> anchor-y;
+    callback chosen(string);
+    callback dismiss();
+    private property <int> selected: 0;
+    TouchArea { clicked => {root.dismiss();} pointer-event(event) => {if event.button == PointerEventButton.right && event.kind == PointerEventKind.up {root.dismiss();}} }
+    keyboard := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if event.text == Key.Tab { root.dismiss(); return reject; }
+            if event.text == Key.Escape { root.dismiss(); return accept; }
+            if event.text == Key.DownArrow { root.selected = Math.min(root.selected + 1, root.actions.length - 1); return accept; }
+            if event.text == Key.UpArrow { root.selected = Math.max(root.selected - 1, 0); return accept; }
+            if event.text == Key.Home { root.selected = 0; return accept; }
+            if event.text == Key.End { root.selected = root.actions.length - 1; return accept; }
+            if event.text == "\n" || event.text == " " { if root.actions.length > 0 { root.chosen(root.actions[root.selected].action); } return accept; }
+            return reject;
+        }
+        Rectangle {
+            width: 264px; height: root.actions.length * 38px + 12px;
+            x: Math.clamp(root.anchor-x * 1px, 8px, root.width - self.width - 8px);
+            y: Math.clamp(root.anchor-y * 1px, 8px, root.height - self.height - 8px);
+            background: Theme.bg-elevated; border-radius: 8px; border-width: 1px; border-color: Theme.border;
+            TouchArea { }
+            VerticalLayout {
+                padding: 6px; spacing: 2px;
+                for action[index] in root.actions : Rectangle {
+                    height: 36px; border-radius: 5px;
+                    background: pointer.has-hover || index == root.selected ? Theme.selected : transparent;
+                    accessible-role: button; accessible-label: action.text;
+                    HorizontalLayout {
+                        padding-left: 10px; padding-right: 10px; spacing: 10px;
+                        Symbol { kind: action.icon; ink: action.danger ? Theme.danger : Theme.text-secondary; width: 18px; height: 18px; y: (parent.height - self.height) / 2; }
+                        Text { text: action.text; color: action.danger ? Theme.danger : Theme.text-primary; font-size: Math.max(12px, Theme.font-size - 2px); overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                    }
+                    pointer := TouchArea { moved => { root.selected = index; } clicked => { root.chosen(action.action); } }
+                }
+            }
+        }
+    }
+}

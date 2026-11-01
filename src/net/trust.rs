@@ -1,4 +1,4 @@
-//! Server trust for the TLS 1.3 control connection (LNEx v3).
+//! Server trust for the TLS 1.3 control connection (LNEx v4).
 //!
 //! Model (see `VNOX-Server/docs/02-protocol/tls.md`):
 //! * a stored **pin** (SHA-256 of the certificate SubjectPublicKeyInfo) always wins,
@@ -39,7 +39,7 @@ pub enum TransportError {
     },
     /// A server marked as CA trusted no longer presents a valid public certificate.
     CertificateInvalid { address: String, reason: String },
-    /// The peer does not speak TLS 1.3 / LNEx v3.
+    /// The peer does not speak TLS 1.3 / LNEx v4.
     ProtocolMismatch(String),
 }
 

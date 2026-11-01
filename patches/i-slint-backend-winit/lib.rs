@@ -29,6 +29,8 @@ use winit::event_loop::ActiveEventLoop;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod clipboard;
+#[cfg(target_os = "linux")]
+mod keyboard_shortcuts;
 mod drag_resize_window;
 mod winit_compat;
 mod winitwindowadapter;

@@ -8,6 +8,11 @@ use super::super::super::types::{ChannelListItem as InfoChannelListItem, ChatMsg
 
 pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Result<()> {
     match pid {
+        PID_ATTACHMENT_RESULT => {
+            let _ = tx
+                .send(NetEvent::AttachmentResult(wire::decode(payload)?))
+                .await;
+        }
         PID_CHANNEL_STATE => {
             let p: ChannelStatePayload = wire::decode(payload)?;
             let _ = tx
@@ -22,10 +27,14 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                             user_id: m.user_id,
                             nickname: m.nickname,
                             in_voice: m.in_voice,
+                            account_id: m.account_id,
+                            avatar_url: m.avatar_url,
                         })
                         .collect(),
                     voice_endpoint: p.voice_endpoint,
                     guild_id: p.guild_id,
+                    parent_id: p.parent_id,
+                    position: p.position,
                 })
                 .await;
         }
@@ -37,6 +46,18 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                     channel_name: p.channel_name,
                     kind: p.kind,
                     guild_id: p.guild_id,
+                    parent_id: p.parent_id,
+                    position: p.position,
+                })
+                .await;
+        }
+        PID_CHANNEL_EDIT => {
+            let p: ChannelEditPayload = wire::decode(payload)?;
+            let _ = tx
+                .send(NetEvent::ChannelEdited {
+                    channel_id: p.channel_id,
+                    channel_name: p.channel_name,
+                    parent_id: p.parent_id, position: p.position,
                 })
                 .await;
         }
@@ -60,6 +81,7 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                             channel_name: c.channel_name,
                             kind: c.kind,
                             guild_id: c.guild_id,
+                            parent_id: c.parent_id, position: c.position,
                         })
                         .collect(),
                 })
@@ -102,6 +124,8 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
             let p: UserJoinPayload = wire::decode(payload)?;
             let _ = tx
                 .send(NetEvent::UserJoin {
+                    account_id: p.account_id,
+                    avatar_url: p.avatar_url,
                     channel_id: p.channel_id,
                     user_id: p.user_id,
                     nickname: p.nickname,
@@ -159,4 +183,60 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
         _ => {}
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::*;
+    use prost::Message;
+
+    #[tokio::test]
+    async fn central_account_profile_reaches_client_join_event() {
+        let (tx, mut rx) = mpsc::channel(1);
+        let message = UserJoinPayload {
+            channel_id: "general".into(),
+            user_id: "device-key".into(),
+            nickname: "Central Name".into(),
+            account_id: "account-id".into(),
+            avatar_url: "/v1/avatars/default/account-id".into(),
+        };
+        handle(PID_USER_JOIN, &message.encode_to_vec(), &tx)
+            .await
+            .unwrap();
+        match rx.recv().await.unwrap() {
+            NetEvent::UserJoin {
+                user_id,
+                account_id,
+                avatar_url,
+                nickname,
+                ..
+            } => {
+                assert_eq!(user_id, "device-key");
+                assert_eq!(account_id, "account-id");
+                assert_eq!(nickname, "Central Name");
+                assert_eq!(avatar_url, "/v1/avatars/default/account-id");
+            }
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod channel_edit_tests {
+    use super::*;
+    #[tokio::test]
+    async fn existing_channel_edit_packet_reaches_named_event() {
+        let (tx, mut rx) = mpsc::channel(1);
+        let bytes = wire::encode(&ChannelEditPayload {
+            channel_id: "global".into(),
+            channel_name: "Renamed".into(),
+        })
+        .unwrap();
+        super::super::incoming(PID_CHANNEL_EDIT, &bytes, &tx)
+            .await
+            .unwrap();
+        assert!(
+            matches!(rx.recv().await.unwrap(),NetEvent::ChannelEdited{channel_id,channel_name} if channel_id=="global" && channel_name=="Renamed")
+        );
+    }
 }

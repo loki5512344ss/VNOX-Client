@@ -23,6 +23,7 @@ The official desktop client for [VNOX](https://github.com/loki5512344/Vnox) - a 
 
 ### Implemented
 - **Auth:** Ed25519 keypair generation, challenge-response login, reconnect with exponential backoff
+- **Server restoration:** The last successfully connected server is restored after Central sign-in when automatic reconnect is enabled. Manual disconnect suppresses restoration until the next successful explicit connection. Connection preferences live in `vnox/connection.json` under the system configuration directory; typed address drafts are never persisted.
 - **Encryption:** TLS 1.3 (rustls) on the control connection with certificate pinning (trust on first use), ChaCha20-Poly1305 on UDP voice
 - **Text chat:** Persistent history, reactions, replies, edit, delete, typing indicators, read receipts
 - **Channel management:** Join, leave, create, delete; text and voice channels
@@ -46,6 +47,9 @@ The official desktop client for [VNOX](https://github.com/loki5512344/Vnox) - a 
 ---
 
 ## Status
+
+Current client work is tracked in [TODO.md](TODO.md), with the original
+user-reported defects in [the UX checklist](docs/maintenance/ux-defects-2026-10-24.md).
 
 Phase 1 is implemented. Not production ready.
 

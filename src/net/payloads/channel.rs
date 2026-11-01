@@ -8,6 +8,7 @@ pub type JoinChannelPayload = crate::net::wire::JoinChannel;
 pub type LeaveChannelPayload = crate::net::wire::LeaveChannel;
 pub type ChannelStatePayload = crate::net::wire::ChannelState;
 pub type ChannelCreatePayload = crate::net::wire::ChannelCreate;
+pub type ChannelEditPayload = crate::net::wire::ChannelEdit;
 pub type ChannelDeletePayload = crate::net::wire::ChannelDelete;
 pub type ChannelListPayload = crate::net::wire::ChannelList;
 pub type ChannelListItem = crate::net::wire::ChannelListItem;
