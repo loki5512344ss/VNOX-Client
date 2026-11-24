@@ -209,7 +209,12 @@ fn extract_zip(
         if entry.is_symlink() {
             return Err(unsafe_archive("entry is a link".into()));
         }
-        let (raw, is_dir) = (entry.name().to_string(), entry.is_dir());
+        // zip 9 reports an undecodable entry name as an error; such an archive is refused.
+        let raw = entry
+            .name()
+            .map_err(|e| unsafe_archive(format!("invalid entry name: {e}")))?
+            .into_owned();
+        let is_dir = entry.is_dir();
         match layout.classify(&raw, is_dir, expected_name)? {
             Kind::Binary => {
                 if written.is_some() {
