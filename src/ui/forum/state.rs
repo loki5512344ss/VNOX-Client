@@ -551,4 +551,18 @@ mod tests {
         assert_eq!(state.reply_draft, "Keep this");
         assert!(!state.error.is_empty());
     }
+    #[test]
+    fn forum_error_sources_have_russian_translations() {
+        use crate::ui::i18n::{Language, text_in};
+        for source in [
+            "Enter a title (1–160 characters) and a first message (1–16000 characters).",
+            "Enter a reply (1–16000 characters).",
+            "The forum request timed out. Your draft has been kept; refresh or retry.",
+            "The server refused this forum request.",
+            "The server returned an invalid forum response.",
+            "The server did not acknowledge this forum message.",
+        ] {
+            assert_ne!(text_in(Language::Russian, source), source, "{source}");
+        }
+    }
 }

@@ -40,22 +40,25 @@ component ParticipantCard inherits Rectangle {
     in property <VoiceMemberItem> member;
     in property <image> own-avatar;
     in property <bool> has-own-avatar;
+    accessible-role: groupbox;
+    accessible-label: root.member.nickname + ", " + (root.member.speaking ? @tr("Speaking") : @tr("In voice"));
     border-radius: 16px;
     background: Theme.bg-elevated;
     border-width: root.member.speaking ? 3px : 1px;
     border-color: root.member.speaking ? Theme.success : Theme.border;
+    private property <length> avatar-size: Math.max(56px, Math.min(128px, root.height * 0.42));
     VerticalLayout {
         padding: 18px; spacing: 10px; alignment: center;
         HorizontalLayout {
             alignment: center;
             AvatarView {
-                width: 80px; height: 80px;
+                width: root.avatar-size; height: root.avatar-size;
                 source: root.member.avatar; has-source: root.member.has_avatar;
                 initials: root.member.avatar_text; mask: Theme.bg-elevated;
                 speaking: root.member.speaking;
             }
         }
-        Text { text: root.member.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375); font-weight: 600; horizontal-alignment: center; overflow: elide; }
+        Text { text: root.member.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * (root.height > 240px ? 1.125 : 0.9375)); font-weight: 600; horizontal-alignment: center; overflow: elide; }
         Text { text: root.member.speaking ? @tr("Speaking") : @tr("In voice"); color: root.member.speaking ? Theme.success : Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; }
     }
 }
@@ -71,8 +74,19 @@ export component VoicePanel inherits Rectangle {
     in property <image> own-avatar;
     in property <bool> has-own-avatar;
     private property <length> gap: 14px;
-    private property <int> columns: Math.max(1, Math.floor((grid.width + root.gap) / (210px + root.gap)));
-    private property <length> card-width: (grid.width - (root.columns - 1) * root.gap) / root.columns;
+    private property <int> count: root.members.length;
+    private property <bool> alone: root.count == 1 && !root.joining;
+    private property <int> wanted-columns: root.count <= 1 ? 1 : root.count <= 4 ? 2 : root.count <= 6 ? 3 : root.count <= 12 ? 4 : 5;
+    private property <int> columns: Math.max(1, Math.min(root.wanted-columns, Math.floor((grid.width + root.gap) / (200px + root.gap))));
+    private property <int> rows: Math.max(1, Math.ceil(root.count / root.columns));
+    private property <int> used-columns: Math.max(1, Math.min(root.columns, root.count));
+    private property <length> hint-height: root.alone ? 84px : 0px;
+    private property <length> card-width: Math.min(root.count <= 1 ? 360px : 420px, (grid.width - (root.columns - 1) * root.gap) / root.columns);
+    private property <length> card-height: Math.max(150px, Math.min(root.card-width * 0.72, (grid.height - root.hint-height - (root.rows - 1) * root.gap) / root.rows));
+    private property <length> block-width: root.used-columns * root.card-width + (root.used-columns - 1) * root.gap;
+    private property <length> block-height: root.rows * root.card-height + (root.rows - 1) * root.gap + root.hint-height;
+    private property <length> origin-x: Math.max(0px, (grid.width - root.block-width) / 2);
+    private property <length> origin-y: Math.max(0px, (grid.height - root.block-height) / 2);
     callback preview-screen();
     callback ptt-held(bool);
     callback toggle-mic();
@@ -94,17 +108,30 @@ export component VoicePanel inherits Rectangle {
         VerticalLayout {
             padding: 24px; spacing: 16px;
             grid := Flickable {
+                vertical-stretch: 1;
                 content-width: self.width;
-                content-height: Math.max(self.height, Math.ceil(root.members.length / root.columns) * (170px + root.gap));
+                content-height: Math.max(self.height, root.block-height);
                 for member[index] in root.members: ParticipantCard {
-                    x: Math.mod(index, root.columns) * (root.card-width + root.gap);
-                    y: Math.floor(index / root.columns) * (170px + root.gap);
-                    width: root.card-width; height: 170px;
+                    x: root.origin-x + Math.mod(index, root.columns) * (root.card-width + root.gap);
+                    y: root.origin-y + Math.floor(index / root.columns) * (root.card-height + root.gap);
+                    width: root.card-width; height: root.card-height;
                     member: member;
                     own-avatar: root.own-avatar;
                     has-own-avatar: root.has-own-avatar;
                 }
-                if root.members.length == 0 : Text { text: @tr("Joining voice…"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); }
+                if root.count == 0 : Text {
+                    x: 0px; y: 0px; width: parent.width; height: parent.height;
+                    text: @tr("Joining voice…"); color: Theme.text-muted;
+                    font-size: Math.max(11px, Theme.font-size * 0.875);
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+                if root.alone : VerticalLayout {
+                    x: root.origin-x; y: root.origin-y + root.card-height + 20px;
+                    width: root.block-width; height: root.hint-height - 20px;
+                    spacing: 4px; alignment: start;
+                    Text { text: @tr("It's quiet in here"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375); font-weight: 600; horizontal-alignment: center; }
+                    Text { text: @tr("Invite friends to join this voice channel."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125); horizontal-alignment: center; wrap: word-wrap; }
+                }
             }
             if root.push-to-talk : Rectangle {
                 height: 46px; background: ptt-area.pressed ? Theme.voice-bg : Theme.bg-interactive;
@@ -126,13 +153,32 @@ export component VoicePanel inherits Rectangle {
                     changed has-focus => { if !self.has-focus { root.ptt-held(false); } }
                 }
             }
-            Text { text: root.joining ? @tr("Joining voice…") : root.activity-banner; color: root.joining ? Theme.text-muted : Theme.success; font-size: Math.max(11px, Theme.font-size * 0.8125); height: 22px; horizontal-alignment: center; }
             HorizontalLayout {
-                alignment: center; spacing: 14px;
-                RoundControl { icon: root.mic-enabled ? "mic" : "mic-off"; off: !root.mic-enabled; tooltip: root.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); clicked => { root.toggle-mic(); } }
-                RoundControl { icon: root.deafened ? "headphone-off" : "headphones"; off: root.deafened; tooltip: root.deafened ? @tr("Undeafen") : @tr("Deafen"); clicked => { root.toggle-deafen(); } }
-                RoundControl { icon: "screen-share"; tooltip: @tr("Screen preview"); clicked => { root.preview-screen(); } }
-                RoundControl { icon: "phone-off"; leave: true; tooltip: @tr("Leave room"); clicked => { root.leave-voice(); } }
+                alignment: center; vertical-stretch: 0;
+                Rectangle {
+                    height: dock-content.preferred-height;
+                    background: Theme.bg-elevated; border-radius: 28px;
+                    border-width: 1px; border-color: Theme.border;
+                    dock-content := VerticalLayout {
+                        padding-top: 12px; padding-bottom: 16px; padding-left: 28px; padding-right: 28px; spacing: 10px;
+                        Text {
+                            text: root.joining ? @tr("Joining voice…") : root.activity-banner;
+                            color: root.joining ? Theme.text-muted : Theme.success;
+                            font-size: Math.max(11px, Theme.font-size * 0.8125);
+                            min-height: Math.max(18px, Theme.font-size * 1.1);
+                            horizontal-alignment: center; vertical-alignment: center;
+                            accessible-role: text;
+                        }
+                        HorizontalLayout {
+                            alignment: center; spacing: 14px;
+                            RoundControl { icon: root.mic-enabled ? "mic" : "mic-off"; off: !root.mic-enabled; tooltip: root.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); clicked => { root.toggle-mic(); } }
+                            RoundControl { icon: root.deafened ? "headphone-off" : "headphones"; off: root.deafened; tooltip: root.deafened ? @tr("Undeafen") : @tr("Deafen"); clicked => { root.toggle-deafen(); } }
+                            RoundControl { icon: "screen-share"; tooltip: @tr("Screen preview"); clicked => { root.preview-screen(); } }
+                            Rectangle { width: 6px; }
+                            RoundControl { icon: "phone-off"; leave: true; tooltip: @tr("Leave room"); clicked => { root.leave-voice(); } }
+                        }
+                    }
+                }
             }
         }
     }

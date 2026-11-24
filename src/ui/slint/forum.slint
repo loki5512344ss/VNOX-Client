@@ -60,11 +60,14 @@ export component ForumPanel inherits Rectangle {
             if root.error != "" : Text { text: root.error; color: Theme.danger; font-size: Theme.font-size - 1px; wrap: word-wrap; }
             if root.loading : Text { text: @tr("Loading…"); color: Theme.text-muted; font-size: Theme.font-size - 1px; }
             if root.creating : VerticalLayout {
-                spacing: 12px;
+                alignment: start; spacing: 12px;
                 Text { text: @tr("Create topic"); color: Theme.text-primary; font-size: Theme.font-size + 5px; font-weight: 600; }
                 ThemeInput { text <=> root.title-draft; placeholder-text: @tr("Topic title"); read-only: root.busy; edited(value) => { root.title-edited(value); } }
                 Text { text: @tr("First message"); color: Theme.text-secondary; font-size: Theme.font-size - 2px; }
-                ThemeEditor { text <=> root.body-draft; monospace: false; read-only: root.busy; edited(value) => { root.body-edited(value); } }
+                Rectangle {
+                    height: 180px;
+                    ThemeEditor { text <=> root.body-draft; monospace: false; read-only: root.busy; edited(value) => { root.body-edited(value); } }
+                }
                 HorizontalLayout {
                     alignment: end; spacing: 10px;
                     ActionButton { text: @tr("Cancel"); clicked => { if !root.busy { root.cancel-create(); } } }
@@ -77,20 +80,21 @@ export component ForumPanel inherits Rectangle {
                     text: @tr("No topics yet. Start the first discussion."); color: Theme.text-secondary; font-size: Theme.font-size; wrap: word-wrap;
                 }
                 Flickable {
+                    vertical-stretch: 1;
                     content-width: self.width;
                     VerticalLayout {
-                        spacing: 0;
+                        alignment: start; spacing: 0;
                         for topic in root.topics : Rectangle {
-                            height: 105px; background: touch.has-hover ? Theme.bg-hover : transparent;
+                            height: topic.excerpt == "" ? 76px : 100px; background: touch.has-hover ? Theme.bg-hover : transparent;
                             accessible-role: button; accessible-label: topic.title;
                             VerticalLayout {
                                 padding-top: 12px; padding-bottom: 12px; padding-left: 12px; padding-right: 12px; spacing: 6px;
                                 Text { text: topic.title; color: Theme.text-primary; font-weight: 600; font-size: Theme.font-size + 1px; overflow: elide; }
-                                Text { text: topic.excerpt; color: Theme.text-secondary; font-size: Theme.font-size - 1px; overflow: elide; }
+                                if topic.excerpt != "" : Text { text: topic.excerpt; color: Theme.text-secondary; font-size: Theme.font-size - 1px; overflow: elide; }
                                 HorizontalLayout {
                                     spacing: 12px;
                                     Text { text: topic.author; color: Theme.text-muted; font-size: Theme.font-size - 3px; horizontal-stretch: 1; overflow: elide; }
-                                    Text { text: @tr("{} replies", topic.replies); color: Theme.text-muted; font-size: Theme.font-size - 3px; }
+                                    Text { text: @tr("Replies: {}", topic.replies); color: Theme.text-muted; font-size: Theme.font-size - 3px; }
                                     Text { text: topic.updated; color: Theme.text-muted; font-size: Theme.font-size - 3px; }
                                 }
                             }
@@ -107,15 +111,19 @@ export component ForumPanel inherits Rectangle {
                 spacing: 14px;
                 Text { text: root.topic-title; color: Theme.text-primary; font-size: Theme.font-size + 5px; font-weight: 600; wrap: word-wrap; }
                 Flickable {
+                    vertical-stretch: 1;
                     content-width: self.width;
                     VerticalLayout {
-                        spacing: 16px;
+                        alignment: start; spacing: 16px;
                         for reply in root.replies : MessageRow { message: reply; actions-enabled: false; }
                     }
                 }
                 if root.more-replies : ActionButton { text: @tr("More replies"); clicked => { if !root.loading && !root.busy { root.load-more-replies(); } } }
                 Text { text: @tr("Your reply"); color: Theme.text-secondary; font-size: Theme.font-size - 2px; }
-                ThemeEditor { text <=> root.reply-draft; monospace: false; preferred-height: 96px; read-only: root.busy; edited(value) => { root.reply-edited(value); } }
+                Rectangle {
+                    height: 96px;
+                    ThemeEditor { text <=> root.reply-draft; monospace: false; read-only: root.busy; edited(value) => { root.reply-edited(value); } }
+                }
                 HorizontalLayout { alignment: end; ActionButton { text: root.busy ? @tr("Sending…") : @tr("Reply"); primary: true; clicked => { if !root.busy { root.submit-reply(); } } } }
             }
         }

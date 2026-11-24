@@ -20,6 +20,6 @@ export component UnlockWindow inherits Window {
             accepted => { root.unlock(self.text); }
         }
         if root.error != "" : Text { text: root.error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; }
-        ActionButton { text: @tr("Unlock"); clicked => { root.unlock(password.text); } }
+        ActionButton { text: @tr("Unlock"); primary: true; clicked => { root.unlock(password.text); } }
     }
 }

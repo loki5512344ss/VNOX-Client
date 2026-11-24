@@ -14,10 +14,12 @@ export component AvatarView inherits Rectangle {
     in property <bool> speaking;
     width: 34px; height: 34px;
     border-radius: self.width / 2;
-    background: Theme.avatar-bg;
+    background: Theme.avatar-fill;
     clip: true;
+    border-width: 1px;
+    border-color: Theme.avatar-ring;
     if root.has-source : Image { source: root.source; width: parent.width; height: parent.height; image-fit: cover; }
-    if !root.has-source : Text { text: root.initials; color: Theme.accent; font-size: Math.max(11px, root.width * 0.38); font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+    if !root.has-source : Text { text: root.initials; color: Theme.text-primary; font-size: Math.max(11px, root.width * 0.38); font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     // Explicit mask also works on software renderers that only clip rectangular bounds.
     Path {
         width: parent.width; height: parent.height;

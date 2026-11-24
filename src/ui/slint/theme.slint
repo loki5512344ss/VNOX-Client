@@ -21,6 +21,17 @@ export global Theme {
     in-out property <color> voice-bg: #222b25;
     in-out property <color> overlay: #00000091;
     in-out property <length> radius: 7px;
+    // Neutral separator/border derived from the text colour, so it follows every theme (dark and
+    // light) without a hue cast. Alpha 0.5 keeps it at >= 3:1 against the surface backgrounds.
+    out property <color> line: text-primary.with-alpha(0.5);
+    // Softer neutral for decorative edges (still visible, not a meaningful boundary).
+    out property <color> line-soft: text-primary.with-alpha(0.22);
+    // Avatar circle fill: accent wash that stands out from every surface; initials use text-primary.
+    out property <color> avatar-fill: accent.with-alpha(0.34);
+    out property <color> avatar-ring: accent.with-alpha(0.85);
+    // One icon size and one minimum hit area for all toolbar/icon buttons.
+    out property <length> icon-size: 20px;
+    out property <length> hit-size: 32px;
 }
 
 /// Lucide icon (ISC license, see assets/icons/LICENSE) tinted with the theme ink colour.
@@ -107,17 +118,17 @@ export component ActionButton inherits Rectangle {
     in property <string> tooltip: icon != "" && !labeled ? text : "";
     callback clicked();
     callback right-clicked();
-    min-width: 30px;
+    min-width: Theme.hit-size;
     horizontal-stretch: 0;
-    preferred-width: icon == "" ? label.preferred-width + 22px : labeled ? label.preferred-width + 48px : 32px;
-    height: 32px;
+    preferred-width: icon == "" ? label.preferred-width + 22px : labeled ? label.preferred-width + 48px : Theme.hit-size;
+    height: Theme.hit-size;
     border-radius: 6px;
     background: primary ? (touch.has-hover ? Theme.accent.brighter(8%) : Theme.accent) : active ? Theme.selected : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
     border-width: keyboard.has-focus || !quiet ? 1px : 0px;
-    border-color: keyboard.has-focus ? Theme.accent : Theme.border;
+    border-color: keyboard.has-focus ? Theme.accent : Theme.line;
     accessible-role: button;
     accessible-label: text;
-    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary; width: 18px; height: 18px; x: root.labeled ? 12px : (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary; width: Theme.icon-size; height: Theme.icon-size; x: root.labeled ? 12px : (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
     label := Text {
         visible: root.icon == "" || root.labeled;
         x: root.labeled ? 36px : 0px;

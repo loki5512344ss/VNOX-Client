@@ -281,6 +281,9 @@ msgstr "Эмодзи"
 msgid "End-to-end encrypted"
 msgstr "Сквозное шифрование"
 
+msgid "Enter a friend ID"
+msgstr "Ввести ID друга"
+
 msgid "Enter a local .css path to import or export a theme."
 msgstr "Введи локальный путь к .css, чтобы импортировать тему или сохранить её в файл."
 
@@ -319,6 +322,9 @@ msgstr "ID друга"
 
 msgid "Friends"
 msgstr "Друзья"
+
+msgid "Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above."
+msgstr "Друзья добавляются по ID. Открой Настройки > Профиль и ключи, скопируй свой ID и поделись им, затем вставь ID друга выше."
 
 msgid "Gestures"
 msgstr "Жесты"
@@ -377,8 +383,14 @@ msgstr "Установленная версия"
 msgid "Integration name"
 msgstr "Название интеграции"
 
+msgid "Invite friends to join this voice channel."
+msgstr "Пригласи друзей в этот голосовой канал."
+
 msgid "It is shown once. Closing this window or hiding it removes it from the client."
 msgstr "Секрет показывается один раз. После закрытия окна или скрытия он удаляется из клиента."
+
+msgid "It's quiet in here"
+msgstr "Здесь тихо"
 
 msgid "Join"
 msgstr "Войти"
@@ -497,23 +509,23 @@ msgstr "Новая тема"
 msgid "No audio"
 msgstr "Без звука"
 
-msgid "No blocked users."
-msgstr "Список блокировок пуст."
+msgid "No blocked users"
+msgstr "Заблокированных нет"
 
-msgid "No friends yet. Add someone using their ID."
-msgstr "Список друзей пока пуст. Добавь друга по его ID."
+msgid "No devices found - using default device"
+msgstr "Устройства не найдены — используется устройство по умолчанию"
 
-msgid "No messages in this channel yet."
-msgstr "В этом канале пока нет сообщений."
+msgid "No friends yet"
+msgstr "Друзей пока нет"
 
 msgid "No messages yet. Say hello."
 msgstr "Сообщений пока нет. Напиши первым."
 
-msgid "No new requests."
-msgstr "Новых запросов нет."
-
 msgid "No passphrase"
 msgstr "Без пароля"
+
+msgid "No pending requests"
+msgstr "Нет входящих запросов"
 
 msgid "No saved servers yet."
 msgstr "Сохранённых серверов пока нет."
@@ -524,11 +536,17 @@ msgstr "Тем пока нет. Начните первое обсуждение
 msgid "No webhooks yet. Add an integration below."
 msgstr "Вебхуков пока нет. Добавьте интеграцию ниже."
 
+msgid "Nobody is online"
+msgstr "Сейчас никого нет в сети"
+
 msgid "Noise suppression"
 msgstr "Шумоподавление"
 
 msgid "Noise suppression is not included in this build."
 msgstr "Шумоподавление недоступно в этой сборке."
+
+msgid "None of your friends are online right now. Check the All tab to message them anyway."
+msgstr "Никто из друзей сейчас не в сети. Открой вкладку «Все», чтобы всё равно написать им."
 
 msgid "Nothing found"
 msgstr "Ничего не найдено"
@@ -580,6 +598,9 @@ msgstr "Исходящие события"
 
 msgid "Passphrase protected"
 msgstr "Защищено паролем"
+
+msgid "Paste a friend's ID"
+msgstr "Вставь ID друга"
 
 msgid "Paste image"
 msgstr "Вставить изображение"
@@ -661,6 +682,9 @@ msgstr "Повтори пароль копии"
 
 msgid "Repeat passphrase"
 msgstr "Повтори пароль"
+
+msgid "Replies: {}"
+msgstr "Ответов: {}"
 
 msgid "Reply"
 msgstr "Ответить"
@@ -785,6 +809,9 @@ msgstr "Звук демонстрации"
 msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 msgstr "Короткие сигналы для голосовых комнат, сообщений и смены состояния связи. Пока звук выключен, они молчат."
 
+msgid "Show all friends"
+msgstr "Показать всех друзей"
+
 msgid "Sign in through browser"
 msgstr "Войти через браузер"
 
@@ -878,6 +905,9 @@ msgstr "Это действие нельзя отменить."
 msgid "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match."
 msgstr "Это первое подключение к этому серверу. Его сертификат выдан не публичным центром сертификации, поэтому Vnox не может проверить его автоматически. Сравни отпечаток с тем, что опубликовал владелец сервера, и доверяй, только если они совпадают."
 
+msgid "This is the start of the channel. Send the first message below."
+msgstr "Это начало канала. Отправь первое сообщение ниже."
+
 msgid "This server does not support forums yet."
 msgstr "Этот сервер пока не поддерживает форумы."
 
@@ -889,6 +919,9 @@ msgstr "Доверять и подключиться"
 
 msgid "Trust this server?"
 msgstr "Доверять этому серверу?"
+
+msgid "Type an address above and choose Save address to keep it here for next time."
+msgstr "Введи адрес выше и нажми «Сохранить адрес», чтобы он остался здесь."
 
 msgid "Undeafen"
 msgstr "Включить звук"
@@ -971,6 +1004,15 @@ msgstr "Секрет вебхука"
 msgid "Webhooks"
 msgstr "Вебхуки"
 
+msgid "Welcome to #{}"
+msgstr "Добро пожаловать в #{}"
+
+msgid "When someone sends you their friend request, it will show up here for you to accept or decline."
+msgstr "Когда кто-то отправит тебе запрос в друзья, он появится здесь, и ты сможешь принять или отклонить его."
+
+msgid "You haven't blocked anyone. Blocked people will be listed here."
+msgstr "Ты никого не блокировал. Заблокированные пользователи появятся здесь."
+
 msgid "Your display name"
 msgstr "Ваше отображаемое имя"
 
@@ -985,6 +1027,9 @@ msgstr "Ключи на этом устройстве защищены паро�
 
 msgid "Your microphone transmits when speech is detected."
 msgstr "Микрофон передаёт звук, когда обнаружен голос."
+
+msgid "Your own ID is in Settings > Profile and keys. Copy it and share it, or paste a friend's ID here."
+msgstr "Твой ID находится в Настройки > Профиль и ключи. Скопируй его и поделись или вставь сюда ID друга."
 
 msgid "Your preview appears here after you choose a source."
 msgstr "После выбора источника здесь появится предпросмотр."
@@ -1018,6 +1063,3 @@ msgstr[2] "{n} участников"
 
 msgid "{} kbps"
 msgstr "{} кбит/с"
-
-msgid "{} replies"
-msgstr "Ответов: {}"

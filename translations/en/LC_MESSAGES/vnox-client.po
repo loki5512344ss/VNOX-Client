@@ -280,6 +280,9 @@ msgstr "Emoji"
 msgid "End-to-end encrypted"
 msgstr "End-to-end encrypted"
 
+msgid "Enter a friend ID"
+msgstr "Enter a friend ID"
+
 msgid "Enter a local .css path to import or export a theme."
 msgstr "Enter a local .css path to import or export a theme."
 
@@ -318,6 +321,9 @@ msgstr "Friend ID"
 
 msgid "Friends"
 msgstr "Friends"
+
+msgid "Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above."
+msgstr "Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above."
 
 msgid "Gestures"
 msgstr "Gestures"
@@ -376,8 +382,14 @@ msgstr "Installed version"
 msgid "Integration name"
 msgstr "Integration name"
 
+msgid "Invite friends to join this voice channel."
+msgstr "Invite friends to join this voice channel."
+
 msgid "It is shown once. Closing this window or hiding it removes it from the client."
 msgstr "It is shown once. Closing this window or hiding it removes it from the client."
+
+msgid "It's quiet in here"
+msgstr "It's quiet in here"
 
 msgid "Join"
 msgstr "Join"
@@ -496,23 +508,23 @@ msgstr "New topic"
 msgid "No audio"
 msgstr "No audio"
 
-msgid "No blocked users."
-msgstr "No blocked users."
+msgid "No blocked users"
+msgstr "No blocked users"
 
-msgid "No friends yet. Add someone using their ID."
-msgstr "No friends yet. Add someone using their ID."
+msgid "No devices found - using default device"
+msgstr "No devices found - using default device"
 
-msgid "No messages in this channel yet."
-msgstr "No messages in this channel yet."
+msgid "No friends yet"
+msgstr "No friends yet"
 
 msgid "No messages yet. Say hello."
 msgstr "No messages yet. Say hello."
 
-msgid "No new requests."
-msgstr "No new requests."
-
 msgid "No passphrase"
 msgstr "No passphrase"
+
+msgid "No pending requests"
+msgstr "No pending requests"
 
 msgid "No saved servers yet."
 msgstr "No saved servers yet."
@@ -523,11 +535,17 @@ msgstr "No topics yet. Start the first discussion."
 msgid "No webhooks yet. Add an integration below."
 msgstr "No webhooks yet. Add an integration below."
 
+msgid "Nobody is online"
+msgstr "Nobody is online"
+
 msgid "Noise suppression"
 msgstr "Noise suppression"
 
 msgid "Noise suppression is not included in this build."
 msgstr "Noise suppression is not included in this build."
+
+msgid "None of your friends are online right now. Check the All tab to message them anyway."
+msgstr "None of your friends are online right now. Check the All tab to message them anyway."
 
 msgid "Nothing found"
 msgstr "Nothing found"
@@ -579,6 +597,9 @@ msgstr "Outgoing events"
 
 msgid "Passphrase protected"
 msgstr "Passphrase protected"
+
+msgid "Paste a friend's ID"
+msgstr "Paste a friend's ID"
 
 msgid "Paste image"
 msgstr "Paste image"
@@ -660,6 +681,9 @@ msgstr "Repeat backup passphrase"
 
 msgid "Repeat passphrase"
 msgstr "Repeat passphrase"
+
+msgid "Replies: {}"
+msgstr "Replies: {}"
 
 msgid "Reply"
 msgstr "Reply"
@@ -784,6 +808,9 @@ msgstr "Share audio"
 msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 msgstr "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 
+msgid "Show all friends"
+msgstr "Show all friends"
+
 msgid "Sign in through browser"
 msgstr "Sign in through browser"
 
@@ -877,6 +904,9 @@ msgstr "This cannot be undone."
 msgid "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match."
 msgstr "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match."
 
+msgid "This is the start of the channel. Send the first message below."
+msgstr "This is the start of the channel. Send the first message below."
+
 msgid "This server does not support forums yet."
 msgstr "This server does not support forums yet."
 
@@ -888,6 +918,9 @@ msgstr "Trust and connect"
 
 msgid "Trust this server?"
 msgstr "Trust this server?"
+
+msgid "Type an address above and choose Save address to keep it here for next time."
+msgstr "Type an address above and choose Save address to keep it here for next time."
 
 msgid "Undeafen"
 msgstr "Undeafen"
@@ -970,6 +1003,15 @@ msgstr "Webhook secret"
 msgid "Webhooks"
 msgstr "Webhooks"
 
+msgid "Welcome to #{}"
+msgstr "Welcome to #{}"
+
+msgid "When someone sends you their friend request, it will show up here for you to accept or decline."
+msgstr "When someone sends you their friend request, it will show up here for you to accept or decline."
+
+msgid "You haven't blocked anyone. Blocked people will be listed here."
+msgstr "You haven't blocked anyone. Blocked people will be listed here."
+
 msgid "Your display name"
 msgstr "Your display name"
 
@@ -984,6 +1026,9 @@ msgstr "Your keys on this device are protected by a passphrase."
 
 msgid "Your microphone transmits when speech is detected."
 msgstr "Your microphone transmits when speech is detected."
+
+msgid "Your own ID is in Settings > Profile and keys. Copy it and share it, or paste a friend's ID here."
+msgstr "Your own ID is in Settings > Profile and keys. Copy it and share it, or paste a friend's ID here."
 
 msgid "Your preview appears here after you choose a source."
 msgstr "Your preview appears here after you choose a source."
@@ -1015,6 +1060,3 @@ msgstr[1] "{n} participants"
 
 msgid "{} kbps"
 msgstr "{} kbps"
-
-msgid "{} replies"
-msgstr "{} replies"

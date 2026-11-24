@@ -25,18 +25,26 @@ export component AudioSettings inherits Rectangle {
         Rectangle { height: 24px; }
         Text { text: @tr("Microphone"); color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
         Rectangle { height: 9px; }
-        DeviceSelect {
+        if root.input-devices.length > 0 : DeviceSelect {
             model: root.input-devices;
             current-index <=> root.input-device-index;
             selected(value) => { root.audio-changed(); }
         }
+        if root.input-devices.length == 0 : Rectangle {
+            height: 40px; background: Theme.bg-interactive; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border;
+            Text { x: 14px; width: parent.width - 28px; height: parent.height; text: @tr("No devices found - using default device"); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 2px, 11px); vertical-alignment: center; overflow: elide; }
+        }
         Rectangle { height: 19px; }
         Text { text: @tr("Headphones or speakers"); color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
         Rectangle { height: 9px; }
-        DeviceSelect {
+        if root.output-devices.length > 0 : DeviceSelect {
             model: root.output-devices;
             current-index <=> root.output-device-index;
             selected(value) => { root.audio-changed(); }
+        }
+        if root.output-devices.length == 0 : Rectangle {
+            height: 40px; background: Theme.bg-interactive; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border;
+            Text { x: 14px; width: parent.width - 28px; height: parent.height; text: @tr("No devices found - using default device"); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 2px, 11px); vertical-alignment: center; overflow: elide; }
         }
         Rectangle { height: 29px; }
         Text { text: @tr("Microphone test"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }

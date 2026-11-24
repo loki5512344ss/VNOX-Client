@@ -15,6 +15,101 @@ const MAX_PIXELS: u64 = 4 * 1024 * 1024;
 const MAX_SIDE: u32 = 4096;
 const MAX_FRAMES: usize = 120;
 
+const IMAGE_DIMENSIONS: &str = "Image dimensions exceed the 4096 px / 4 megapixel limit";
+const IMAGE_TOO_LARGE_ENCODED: &str = "Image must be no larger than 16 MiB";
+const UNSUPPORTED_IMAGE: &str = "Unsupported image";
+const USE_SUPPORTED_FORMAT: &str = "Use PNG, JPEG, WebP or GIF";
+const INVALID_IMAGE_HEADER: &str = "Invalid image header";
+const GIF_LIMIT: &str =
+    "GIF exceeds the animation limit (120 frames / 64 MiB preview / 128 megapixels decoded)";
+const INVALID_GIF_FRAME: &str = "Invalid GIF frame";
+const GIF_NO_FRAMES: &str = "GIF has no frames";
+const INVALID_IMAGE_DATA: &str = "Invalid image data";
+const ONLY_PUBLIC_HTTPS: &str = "Only public HTTPS image URLs on port 443 are allowed";
+const PRIVATE_ADDRESS_BLOCKED: &str = "Private or reserved image address is blocked";
+const DOWNLOAD_TIMED_OUT: &str = "Image download timed out";
+const INVALID_IMAGE_URL: &str = "Invalid image URL";
+const URL_NO_HOSTNAME: &str = "Image URL has no hostname";
+const DNS_TIMED_OUT: &str = "Image DNS lookup timed out";
+const TOO_MANY_REDIRECTS: &str = "Too many image redirects";
+const REDIRECT_NO_LOCATION: &str = "Image redirect has no location";
+const INVALID_REDIRECT: &str = "Invalid image redirect";
+const IMAGE_EXCEEDS_LIMIT: &str = "Image exceeds 16 MiB";
+const RESPONSE_EMPTY: &str = "Image response is empty";
+const CANNOT_OPEN_CLIPBOARD: &str = "Cannot open clipboard";
+const CLIPBOARD_NO_IMAGE: &str = "Clipboard has no image";
+const INVALID_CLIPBOARD_DATA: &str = "Invalid clipboard image data";
+const CLIPBOARD_TOO_LARGE: &str = "Clipboard image exceeds 3 MiB; choose a smaller image";
+
+/// Every static failure above, so a failure can be rendered in the active language.
+const PROCESSING_FAILED: &str = "Could not process the image: {detail}";
+const KNOWN_ERRORS: &[&str] = &[
+    IMAGE_DIMENSIONS,
+    IMAGE_TOO_LARGE_ENCODED,
+    UNSUPPORTED_IMAGE,
+    USE_SUPPORTED_FORMAT,
+    INVALID_IMAGE_HEADER,
+    GIF_LIMIT,
+    INVALID_GIF_FRAME,
+    GIF_NO_FRAMES,
+    INVALID_IMAGE_DATA,
+    ONLY_PUBLIC_HTTPS,
+    PRIVATE_ADDRESS_BLOCKED,
+    DOWNLOAD_TIMED_OUT,
+    INVALID_IMAGE_URL,
+    URL_NO_HOSTNAME,
+    DNS_TIMED_OUT,
+    TOO_MANY_REDIRECTS,
+    REDIRECT_NO_LOCATION,
+    INVALID_REDIRECT,
+    IMAGE_EXCEEDS_LIMIT,
+    RESPONSE_EMPTY,
+    CANNOT_OPEN_CLIPBOARD,
+    CLIPBOARD_NO_IMAGE,
+    INVALID_CLIPBOARD_DATA,
+    CLIPBOARD_TOO_LARGE,
+];
+
+/// Source message for a non-success image HTTP status.
+pub const SERVER_RETURNED: &str = "Image server returned {status}";
+
+/// Non-success HTTP status; kept typed so its message can be translated at display time.
+#[derive(Debug)]
+struct ServerStatus(String);
+impl std::fmt::Display for ServerStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&super::i18n::format_in(
+            super::i18n::Language::English,
+            SERVER_RETURNED,
+            &[("status", self.0.clone())],
+        ))
+    }
+}
+impl std::error::Error for ServerStatus {}
+
+/// Map a failure to its semantic message; unknown (library) errors stay raw.
+pub fn describe(error: &anyhow::Error) -> super::i18n::Message {
+    use super::i18n::Message;
+    if let Some(status) = error.downcast_ref::<ServerStatus>() {
+        return Message::with(SERVER_RETURNED, vec![("status", status.0.clone())]);
+    }
+    let text = error.to_string();
+    match KNOWN_ERRORS.iter().find(|known| **known == text) {
+        Some(known) => Message::from(*known),
+        // Library errors have no source string: the frame is translated, the detail stays as is.
+        None => Message::with(PROCESSING_FAILED, vec![("detail", text)]),
+    }
+}
+
+/// Every source string this module can produce, for catalogue tests.
+#[cfg(test)]
+pub fn catalogue_sources() -> Vec<&'static str> {
+    let mut all = KNOWN_ERRORS.to_vec();
+    all.push(SERVER_RETURNED);
+    all.push(PROCESSING_FAILED);
+    all
+}
+
 #[derive(Debug)]
 pub struct ImageFrame {
     pub rgba: Vec<u8>,
@@ -35,7 +130,7 @@ fn dimensions(width: u32, height: u32) -> Result<()> {
             && width <= MAX_SIDE
             && height <= MAX_SIDE
             && u64::from(width) * u64::from(height) <= MAX_PIXELS,
-        "Image dimensions exceed the 4096 px / 4 megapixel limit"
+        IMAGE_DIMENSIONS
     );
     Ok(())
 }
@@ -52,19 +147,19 @@ fn limits() -> image::Limits {
 pub fn decode(bytes: &[u8]) -> Result<DecodedImage> {
     ensure!(
         !bytes.is_empty() && bytes.len() <= MAX_REMOTE_ENCODED_BYTES,
-        "Image must be no larger than 16 MiB"
+        IMAGE_TOO_LARGE_ENCODED
     );
-    let format = image::guess_format(bytes).context("Unsupported image")?;
+    let format = image::guess_format(bytes).context(UNSUPPORTED_IMAGE)?;
     ensure!(
         matches!(
             format,
             ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Gif
         ),
-        "Use PNG, JPEG, WebP or GIF"
+        USE_SUPPORTED_FORMAT
     );
     let (mut width, mut height) = image::ImageReader::with_format(Cursor::new(bytes), format)
         .into_dimensions()
-        .context("Invalid image header")?;
+        .context(INVALID_IMAGE_HEADER)?;
     dimensions(width, height)?;
     let mut frames = Vec::new();
     if format == ImageFormat::Gif {
@@ -82,9 +177,9 @@ pub fn decode(bytes: &[u8]) -> Result<DecodedImage> {
                 frames.len() < MAX_FRAMES
                     && (frames.len() + 1) * frame_bytes <= MAX_RGBA_BYTES
                     && (frames.len() as u64 + 1) * source_pixels <= MAX_SOURCE_PIXELS,
-                "GIF exceeds the animation limit (120 frames / 64 MiB preview / 128 megapixels decoded)"
+                GIF_LIMIT
             );
-            let frame = frame.context("Invalid GIF frame")?;
+            let frame = frame.context(INVALID_GIF_FRAME)?;
             let (numerator, denominator) = frame.delay().numer_denom_ms();
             let delay_ms = (numerator / denominator.max(1)).clamp(20, 10_000);
             let original = frame.into_buffer();
@@ -103,11 +198,11 @@ pub fn decode(bytes: &[u8]) -> Result<DecodedImage> {
                 delay_ms,
             });
         }
-        ensure!(!frames.is_empty(), "GIF has no frames");
+        ensure!(!frames.is_empty(), GIF_NO_FRAMES);
     } else {
         let mut reader = image::ImageReader::with_format(Cursor::new(bytes), format);
         reader.limits(limits());
-        let image = reader.decode().context("Invalid image data")?.into_rgba8();
+        let image = reader.decode().context(INVALID_IMAGE_DATA)?.into_rgba8();
         frames.push(ImageFrame {
             rgba: image.into_raw(),
             delay_ms: 100,
@@ -146,7 +241,7 @@ fn validate_url(url: &reqwest::Url) -> Result<()> {
             && url.port_or_known_default() == Some(443)
             && url.username().is_empty()
             && url.password().is_none(),
-        "Only public HTTPS image URLs on port 443 are allowed"
+        ONLY_PUBLIC_HTTPS
     );
     if let Ok(address) = url
         .host_str()
@@ -154,10 +249,7 @@ fn validate_url(url: &reqwest::Url) -> Result<()> {
         .trim_matches(['[', ']'])
         .parse::<IpAddr>()
     {
-        ensure!(
-            public_ip(address),
-            "Private or reserved image address is blocked"
-        );
+        ensure!(public_ip(address), PRIVATE_ADDRESS_BLOCKED);
     }
     Ok(())
 }
@@ -194,27 +286,27 @@ fn public_ip(address: IpAddr) -> bool {
 pub async fn fetch(url: &str) -> Result<Vec<u8>> {
     tokio::time::timeout(Duration::from_secs(30), fetch_inner(url))
         .await
-        .context("Image download timed out")?
+        .context(DOWNLOAD_TIMED_OUT)?
 }
 
 async fn fetch_inner(url: &str) -> Result<Vec<u8>> {
-    let mut url = reqwest::Url::parse(url).context("Invalid image URL")?;
+    let mut url = reqwest::Url::parse(url).context(INVALID_IMAGE_URL)?;
     for redirect in 0..=3 {
         validate_url(&url)?;
         let host = url
             .host_str()
-            .context("Image URL has no hostname")?
+            .context(URL_NO_HOSTNAME)?
             .trim_matches(['[', ']']);
         let addresses: Vec<_> =
             tokio::time::timeout(Duration::from_secs(5), tokio::net::lookup_host((host, 443)))
                 .await
-                .context("Image DNS lookup timed out")??
+                .context(DNS_TIMED_OUT)??
                 .collect();
         ensure!(
             !addresses.is_empty()
                 && addresses.len() <= 32
                 && addresses.iter().all(|a| public_ip(a.ip())),
-            "Private or reserved image address is blocked"
+            PRIVATE_ADDRESS_BLOCKED
         );
         let client = reqwest::Client::builder()
             .no_proxy()
@@ -232,45 +324,44 @@ async fn fetch_inner(url: &str) -> Result<Vec<u8>> {
             .send()
             .await?;
         if response.status().is_redirection() {
-            ensure!(redirect < 3, "Too many image redirects");
+            ensure!(redirect < 3, TOO_MANY_REDIRECTS);
             let location = response
                 .headers()
                 .get(reqwest::header::LOCATION)
-                .context("Image redirect has no location")?
+                .context(REDIRECT_NO_LOCATION)?
                 .to_str()?;
-            url = url.join(location).context("Invalid image redirect")?;
+            url = url.join(location).context(INVALID_REDIRECT)?;
             continue;
         }
         ensure!(
             response.status().is_success(),
-            "Image server returned {}",
-            response.status()
+            ServerStatus(response.status().to_string())
         );
         ensure!(
             response
                 .content_length()
                 .is_none_or(|length| length <= MAX_REMOTE_ENCODED_BYTES as u64),
-            "Image exceeds 16 MiB"
+            IMAGE_EXCEEDS_LIMIT
         );
         let mut bytes = Vec::new();
         while let Some(chunk) = response.chunk().await? {
             ensure!(
                 bytes.len().saturating_add(chunk.len()) <= MAX_REMOTE_ENCODED_BYTES,
-                "Image exceeds 16 MiB"
+                IMAGE_EXCEEDS_LIMIT
             );
             bytes.extend_from_slice(&chunk);
         }
-        ensure!(!bytes.is_empty(), "Image response is empty");
+        ensure!(!bytes.is_empty(), RESPONSE_EMPTY);
         return Ok(bytes);
     }
-    bail!("Too many image redirects")
+    bail!(TOO_MANY_REDIRECTS)
 }
 
 /// Read an explicitly requested native clipboard image. This can block on the
 /// clipboard owner; prefer a worker even when PNG encoding is split off.
 pub fn clipboard_image() -> Result<arboard::ImageData<'static>> {
-    let mut clipboard = arboard::Clipboard::new().context("Cannot open clipboard")?;
-    let image = clipboard.get_image().context("Clipboard has no image")?;
+    let mut clipboard = arboard::Clipboard::new().context(CANNOT_OPEN_CLIPBOARD)?;
+    let image = clipboard.get_image().context(CLIPBOARD_NO_IMAGE)?;
     // Validation belongs to the preview worker so image errors are shown instead of
     // falling through to ordinary text paste.
     Ok(image)
@@ -283,7 +374,7 @@ pub fn encode_clipboard_png(image: arboard::ImageData<'_>) -> Result<Vec<u8>> {
     dimensions(width, height)?;
     ensure!(
         image.bytes.len() == width as usize * height as usize * 4,
-        "Invalid clipboard image data"
+        INVALID_CLIPBOARD_DATA
     );
     let mut bytes = Vec::new();
     image::codecs::png::PngEncoder::new(&mut bytes).write_image(
@@ -292,10 +383,7 @@ pub fn encode_clipboard_png(image: arboard::ImageData<'_>) -> Result<Vec<u8>> {
         height,
         image::ExtendedColorType::Rgba8,
     )?;
-    ensure!(
-        bytes.len() <= MAX_ENCODED_BYTES,
-        "Clipboard image exceeds 3 MiB; choose a smaller image"
-    );
+    ensure!(bytes.len() <= MAX_ENCODED_BYTES, CLIPBOARD_TOO_LARGE);
     Ok(bytes)
 }
 

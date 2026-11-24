@@ -670,7 +670,7 @@ mod message_tests {
     fn render(language: Language, error: &str) -> String {
         match media_message(error) {
             Message::App(source, args) => format_in(language, source, &args),
-            Message::Raw(_) => panic!("capture errors retain a semantic key"),
+            Message::Raw(_) | Message::Server(_) => panic!("capture errors retain a semantic key"),
         }
     }
     #[test]

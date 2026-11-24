@@ -4,12 +4,43 @@ import { AvatarView, PresenceDot } from "avatar-view.slint";
 
 export struct FriendItem { user_id: string, nickname: string, status: string, status_label: string, avatar_text: string }
 
+component FriendsEmptyState inherits Rectangle {
+    in property <string> icon;
+    in property <string> title;
+    in property <string> hint;
+    in property <string> action;
+    callback action-clicked();
+    height: content.preferred-height + 48px;
+    content := VerticalLayout {
+        padding-top: 24px; padding-bottom: 24px; spacing: 10px; alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 56px; height: 56px; border-radius: 28px; background: Theme.bg-elevated; border-width: 1px; border-color: Theme.border;
+                Symbol { kind: root.icon; ink: Theme.text-muted; width: 26px; height: 26px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+            }
+        }
+        Text { text: root.title; color: Theme.text-primary; font-size: Math.max(13px, Theme.font-size * 1.0); font-weight: 600; horizontal-alignment: center; wrap: word-wrap; }
+        HorizontalLayout {
+            alignment: center;
+            Text { text: root.hint; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125); horizontal-alignment: center; wrap: word-wrap; max-width: 420px; }
+        }
+        if root.action != "" : HorizontalLayout {
+            alignment: center; padding-top: 6px;
+            ActionButton { text: root.action; primary: true; clicked => { root.action-clicked(); } }
+        }
+    }
+}
+
 export component FriendsPanel inherits Rectangle {
     in-out property <[FriendItem]> friends;
     in-out property <[FriendItem]> pending-requests;
     in-out property <[string]> blocked-users;
     in-out property <string> active-tab;
     in-out property <string> add-friend-input;
+    // Number of friends that are not offline; -1 when the host does not provide it.
+    in property <int> online-count: -1;
+    property <bool> can-add: root.add-friend-input != "";
     callback tab-changed(string);
     callback input-edited(string);
     callback add-friend(string);
@@ -37,9 +68,10 @@ export component FriendsPanel inherits Rectangle {
             padding: 22px; spacing: 16px;
             HorizontalLayout {
                 spacing: 9px;
-                ThemeInput { text <=> root.add-friend-input; placeholder-text: @tr("Friend ID"); edited(text) => { root.input-edited(text); } accepted => { root.add-friend(root.add-friend-input); } }
-                ActionButton { text: @tr("Add by ID"); height: 38px; clicked => { root.add-friend(root.add-friend-input); } }
+                friend-input := ThemeInput { text <=> root.add-friend-input; placeholder-text: @tr("Paste a friend's ID"); accessible-role: text-input; accessible-label: @tr("Friend ID"); edited(text) => { root.input-edited(text); } accepted => { if root.can-add { root.add-friend(root.add-friend-input); } } }
+                ActionButton { text: @tr("Add by ID"); height: 38px; primary: root.can-add; opacity: root.can-add ? 1.0 : 0.45; clicked => { if root.can-add { root.add-friend(root.add-friend-input); } } }
             }
+            Text { text: @tr("Your own ID is in Settings > Profile and keys. Copy it and share it, or paste a friend's ID here."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; }
             Text { text: root.active-tab == "pending" ? @tr("Incoming requests") : root.active-tab == "blocked" ? @tr("Blocked users") : root.active-tab == "online" ? @tr("Online friends") : @tr("All friends"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
             Flickable {
                 content-width: self.width;
@@ -81,9 +113,25 @@ export component FriendsPanel inherits Rectangle {
                         height: 40px;
                         Text { text: user; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); overflow: elide; }
                     }
-                    if root.friends.length == 0 && (root.active-tab == "all" || root.active-tab == "online") : Text { text: @tr("No friends yet. Add someone using their ID."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); wrap: word-wrap; }
-                    if root.pending-requests.length == 0 && root.active-tab == "pending" : Text { text: @tr("No new requests."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); }
-                    if root.blocked-users.length == 0 && root.active-tab == "blocked" : Text { text: @tr("No blocked users."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); }
+                    if root.active-tab == "all" && root.friends.length == 0 : FriendsEmptyState {
+                        icon: "users"; title: @tr("No friends yet");
+                        hint: @tr("Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above.");
+                        action: @tr("Enter a friend ID"); action-clicked => { friend-input.focus(); }
+                    }
+                    if root.active-tab == "online" && (root.friends.length == 0 || (root.online-count == 0)) : FriendsEmptyState {
+                        icon: "circle"; title: root.friends.length == 0 ? @tr("No friends yet") : @tr("Nobody is online");
+                        hint: root.friends.length == 0 ? @tr("Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above.") : @tr("None of your friends are online right now. Check the All tab to message them anyway.");
+                        action: root.friends.length == 0 ? @tr("Enter a friend ID") : @tr("Show all friends");
+                        action-clicked => { if root.friends.length == 0 { friend-input.focus(); } else { root.tab-changed("all"); } }
+                    }
+                    if root.active-tab == "pending" && root.pending-requests.length == 0 : FriendsEmptyState {
+                        icon: "user-plus"; title: @tr("No pending requests");
+                        hint: @tr("When someone sends you their friend request, it will show up here for you to accept or decline.");
+                    }
+                    if root.active-tab == "blocked" && root.blocked-users.length == 0 : FriendsEmptyState {
+                        icon: "ban"; title: @tr("No blocked users");
+                        hint: @tr("You haven't blocked anyone. Blocked people will be listed here.");
+                    }
                     Rectangle { vertical-stretch: 1; }
                 }
             }

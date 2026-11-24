@@ -142,6 +142,8 @@ pub fn format(source: &str, args: &[(&str, String)]) -> String {
 pub enum Message {
     App(&'static str, Vec<(&'static str, String)>),
     Raw(String),
+    /// Text sent by a server: translated when the catalogue knows it, shown as received otherwise.
+    Server(String),
 }
 impl Message {
     pub fn with(source: &'static str, args: Vec<(&'static str, String)>) -> Self {
@@ -163,6 +165,7 @@ impl std::fmt::Display for Message {
         match self {
             Self::App(source, args) => f.write_str(&format(source, args)),
             Self::Raw(value) => f.write_str(value),
+            Self::Server(value) => f.write_str(&text(value)),
         }
     }
 }
@@ -198,6 +201,7 @@ pub fn wire(window: &super::slint::MainWindow, persist: bool) {
             window.set_theme_error("".into());
             window.set_theme_status("".into());
             window.set_avatar_error("".into());
+            super::chat_media::refresh_language(&window);
         }
     });
 }

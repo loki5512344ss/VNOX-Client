@@ -148,6 +148,7 @@ export component MainWindow inherits Window {
     in-out property <[FriendItem]> pending-requests;
     in-out property <[string]> blocked-users;
     in-out property <string> friends-active-tab;
+    in-out property <int> friends-online-count: -1;
     in-out property <string> add-friend-input;
 
     in-out property <[VoiceMemberItem]> voice-members;
@@ -309,6 +310,8 @@ export component MainWindow inherits Window {
         connecting: root.connecting;
         auto-reconnect <=> root.auto-reconnect;
         node-name: root.node-name;
+        account-name: root.account-name;
+        sign-out => { root.account-sign-out(); }
         trust-kind: root.trust-kind;
         trust-address: root.trust-address;
         trust-received: root.trust-received;
@@ -435,6 +438,7 @@ export component MainWindow inherits Window {
         }
         if root.show-friends : FriendsPanel {
             friends: root.friends;
+            online-count: root.friends-online-count;
             pending-requests: root.pending-requests;
             blocked-users: root.blocked-users;
             active-tab <=> root.friends-active-tab;
@@ -547,17 +551,6 @@ export component MainWindow inherits Window {
                 export-keyfile(pass, confirm) => { root.export-keyfile(pass, confirm); }
                 import-keyfile(input, pass) => { root.import-keyfile(input, pass); }
             }
-
-    if root.account-authenticated && node-name == "" && !root.settings-open : Rectangle {
-        x: parent.width - self.width - 12px; y: 6px;
-        width: Math.min(340px, parent.width / 3); height: 32px;
-        background: Theme.bg-elevated; border-radius: 6px;
-        HorizontalLayout {
-            padding-left: 10px; padding-right: 4px; spacing: 8px;
-            Text { text: root.account-name; color: Theme.text-primary; font-size: 12px; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
-            ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; width: 28px; clicked => { root.account-sign-out(); } }
-        }
-    }
 
     if root.pending-delete-id != "" : Rectangle {
         background: Theme.overlay;

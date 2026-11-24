@@ -25,7 +25,7 @@ export component ManagementMenu inherits Rectangle {
             width: 264px; height: root.actions.length * 38px + 12px;
             x: Math.clamp(root.anchor-x * 1px, 8px, root.width - self.width - 8px);
             y: Math.clamp(root.anchor-y * 1px, 8px, root.height - self.height - 8px);
-            background: Theme.bg-elevated; border-radius: 8px; border-width: 1px; border-color: Theme.border;
+            background: Theme.bg-elevated; border-radius: 8px; border-width: 1px; border-color: Theme.line;
             TouchArea { }
             VerticalLayout {
                 padding: 6px; spacing: 2px;

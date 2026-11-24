@@ -107,15 +107,17 @@ export component SettingsWindow inherits Rectangle {
     callback reset-theme();
     callback import-theme(string);
     callback export-theme(string);
+    // Content column: centered, max 780px wide, 28px minimum gutter.
+    property <length> pane-pad: Math.max(28px, (self.width - 232px - 1px - 780px) / 2);
     background: Theme.bg-base;
     changed active-tab => { settings-scroll.content-y = 0px; }
     HorizontalLayout {
         spacing: 0;
         Rectangle {
-            width: 236px; background: Theme.bg-surface;
+            width: 232px; background: Theme.bg-surface;
             VerticalLayout {
-                padding-left: 16px; padding-right: 16px; padding-top: 32px; padding-bottom: 20px; spacing: 7px;
-                Text { text: @tr("Settings"); color: Theme.text-primary; font-size: Theme.font-size + 6px; font-weight: 700; height: 46px; }
+                padding-left: 12px; padding-right: 12px; padding-top: 24px; padding-bottom: 16px; spacing: 6px;
+                Text { text: @tr("Settings"); color: Theme.text-primary; font-size: Theme.font-size + 6px; font-weight: 700; height: 46px; horizontal-stretch: 1; overflow: elide; }
                 SettingsNav { label: @tr("Audio & microphone"); detail: @tr("Devices and voice input"); mark: "mic"; active: root.active-tab == "audio"; clicked => { root.active-tab = "audio"; } }
                 SettingsNav { label: @tr("Appearance"); detail: @tr("Themes, colours and text"); mark: "palette"; active: root.active-tab == "appearance"; clicked => { root.active-tab = "appearance"; } }
                 SettingsNav { label: @tr("Profile and keys"); detail: @tr("Security and backup"); mark: "user"; active: root.active-tab == "identity"; clicked => { root.active-tab = "identity"; } }
@@ -135,7 +137,7 @@ export component SettingsWindow inherits Rectangle {
             Rectangle {
                 height: 114px;
                 HorizontalLayout {
-                    padding-left: 34px; padding-right: 28px; padding-top: 29px; padding-bottom: 20px; spacing: 18px;
+                    padding-left: root.pane-pad; padding-right: 28px; padding-top: 29px; padding-bottom: 20px; spacing: 18px;
                     VerticalLayout {
                         spacing: 6px;
                         Text { text: root.active-tab == "appearance" ? @tr("Appearance") : root.active-tab == "identity" ? @tr("Profile and keys") : root.active-tab == "updates" ? @tr("Updates") : @tr("Audio & microphone"); color: Theme.text-primary; font-size: Theme.font-size + 12px; font-weight: 700; }
@@ -146,10 +148,13 @@ export component SettingsWindow inherits Rectangle {
                 }
             }
             Rectangle { height: 1px; background: Theme.border; }
-            settings-scroll := Flickable {
+            Rectangle {
+              vertical-stretch: 1;
+              clip: true;
+              settings-scroll := Flickable {
                 content-width: self.width;
                 VerticalLayout {
-                    padding-left: 34px; padding-right: 34px; padding-top: 28px; padding-bottom: 16px; spacing: 0;
+                    padding-left: root.pane-pad; padding-right: root.pane-pad; padding-top: 28px; padding-bottom: 16px; spacing: 0;
                     if root.active-tab == "audio" || (root.active-tab != "appearance" && root.active-tab != "identity" && root.active-tab != "updates") : AudioSettings {
                         input-devices: root.input-devices;
                         output-devices: root.output-devices;
@@ -229,6 +234,27 @@ export component SettingsWindow inherits Rectangle {
                         import-keyfile(input, pass) => { root.import-keyfile(input, pass); }
                     }
                 }
+              }
+              // Themed scrollbar, visible whenever content overflows.
+              if settings-scroll.content-height > settings-scroll.height : Rectangle {
+                  x: parent.width - self.width - 3px; y: 3px; width: 8px; height: parent.height - 6px;
+                  background: Theme.bg-rail; border-radius: 4px; opacity: 0.7;
+                  thumb := Rectangle {
+                      property <length> th: Math.max(32px, parent.height * settings-scroll.height / settings-scroll.content-height);
+                      width: parent.width; height: self.th; border-radius: 4px;
+                      background: bar-touch.has-hover || bar-touch.pressed ? Theme.accent : Theme.border;
+                      y: (parent.height - self.th) * (-settings-scroll.content-y) / Math.max(1px, settings-scroll.content-height - settings-scroll.height);
+                  }
+                  bar-touch := TouchArea {
+                      property <length> start-y;
+                      pointer-event(e) => { if e.kind == PointerEventKind.down { self.start-y = settings-scroll.content-y; } }
+                      moved => {
+                          if self.pressed {
+                              settings-scroll.content-y = Math.clamp(self.start-y - (self.mouse-y - self.pressed-y) * (settings-scroll.content-height - settings-scroll.height) / Math.max(1px, parent.height - thumb.th), -(settings-scroll.content-height - settings-scroll.height), 0px);
+                          }
+                      }
+                  }
+              }
             }
         }
     }

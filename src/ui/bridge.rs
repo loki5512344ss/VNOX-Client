@@ -374,6 +374,8 @@ fn sync_friends(window: &MainWindow, state: &UiState) {
             ),
         })
         .collect();
+    let online_count = friends.iter().filter(|f| f.status != "offline").count();
+    window.set_friends_online_count(i32::try_from(online_count).unwrap_or(i32::MAX));
     replace_model(window.get_friends(), friends, |model| {
         window.set_friends(model)
     });

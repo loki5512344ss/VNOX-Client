@@ -37,7 +37,7 @@ component ReactionChip inherits Rectangle {
     border-radius: 12px;
     background: root.reaction.mine ? Theme.accent.with-alpha(0.18) : touch.has-hover ? Theme.bg-hover : Theme.bg-interactive;
     border-width: 1px;
-    border-color: root.reaction.mine ? Theme.accent : Theme.border;
+    border-color: root.reaction.mine ? Theme.accent : Theme.line;
     accessible-role: button;
     accessible-label: root.reaction.emoji;
     content := HorizontalLayout {
@@ -113,19 +113,19 @@ export component MessageRow inherits Rectangle {
         }
         if root.actions-enabled && (row-touch.has-hover || row-focus.has-focus) : Rectangle {
             x: parent.width - self.width - 16px; y: 0px;
-            width: bar.preferred-width; height: 34px;
+            width: bar.preferred-width; height: 38px;
             background: Theme.bg-surface; border-radius: 8px;
-            border-width: 1px; border-color: Theme.border;
+            border-width: 1px; border-color: Theme.line;
             bar := HorizontalLayout {
                 padding: 2px; spacing: 2px;
                 QuickReaction { label: @tr("Like"); glyph: @image-url("assets/emoji/1f44d.png"); clicked => { root.react(root.message.message_id, "👍"); } }
                 QuickReaction { label: @tr("Heart"); glyph: @image-url("assets/emoji/2764-fe0f.png"); clicked => { root.react(root.message.message_id, "❤️"); } }
                 QuickReaction { label: @tr("Laugh"); glyph: @image-url("assets/emoji/1f602.png"); clicked => { root.react(root.message.message_id, "😂"); } }
-                Rectangle { width: 1px; background: Theme.border; }
-                ActionButton { text: @tr("Add reaction"); icon: "smile-plus"; quiet: true; width: 30px; height: 28px; clicked => { reaction-popup.show(); } }
-                ActionButton { text: @tr("Reply"); icon: "reply"; quiet: true; width: 30px; height: 28px; clicked => { root.reply-to-msg(root.message.message_id); } }
-                if root.message.is_own : ActionButton { text: @tr("Edit"); icon: "pencil"; quiet: true; width: 30px; height: 28px; clicked => { root.edit-msg(root.message.message_id); } }
-                if root.message.is_own : ActionButton { text: @tr("Delete"); icon: "trash-2"; danger: true; quiet: true; width: 30px; height: 28px; clicked => { root.delete-msg(root.message.message_id); } }
+                Rectangle { width: 1px; background: Theme.line; }
+                ActionButton { text: @tr("Add reaction"); icon: "smile-plus"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { reaction-popup.show(); } }
+                ActionButton { text: @tr("Reply"); icon: "reply"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.reply-to-msg(root.message.message_id); } }
+                if root.message.is_own : ActionButton { text: @tr("Edit"); icon: "pencil"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.edit-msg(root.message.message_id); } }
+                if root.message.is_own : ActionButton { text: @tr("Delete"); icon: "trash-2"; danger: true; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.delete-msg(root.message.message_id); } }
             }
         }
     }
@@ -176,10 +176,11 @@ export component ChatPanel inherits Rectangle {
     VerticalLayout {
         spacing: 0;
         Rectangle {
-            height: 56px; border-width: 1px; border-color: Theme.border;
+            height: 56px;
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
             HorizontalLayout {
                 padding-left: 22px; padding-right: 16px; spacing: 10px;
-                Symbol { kind: root.is-dm ? "at-sign" : "hash"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
+                Symbol { kind: root.is-dm ? "at-sign" : "hash"; ink: Theme.text-muted; width: Theme.icon-size; height: Theme.icon-size; y: (parent.height - self.height) / 2; }
                 Text { text: root.is-dm ? root.dm-partner-name : root.active-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; vertical-alignment: center; }
                 if root.e2ee-enabled : Text { text: @tr("End-to-end encrypted"); color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; }
@@ -191,14 +192,35 @@ export component ChatPanel inherits Rectangle {
             spacing: 0;
             VerticalLayout {
                 spacing: 0; horizontal-stretch: 1;
-                Flickable {
+                if root.messages.length == 0 : Rectangle {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        alignment: center; spacing: 12px; padding: 24px;
+                        Rectangle {
+                            height: 72px;
+                            Rectangle {
+                                width: 72px; height: 72px; x: (parent.width - self.width) / 2;
+                                border-radius: 36px; background: Theme.avatar-fill;
+                                border-width: 1px; border-color: Theme.avatar-ring;
+                                Symbol { kind: root.is-dm ? "at-sign" : "hash"; ink: Theme.text-primary; width: 36px; height: 36px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                            }
+                        }
+                        Text {
+                            text: root.is-dm ? root.dm-partner-name : @tr("Welcome to #{}", root.active-channel-name);
+                            color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.5); font-weight: 700;
+                            horizontal-alignment: center; wrap: word-wrap;
+                        }
+                        Text {
+                            text: root.is-dm ? @tr("No messages yet. Say hello.") : @tr("This is the start of the channel. Send the first message below.");
+                            color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.9375);
+                            horizontal-alignment: center; wrap: word-wrap;
+                        }
+                    }
+                }
+                if root.messages.length > 0 : Flickable {
                     content-width: self.width;
                     VerticalLayout {
                         spacing: 0;
-                        if root.messages.length == 0 : Text {
-                            text: root.is-dm ? @tr("No messages yet. Say hello.") : @tr("No messages in this channel yet.");
-                            color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.875); wrap: word-wrap;
-                        }
                         for msg in root.messages: MessageRow {
                             message: msg;
                             own-avatar: root.own-avatar;
@@ -241,7 +263,7 @@ export component ChatPanel inherits Rectangle {
                         width: parent.width - 40px;
                         height: Math.min(150px, Math.max(48px, editor.preferred-height + 22px));
                         background: Theme.bg-interactive; border-radius: 9px;
-                        border-width: 1px; border-color: editor.has-focus ? Theme.accent : Theme.border;
+                        border-width: 1px; border-color: editor.has-focus ? Theme.accent : Theme.line;
                         HorizontalLayout {
                             padding-left: 14px; padding-right: 8px; padding-top: 11px; padding-bottom: 11px; spacing: 6px;
                             editor := TextInput {
@@ -264,15 +286,15 @@ export component ChatPanel inherits Rectangle {
                             }
                             VerticalLayout {
                                 alignment: end;
-                                ActionButton { text: @tr("Paste image"); icon: "image"; quiet: true; width: 32px; height: 30px; clicked => { root.paste-image(); } }
+                                ActionButton { text: @tr("Paste image"); icon: "image"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.paste-image(); } }
                             }
                             VerticalLayout {
                                 alignment: end;
-                                ActionButton { text: @tr("Emoji"); icon: "smile"; quiet: true; width: 32px; height: 30px; clicked => { emoji-popup.show(); } }
+                                ActionButton { text: @tr("Emoji"); icon: "smile"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { emoji-popup.show(); } }
                             }
                             VerticalLayout {
                                 alignment: end;
-                                ActionButton { text: @tr("Send"); icon: "send"; primary: true; width: 32px; height: 30px; clicked => { root.send-message(root.is-dm ? "" : root.active-channel-id, root.input-text); } }
+                                ActionButton { text: @tr("Send"); icon: "send"; primary: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.send-message(root.is-dm ? "" : root.active-channel-id, root.input-text); } }
                             }
                         }
                         Text {
@@ -299,12 +321,13 @@ export component ChatPanel inherits Rectangle {
                 }
             }
             if root.members-visible && !root.is-dm : Rectangle {
-                width: 210px; background: Theme.bg-surface;
+                width: 211px; background: Theme.bg-surface;
+                Rectangle { x: 0px; width: 1px; background: Theme.line; }
                 Flickable {
                     content-width: self.width;
                     VerticalLayout {
                         padding: 16px; spacing: 10px;
-                        Text { text: @tr("{n} member" | "{n} members" % root.members.length); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); height: 28px; }
+                        Text { text: @tr("{n} member" | "{n} members" % root.members.length); color: Theme.text-secondary; font-size: Math.max(12px, Theme.font-size * 0.8125); font-weight: 700; height: 28px; }
                         for member in root.members: HorizontalLayout {
                             height: 40px; spacing: 10px;
                             Rectangle {

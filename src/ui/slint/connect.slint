@@ -16,6 +16,9 @@ export component ConnectScreen inherits Rectangle {
     callback remove-bookmark(string);
     callback add-bookmark(string);
     callback open-settings();
+    // Account controls live in the header row so they share one aligned grid with the settings button.
+    in property <string> account-name;
+    callback sign-out();
     // 0 none, 1 first use, 2 certificate fingerprint changed, 3 server identity changed
     in property <int> trust-kind: 0;
     in property <string> trust-address;
@@ -32,7 +35,12 @@ export component ConnectScreen inherits Rectangle {
             Image { source: @image-url("assets/vnox-mark.svg"); width: 32px; height: 32px; image-fit: contain; }
             Text { text: "Vnox"; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.1875); font-weight: 700; vertical-alignment: center; }
             Rectangle { horizontal-stretch: 1; }
-            VerticalLayout { alignment: center; ActionButton { text: @tr("Settings"); icon: "settings"; quiet: true; clicked => { root.open-settings(); } } }
+            HorizontalLayout {
+                spacing: 8px; alignment: end;
+                if root.account-name != "" : Text { text: root.account-name; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); overflow: elide; vertical-alignment: center; max-width: 240px; }
+                ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; quiet: true; width: 32px; height: 32px; clicked => { root.sign-out(); } }
+                ActionButton { text: @tr("Settings"); icon: "settings"; quiet: true; width: 32px; height: 32px; clicked => { root.open-settings(); } }
+            }
         }
         Rectangle { vertical-stretch: 1; }
         HorizontalLayout {
@@ -61,7 +69,7 @@ export component ConnectScreen inherits Rectangle {
                                 }
                             }
                         }
-                        if !root.connecting : ActionButton { text: @tr("Connect"); height: 40px; clicked => { root.connect(root.address-input); } }
+                        if !root.connecting : ActionButton { text: @tr("Connect"); primary: true; text-size: 14px; height: 40px; clicked => { root.connect(root.address-input); } }
                         if root.connecting : ActionButton { text: @tr("Cancel"); height: 40px; clicked => { root.disconnect(); } }
                     }
                     Rectangle {
@@ -93,7 +101,11 @@ export component ConnectScreen inherits Rectangle {
                         Rectangle { horizontal-stretch: 1; }
                         ActionButton { text: @tr("Save address"); icon: "plus"; labeled: true; quiet: true; clicked => { root.add-bookmark(root.address-input); } }
                     }
-                    if root.bookmarks.length == 0 : Text { text: @tr("No saved servers yet."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                    if root.bookmarks.length == 0 : VerticalLayout {
+                        padding-top: 8px; padding-bottom: 8px; spacing: 4px; alignment: center;
+                        Text { text: @tr("No saved servers yet."); color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; horizontal-alignment: center; }
+                        Text { text: @tr("Type an address above and choose Save address to keep it here for next time."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; wrap: word-wrap; }
+                    }
                     for server in root.bookmarks: HorizontalLayout {
                         height: 48px; spacing: 8px;
                         VerticalLayout {
@@ -148,7 +160,7 @@ export component ConnectScreen inherits Rectangle {
                             spacing: 9px; alignment: end;
                             if root.trust-kind != 1 : ActionButton { text: @tr("Forget this server"); danger: true; clicked => { root.trust-forget(); } }
                             ActionButton { text: root.trust-kind == 1 ? @tr("Cancel") : @tr("Close"); clicked => { root.trust-dismiss(); } }
-                            if root.trust-kind == 1 : ActionButton { text: @tr("Trust and connect"); active: true; clicked => { root.trust-accept(); } }
+                            if root.trust-kind == 1 : ActionButton { text: @tr("Trust and connect"); primary: true; clicked => { root.trust-accept(); } }
                         }
                     }
                 }
