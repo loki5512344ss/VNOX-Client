@@ -10,7 +10,7 @@ edition     = "2024"
 license     = "LGPL-3.0-or-later"
 authors     = ["VNOX Contributors"]
 repository  = "https://git.wihuk.pro/boba/VNOX-Client.git"
-rust-version = "1.94"
+rust-version = "1.96"
 default-run = "vnox-client"
 
 [lib]

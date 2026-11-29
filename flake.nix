@@ -4,14 +4,30 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
+    # Pins a Rust toolchain of our own: the nixpkgs rustc of whoever builds this
+    # flake can be older than what the dependency tree needs (kstring 2.x needs 1.96).
+    rust-overlay = {
+      url = "github:oxalica/rust-overlay";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { self, nixpkgs, flake-utils }:
+  outputs = { self, nixpkgs, flake-utils, rust-overlay }:
     flake-utils.lib.eachDefaultSystem (system:
       let
-        pkgs = nixpkgs.legacyPackages.${system};
+        pkgs = import nixpkgs {
+          inherit system;
+          overlays = [ rust-overlay.overlays.default ];
+        };
         lib = pkgs.lib;
         version = (lib.importTOML ./Cargo.toml).package.version;
+
+        # Stable toolchain from rust-overlay, not from the nixpkgs of the builder.
+        rustToolchain = pkgs.rust-bin.stable.latest.minimal;
+        rustPlatform = pkgs.makeRustPlatform {
+          cargo = rustToolchain;
+          rustc = rustToolchain;
+        };
 
         # Libraries that are only dlopen'ed at runtime (windowing, GL, input, audio).
         runtimeLibs = with pkgs; [
@@ -19,17 +35,17 @@
           libxkbcommon
           libglvnd
           vulkan-loader
-          xorg.libX11
-          xorg.libXcursor
-          xorg.libXi
-          xorg.libXrandr
+          libx11
+          libxcursor
+          libxi
+          libxrandr
           alsa-lib
           libpulseaudio
           pipewire
           dbus
         ];
 
-        vnox-client = pkgs.rustPlatform.buildRustPackage {
+        vnox-client = rustPlatform.buildRustPackage {
           pname = "vnox-client";
           inherit version;
 
@@ -89,7 +105,11 @@
 
         devShells.default = pkgs.mkShell {
           inputsFrom = [ vnox-client ];
-          packages = [ pkgs.cargo pkgs.rustc pkgs.rustfmt pkgs.clippy ];
+          packages = [
+            (pkgs.rust-bin.stable.latest.default.override {
+              extensions = [ "rust-src" "clippy" "rustfmt" ];
+            })
+          ];
           LD_LIBRARY_PATH = lib.makeLibraryPath runtimeLibs;
         };
 
