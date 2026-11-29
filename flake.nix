@@ -61,6 +61,19 @@
             protobuf
             cmake
             makeWrapper
+            copyDesktopItems
+          ];
+
+          # Launcher entry: share/applications/vnox-client.desktop
+          desktopItems = [
+            (pkgs.makeDesktopItem {
+              name = "vnox-client";
+              desktopName = "VNOX";
+              comment = "VNOX voice and chat client";
+              exec = "vnox-client";
+              terminal = false;
+              categories = [ "Network" "Chat" "Audio" ];
+            })
           ];
 
           buildInputs = with pkgs; [
