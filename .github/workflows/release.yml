@@ -1,0 +1,169 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+# Two jobs: `build` compiles code from the tag and has NO signing secret;
+# `publish` holds the signing key and only handles built artifacts.
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Preflight (tag, version, branch)
+        run: |
+          set -euo pipefail
+          # Only commits reachable from main may be released.
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::tagged commit is not on main, refusing to release"
+            exit 1
+          fi
+          case "$TAG" in v[0-9]*) ;; *) echo "::error::tag '$TAG' is not vX.Y.Z"; exit 1;; esac
+          VERSION="${TAG#v}"
+          # The first top-level `version =` line in Cargo.toml belongs to [package].
+          CARGO_VERSION=$(grep -m1 -E '^version[[:space:]]*=' Cargo.toml | cut -d'"' -f2)
+          if [ "$VERSION" != "$CARGO_VERSION" ]; then
+            echo "::error::tag version '$VERSION' differs from Cargo.toml version '$CARGO_VERSION'"
+            exit 1
+          fi
+          case "$VERSION" in *-*) CHANNEL=beta;; *) CHANNEL=stable;; esac
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          python3 scripts/release/extract_changelog.py "$VERSION" CHANGELOG.md > /dev/null
+          echo "releasing $VERSION on channel $CHANNEL"
+
+      - name: Install system dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config cmake protobuf-compiler zip python3 python3-cryptography \
+            libasound2-dev libopus-dev libudev-dev libssl-dev libfontconfig-dev \
+            libfreetype-dev libxkbcommon-dev libwayland-dev libdbus-1-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libgstreamer-plugins-bad1.0-dev libgstreamer-plugins-good1.0-dev \
+            gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+            gcc-mingw-w64-x86-64
+
+      - name: Install Rust stable with Windows target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-gnu
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build Linux x86_64
+        run: cargo build --release --locked --bin vnox-client
+
+      - name: Build Windows x86_64 (cross, windows-gnu)
+        # screen-capture is Linux only (its dependencies are cfg(target_os = "linux")),
+        # so it compiles to nothing on Windows.
+        run: cargo build --release --locked --target x86_64-pc-windows-gnu --bin vnox-client
+
+      - name: Package
+        run: |
+          set -euo pipefail
+          OUT="$PWD/dist"
+          mkdir -p "$OUT" stage
+          LIN="vnox-client-${VERSION}-linux-x86_64"
+          WIN="vnox-client-${VERSION}-windows-x86_64"
+
+          mkdir -p "stage/$LIN"
+          install -m 755 target/release/vnox-client "stage/$LIN/vnox-client"
+          cp LICENSE README.md "stage/$LIN/"
+          tar -C stage -czf "$OUT/$LIN.tar.gz" "$LIN"
+
+          mkdir -p "stage/$WIN"
+          cp target/x86_64-pc-windows-gnu/release/vnox-client.exe "stage/$WIN/"
+          cp LICENSE README.md "stage/$WIN/"
+          (cd stage && zip -qr "$OUT/$WIN.zip" "$WIN")
+
+          cd "$OUT"
+          sha256sum "$LIN.tar.gz" "$WIN.zip" > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      MIN_VERSION: ${{ vars.VNOX_MIN_VERSION }}
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive version
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          case "$VERSION" in *-*) CHANNEL=beta;; *) CHANNEL=stable;; esac
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
+          echo "LIN_ASSET=vnox-client-${VERSION}-linux-x86_64.tar.gz" >> "$GITHUB_ENV"
+          echo "WIN_ASSET=vnox-client-${VERSION}-windows-x86_64.zip" >> "$GITHUB_ENV"
+          python3 scripts/release/extract_changelog.py "$VERSION" CHANGELOG.md > "$RUNNER_TEMP/changelog.md"
+
+      - name: Install signing dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends python3-cryptography
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Verify artifacts match SHA256SUMS
+        run: cd dist && sha256sum -c SHA256SUMS
+
+      - name: Build and sign manifest
+        env:
+          VNOX_RELEASE_SIGNING_KEY: ${{ secrets.VNOX_RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VNOX_RELEASE_SIGNING_KEY:-}" ]; then
+            echo "::error::secret VNOX_RELEASE_SIGNING_KEY is not set, refusing to publish an unsigned release"
+            exit 1
+          fi
+          cd dist
+          python3 -I ../scripts/release/manifest.py build \
+            --version "$VERSION" --channel "$CHANNEL" \
+            --min-version "${MIN_VERSION:-0.0.0}" \
+            --base-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG" \
+            --dir . --out manifest.json \
+            "$LIN_ASSET=linux-x86_64" "$WIN_ASSET=windows-x86_64"
+          python3 -I ../scripts/release/manifest.py sign \
+            --manifest manifest.json --out manifest.json.sig
+          ls -l
+
+      - name: Create GitHub release and upload assets
+        run: |
+          set -euo pipefail
+          PRERELEASE=()
+          [ "$CHANNEL" = beta ] && PRERELEASE=(--prerelease)
+          gh release create "$TAG" dist/* \
+            --title "$TAG" --verify-tag \
+            --notes-file "$RUNNER_TEMP/changelog.md" "${PRERELEASE[@]}"
+          echo "release published: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG"

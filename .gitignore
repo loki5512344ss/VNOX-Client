@@ -5,7 +5,6 @@ target/
 .env
 .env.*
 !.env.example
-TODO.md
 
 # Local agent worktrees / tooling
 .claude/

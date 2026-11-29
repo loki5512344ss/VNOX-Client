@@ -77,6 +77,7 @@ async fn fetch(url: &str) -> anyhow::Result<(u32, u32, Vec<u8>)> {
         .get_or_init(|| tokio::sync::Semaphore::new(4))
         .acquire()
         .await?;
+    let _ = rustls::crypto::ring::default_provider().install_default();
     let client = reqwest::Client::builder()
         .user_agent("VNOX-Desktop/0.1")
         .no_proxy()

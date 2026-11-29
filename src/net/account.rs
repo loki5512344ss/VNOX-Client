@@ -96,6 +96,8 @@ fn now() -> i64 {
         .as_secs() as i64
 }
 fn client() -> Result<reqwest::Client> {
+    // reqwest uses `rustls-no-provider`: a process-wide ring provider must exist first.
+    let _ = rustls::crypto::ring::default_provider().install_default();
     Ok(reqwest::Client::builder()
         .https_only(true)
         .redirect(reqwest::redirect::Policy::none())

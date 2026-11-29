@@ -308,6 +308,7 @@ async fn fetch_inner(url: &str) -> Result<Vec<u8>> {
                 && addresses.iter().all(|a| public_ip(a.ip())),
             PRIVATE_ADDRESS_BLOCKED
         );
+        let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
