@@ -75,6 +75,16 @@ cpal (output device)
 
 Audio device selection is configurable in Settings → Voice and Settings → Audio Output.
 
+In voice calls, VNOX requests a 20 ms buffer for capture and playback only on
+backends where that setting is stream-local, and only within the range each device
+reports. CoreAudio on macOS and iOS keeps CPAL's default because a fixed request
+can change the device/session buffer preference. If stream creation or `play()`
+synchronously rejects the requested configuration, VNOX retries once with the
+same stream format and the backend-default buffer; other synchronous failures are
+reported without retry. Backend errors reported asynchronously are also reported
+without retry. The requested buffer is separate from the Opus frame size and is
+not total call latency.
+
 ---
 
 ## Design system

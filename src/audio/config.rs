@@ -1,7 +1,10 @@
 use anyhow::{Result, anyhow};
 use cpal::traits::DeviceTrait;
-use cpal::{SampleFormat, StreamConfig, SupportedStreamConfigRange};
-use tracing::info;
+use cpal::{
+    BufferSize, SampleFormat, StreamConfig, SupportedBufferSize, SupportedStreamConfig,
+    SupportedStreamConfigRange,
+};
+use tracing::{info, warn};
 
 pub const OPUS_RATE: u32 = 48_000;
 pub const FRAME_MS: u32 = 20;
@@ -35,6 +38,15 @@ pub struct AudioConfig {
 
 impl AudioConfig {
     pub fn find(device: &cpal::Device, is_input: bool) -> Result<Self> {
+        Self::find_with_buffer(device, is_input, false)
+    }
+
+    /// Selects a voice device config and requests about 20 ms of buffering when supported.
+    pub(super) fn find_for_voice(device: &cpal::Device, is_input: bool) -> Result<Self> {
+        Self::find_with_buffer(device, is_input, true)
+    }
+
+    fn find_with_buffer(device: &cpal::Device, is_input: bool, for_voice: bool) -> Result<Self> {
         let ranges: Vec<_> = if is_input {
             device.supported_input_configs()?.collect()
         } else {
@@ -45,7 +57,7 @@ impl AudioConfig {
         // Prefer 48 kHz (Opus native rate) with the fewest channels, mono first.
         let direction = if is_input { "in" } else { "out" };
         if let Some(range) = best_opus_range(&ranges) {
-            let stream = range.with_sample_rate(OPUS_RATE).config();
+            let stream = stream_config(&range.with_sample_rate(OPUS_RATE), for_voice);
             info!(
                 "audio {direction}: {OPUS_RATE} Hz {}ch f32",
                 stream.channels
@@ -73,7 +85,7 @@ impl AudioConfig {
         }
 
         let sample_rate = default.sample_rate();
-        let stream: StreamConfig = default.config();
+        let stream = stream_config(&default, for_voice);
         info!(
             "audio {direction}: {} Hz {}ch (will resample for Opus)",
             sample_rate, stream.channels
@@ -83,6 +95,70 @@ impl AudioConfig {
             sample_rate,
         })
     }
+}
+
+fn stream_config(supported: &SupportedStreamConfig, for_voice: bool) -> StreamConfig {
+    stream_config_for_platform(
+        supported,
+        for_voice,
+        cfg!(any(target_os = "macos", target_os = "ios")),
+    )
+}
+
+fn stream_config_for_platform(
+    supported: &SupportedStreamConfig,
+    for_voice: bool,
+    apple_platform: bool,
+) -> StreamConfig {
+    let mut stream = supported.config();
+    // Backend defaults can buffer seconds of audio. This device request is independent
+    // of the Opus frame size and the receiver's jitter buffer.
+    if for_voice
+        && !apple_platform
+        && let SupportedBufferSize::Range { min, max } = *supported.buffer_size()
+        && max >= min.max(1)
+    {
+        let frames = stream.sample_rate / 50; // 20 ms, in frames per channel.
+        stream.buffer_size = BufferSize::Fixed(frames.clamp(min.max(1), max));
+    }
+    stream
+}
+
+/// Opens and starts one stream, retrying a synchronous unsupported-config error with a default
+/// buffer. Errors reported asynchronously by the backend cannot be retried here.
+pub(super) fn start_voice_stream<T>(
+    mut config: StreamConfig,
+    direction: &str,
+    mut start: impl FnMut(StreamConfig) -> Result<T>,
+) -> Result<T> {
+    let stream = match start(config) {
+        Err(error)
+            if config.buffer_size != BufferSize::Default && is_unsupported_config(&error) =>
+        {
+            warn!(
+                direction,
+                requested_buffer = ?config.buffer_size,
+                error = %format_args!("{error:#}"),
+                "voice audio stream failed to start; retrying with the default buffer"
+            );
+            config.buffer_size = BufferSize::Default;
+            start(config)?
+        }
+        result => result?,
+    };
+    info!(
+        direction,
+        sample_rate = config.sample_rate,
+        requested_buffer = ?config.buffer_size,
+        "voice audio stream started"
+    );
+    Ok(stream)
+}
+
+fn is_unsupported_config(error: &anyhow::Error) -> bool {
+    error
+        .downcast_ref::<cpal::Error>()
+        .is_some_and(|error| error.kind() == cpal::ErrorKind::UnsupportedConfig)
 }
 
 /// Picks the f32 range that covers 48 kHz with the fewest channels (mono preferred).
@@ -131,12 +207,13 @@ pub fn resample_rate(input: &[f32], from_hz: u32, to_hz: u32) -> Vec<f32> {
 
 #[cfg(test)]
 mod tests {
+    use cpal::{BufferSize, StreamConfig, SupportedBufferSize, SupportedStreamConfig};
+
     use super::{
         OPUS_RATE, SampleFormat, SupportedStreamConfigRange, best_opus_range,
-        bitrate_bps_from_kbps, frame_ms_from_interval, jitter_ms_from_setting,
+        bitrate_bps_from_kbps, frame_ms_from_interval, jitter_ms_from_setting, start_voice_stream,
+        stream_config, stream_config_for_platform,
     };
-
-    use cpal::SupportedBufferSize;
 
     fn range(
         channels: u16,
@@ -171,6 +248,152 @@ mod tests {
         ];
         assert!(best_opus_range(&unusable).is_none());
         assert_eq!(OPUS_RATE, 48_000);
+    }
+
+    #[test]
+    fn voice_stream_requests_twenty_ms_at_device_rate_within_its_range() {
+        for (sample_rate, min, max, frames) in [
+            (48_000, 128, 4096, 960),
+            (44_100, 0, 4096, 882),
+            (48_000, 1024, 4096, 1024),
+            (48_000, 128, 512, 512),
+        ] {
+            let supported = SupportedStreamConfig::new(
+                2,
+                sample_rate,
+                SupportedBufferSize::Range { min, max },
+                SampleFormat::F32,
+            );
+            assert_eq!(
+                stream_config_for_platform(&supported, true, false),
+                StreamConfig {
+                    channels: 2,
+                    sample_rate,
+                    buffer_size: BufferSize::Fixed(frames),
+                }
+            );
+            assert_eq!(stream_config(&supported, false), supported.config());
+        }
+    }
+
+    #[test]
+    fn voice_stream_keeps_default_when_no_valid_buffer_range_is_reported() {
+        for size in [
+            SupportedBufferSize::Unknown,
+            SupportedBufferSize::Range { min: 0, max: 0 },
+            SupportedBufferSize::Range {
+                min: 1024,
+                max: 512,
+            },
+        ] {
+            let supported = SupportedStreamConfig::new(1, 48_000, size, SampleFormat::F32);
+            assert_eq!(stream_config(&supported, true), supported.config());
+        }
+    }
+
+    #[test]
+    fn voice_stream_uses_default_buffer_on_apple_and_fixed_buffer_elsewhere() {
+        let supported = SupportedStreamConfig::new(
+            2,
+            48_000,
+            SupportedBufferSize::Range {
+                min: 128,
+                max: 4096,
+            },
+            SampleFormat::F32,
+        );
+
+        assert_eq!(
+            stream_config_for_platform(&supported, true, true),
+            supported.config()
+        );
+        assert_eq!(
+            stream_config_for_platform(&supported, true, false).buffer_size,
+            BufferSize::Fixed(960)
+        );
+    }
+
+    const FIXED_STREAM: StreamConfig = StreamConfig {
+        channels: 2,
+        sample_rate: 44_100,
+        buffer_size: BufferSize::Fixed(882),
+    };
+    const DEFAULT_STREAM: StreamConfig = StreamConfig {
+        buffer_size: BufferSize::Default,
+        ..FIXED_STREAM
+    };
+
+    #[test]
+    fn voice_stream_keeps_fixed_buffer_when_start_succeeds() {
+        let mut attempts = Vec::new();
+        start_voice_stream(FIXED_STREAM, "capture", |config| {
+            attempts.push(config);
+            Ok(())
+        })
+        .expect("fixed stream started");
+
+        assert_eq!(attempts, [FIXED_STREAM]);
+    }
+
+    #[test]
+    fn voice_stream_retries_start_changing_only_the_buffer_size() {
+        let mut attempts = Vec::new();
+        start_voice_stream(FIXED_STREAM, "playback", |config| {
+            attempts.push(config);
+            if config.buffer_size != BufferSize::Default {
+                return Err(anyhow::Error::new(cpal::Error::new(
+                    cpal::ErrorKind::UnsupportedConfig,
+                ))
+                .context("backend rejected the fixed buffer"));
+            }
+            Ok(())
+        })
+        .expect("default stream started");
+
+        assert_eq!(attempts, [FIXED_STREAM, DEFAULT_STREAM]);
+    }
+
+    #[test]
+    fn voice_stream_does_not_retry_an_unrelated_start_error() {
+        let mut attempts = Vec::new();
+        let result = start_voice_stream(FIXED_STREAM, "playback", |config| {
+            attempts.push(config);
+            Err::<(), _>(anyhow::Error::new(cpal::Error::new(
+                cpal::ErrorKind::DeviceBusy,
+            )))
+        });
+
+        assert_eq!(attempts, [FIXED_STREAM]);
+        assert_eq!(
+            result
+                .unwrap_err()
+                .downcast_ref::<cpal::Error>()
+                .unwrap()
+                .kind(),
+            cpal::ErrorKind::DeviceBusy
+        );
+    }
+
+    #[test]
+    fn voice_stream_returns_default_error_without_retrying_default() {
+        for (initial, expected) in [
+            (FIXED_STREAM, &[FIXED_STREAM, DEFAULT_STREAM][..]),
+            (DEFAULT_STREAM, &[DEFAULT_STREAM][..]),
+        ] {
+            let mut attempts = Vec::new();
+            let result = start_voice_stream(initial, "capture", |config| {
+                attempts.push(config);
+                if config.buffer_size != BufferSize::Default {
+                    return Err(anyhow::Error::new(cpal::Error::new(
+                        cpal::ErrorKind::UnsupportedConfig,
+                    )));
+                }
+                Err::<(), _>(anyhow::anyhow!("default stream failed"))
+            });
+
+            assert_eq!(attempts, expected);
+            assert_eq!(result.unwrap_err().to_string(), "default stream failed");
+        }
     }
 
     #[test]

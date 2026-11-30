@@ -163,8 +163,8 @@ pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
         devices::device_name(&output)
     );
 
-    let in_cfg = config::AudioConfig::find(&input, true)?;
-    let out_cfg = config::AudioConfig::find(&output, false)?;
+    let in_cfg = config::AudioConfig::find_for_voice(&input, true)?;
+    let out_cfg = config::AudioConfig::find_for_voice(&output, false)?;
     let frame_ms = config::frame_ms_from_interval(cfg.packet_interval);
     let microphone_tap = media::MicrophoneTap::default();
     let tap_capture = microphone_tap.clone();

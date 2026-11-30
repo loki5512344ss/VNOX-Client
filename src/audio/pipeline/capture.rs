@@ -2,7 +2,7 @@ use anyhow::{Context, Result};
 use cpal::traits::{DeviceTrait, StreamTrait};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
-use tracing::{info, warn};
+use tracing::warn;
 
 use crate::audio::{
     EncodedFrame,
@@ -41,40 +41,44 @@ pub fn run(
     let needs_resample = cfg.sample_rate != OPUS_RATE;
     let in_channels = cfg.stream.channels as usize;
 
-    let buf: Arc<Mutex<Vec<f32>>> = Arc::new(Mutex::new(Vec::new()));
-    let buf2 = buf.clone();
     let mut voice_seq: u32 = 0;
     let mut timestamp: u32 = 0;
 
-    let error_diagnostics = diagnostics.clone();
-    let stream = device
-        .build_input_stream(
-            cfg.stream,
-            move |data: &[f32], _| {
-                let mut b = buf2.lock().unwrap();
-                if in_channels <= 1 {
-                    b.extend_from_slice(data);
-                } else {
-                    for frame in data.chunks(in_channels) {
-                        let sum: f32 = frame.iter().sum();
-                        b.push(sum / in_channels as f32);
-                    }
-                }
-            },
-            move |e| {
-                error_diagnostics.report(
-                    AudioStage::Capture,
-                    false,
-                    format!("microphone stream: {e}"),
+    let (_stream, buf) = config::start_voice_stream(cfg.stream, "capture", |stream_config| {
+        let (stream, buf) = with_capture_attempt(|buf| {
+            let buf2 = buf.clone();
+            let error_diagnostics = diagnostics.clone();
+            let stream = device
+                .build_input_stream(
+                    stream_config,
+                    move |data: &[f32], _| {
+                        let mut b = buf2.lock().unwrap();
+                        if in_channels <= 1 {
+                            b.extend_from_slice(data);
+                        } else {
+                            for frame in data.chunks(in_channels) {
+                                let sum: f32 = frame.iter().sum();
+                                b.push(sum / in_channels as f32);
+                            }
+                        }
+                    },
+                    move |e| {
+                        error_diagnostics.report(
+                            AudioStage::Capture,
+                            false,
+                            format!("microphone stream: {e}"),
+                        )
+                    },
+                    None,
                 )
-            },
-            None,
-        )
-        .context("cannot open the microphone stream")?;
-    stream
-        .play()
-        .context("cannot start the microphone stream")?;
-    info!("capture started ({} Hz)", cfg.sample_rate);
+                .context("cannot open the microphone stream")?;
+            stream
+                .play()
+                .context("cannot start the microphone stream")?;
+            Ok(stream)
+        })?;
+        Ok((stream, buf))
+    })?;
     let mut vad = VoiceActivity::default();
     let mut speaking_indicator = VoiceActivity::default();
     let mut silent_frames: u32 = 0;
@@ -164,6 +168,14 @@ fn raw_peak(samples: &[f32]) -> f32 {
     samples.iter().fold(0.0f32, |peak, s| peak.max(s.abs()))
 }
 
+fn with_capture_attempt<T>(
+    start: impl FnOnce(Arc<Mutex<Vec<f32>>>) -> Result<T>,
+) -> Result<(T, Arc<Mutex<Vec<f32>>>)> {
+    let buffer = Arc::new(Mutex::new(Vec::new()));
+    let stream = start(Arc::clone(&buffer))?;
+    Ok((stream, buffer))
+}
+
 fn speech_indicator(
     pcm: &[f32],
     transmitting: bool,
@@ -194,7 +206,44 @@ fn apply_bitrate(
 
 #[cfg(test)]
 mod tests {
-    use super::{VoiceActivity, frame_samples_at, speech_indicator};
+    use std::sync::Arc;
+
+    use super::{VoiceActivity, frame_samples_at, speech_indicator, with_capture_attempt};
+    use crate::audio::config::start_voice_stream;
+
+    const FIXED_STREAM: cpal::StreamConfig = cpal::StreamConfig {
+        channels: 1,
+        sample_rate: 48_000,
+        buffer_size: cpal::BufferSize::Fixed(960),
+    };
+
+    #[test]
+    fn failed_capture_attempt_samples_are_not_reused_by_retry() {
+        let mut attempts = 0;
+        let mut failed_callback_buffer = None;
+        let (_, retry_buffer) = start_voice_stream(FIXED_STREAM, "capture", |_| {
+            with_capture_attempt(|buffer| {
+                attempts += 1;
+                if attempts == 1 {
+                    buffer.lock().unwrap().extend_from_slice(&[0.25, 0.5]);
+                    failed_callback_buffer = Some(Arc::clone(&buffer));
+                    Err(anyhow::Error::new(cpal::Error::new(
+                        cpal::ErrorKind::UnsupportedConfig,
+                    )))
+                } else {
+                    Ok(())
+                }
+            })
+        })
+        .expect("the default-buffer retry starts");
+
+        assert_eq!(attempts, 2);
+        assert_eq!(
+            *failed_callback_buffer.unwrap().lock().unwrap(),
+            [0.25, 0.5]
+        );
+        assert!(retry_buffer.lock().unwrap().is_empty());
+    }
 
     #[test]
     fn open_microphone_silence_does_not_light_the_speaking_ring() {
