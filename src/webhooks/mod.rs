@@ -2,4 +2,9 @@
 mod controller;
 pub use controller::{Controller, Error, Form, Kind, Scope};
 #[cfg(test)]
-mod tests;
+mod tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/webhooks__tests.rs"
+    ));
+}

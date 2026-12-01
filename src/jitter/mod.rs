@@ -97,4 +97,9 @@ pub struct BufferedPacket {
 }
 
 #[cfg(test)]
-mod tests;
+mod tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/jitter__tests.rs"
+    ));
+}

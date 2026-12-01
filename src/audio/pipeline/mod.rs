@@ -5,7 +5,7 @@ pub use media::MediaMixer;
 mod playback;
 
 use std::sync::{
-    Arc, Mutex,
+    Arc, Mutex, MutexGuard,
     atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering},
     mpsc::{self, Receiver, Sender},
 };
@@ -16,6 +16,12 @@ use crate::audio::{
     diagnostics::{AudioIssue, AudioStage, AudioStats, Diagnostics},
     processing::TransmitGate,
 };
+
+fn lock_unpoisoned<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 pub use playback::JitterConfig;
 
@@ -135,15 +141,15 @@ impl AudioPipeline {
     }
 
     pub fn sync_controls(&self, sync: AudioSync) {
-        let mut g = self.gate.lock().unwrap();
+        let mut g = lock_unpoisoned(&self.gate);
         g.mic_enabled = sync.mic_enabled;
         g.vad_mode = sync.vad_mode.min(2) as u8;
         g.vad_threshold = sync.vad_threshold;
         g.input_volume = sync.input_volume;
         g.ptt_held = sync.ptt_held;
         g.noise_suppress = sync.noise_suppress;
-        *self.output_volume.lock().unwrap() = sync.output_volume;
-        *self.jitter_cfg.lock().unwrap() = JitterConfig {
+        *lock_unpoisoned(&self.output_volume) = sync.output_volume;
+        *lock_unpoisoned(&self.jitter_cfg) = JitterConfig {
             target_ms: config::jitter_ms_from_setting(sync.jitter_size),
             adaptive: sync.adaptive_buffer,
         };

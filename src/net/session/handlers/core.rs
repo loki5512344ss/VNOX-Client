@@ -10,7 +10,14 @@ use crate::identity::Identity;
 use crate::net::wire;
 use crate::net::{
     framing, handshake, internal,
-    payloads::*,
+    payloads::{
+        ChannelCreatePayload, ChannelDeletePayload, ChannelEditPayload, ChannelStatePayload,
+        Disconnect, JoinChannelPayload, LeaveChannelPayload, PID_ATTACHMENT_FETCH,
+        PID_CHANNEL_CREATE, PID_CHANNEL_DELETE, PID_CHANNEL_EDIT, PID_CHANNEL_LIST,
+        PID_CHANNEL_STATE, PID_CLIENT_FEATURES, PID_DISCONNECT, PID_JOIN_CHANNEL,
+        PID_LEAVE_CHANNEL, PID_NODE_SETTINGS_REQUEST, PID_NODE_SETTINGS_RESULT, PID_PING,
+        PID_READ_RECEIPT, PID_VOICE_SESSION, PID_VOICE_STATE, PingPayload, ReadReceipt,
+    },
     trust::TrustStore,
     types::{NetCommand, NetEvent},
 };
@@ -158,7 +165,12 @@ pub async fn session_loop(
                     }
                 }
             }
-            result = async { profile_job.task.as_mut().expect("guarded profile job").await }, if live_profiles && profile_job.task.is_some() => {
+            result = async {
+                match profile_job.task.as_mut() {
+                    Some(task) => task.await,
+                    None => std::future::pending().await,
+                }
+            }, if live_profiles && profile_job.task.is_some() => {
                 profile_job.task = None;
                 let latest = crate::net::account::latest_profile().filter(|update|update.public_key == identity.pubkey_hex && update.epoch == crate::net::account::enrollment_epoch());
                 match result {
@@ -360,47 +372,8 @@ fn command_for_session(command: NetCommand, current: &str) -> Option<NetCommand>
 
 #[cfg(test)]
 mod session_fence_tests {
-    use super::*;
-    #[test]
-    fn admin_mutations_survive_only_the_session_that_prepared_them() {
-        for current in ["original-session", "new-session-after-switch"] {
-            let commands = [
-                NetCommand::ChannelCreate {
-                    channel_id: "global".into(),
-                    channel_name: "Global".into(),
-                    kind: "text".into(),
-                    guild_id: None,
-                    parent_id: None,
-                    position: 0,
-                },
-                NetCommand::ChannelEdit {
-                    channel_id: "global".into(),
-                    channel_name: "Renamed".into(),
-                    parent_id: None,
-                    position: None,
-                },
-                NetCommand::ChannelDelete {
-                    channel_id: "global".into(),
-                },
-            ];
-            for command in commands {
-                let command = NetCommand::ForSession {
-                    session_id: "original-session".into(),
-                    command: Box::new(command),
-                };
-                assert_eq!(
-                    command_for_session(command, current).is_some(),
-                    current == "original-session"
-                );
-            }
-        }
-        let command = NetCommand::ForSession {
-            session_id: "original-session".into(),
-            command: Box::new(NetCommand::Connect {
-                address: "another-node".into(),
-                auto_reconnect: true,
-            }),
-        };
-        assert!(command_for_session(command, "original-session").is_none());
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/net__session__handlers__core__session_fence_tests.rs"
+    ));
 }

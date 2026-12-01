@@ -90,8 +90,13 @@ pub fn set_language(language: Language) {
 fn catalog() -> &'static BTreeMap<String, serde_json::Value> {
     static CATALOG: OnceLock<BTreeMap<String, serde_json::Value>> = OnceLock::new();
     CATALOG.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../translations/ru.json"))
-            .expect("validated bundled translation catalog")
+        match serde_json::from_str(include_str!("../../../translations/ru.json")) {
+            Ok(catalog) => catalog,
+            Err(error) => {
+                tracing::error!(%error, "could not load bundled translation catalog");
+                BTreeMap::new()
+            }
+        }
     })
 }
 pub fn text_in(language: Language, source: &str) -> String {
@@ -207,35 +212,8 @@ pub fn wire(window: &super::slint::MainWindow, persist: bool) {
 }
 #[cfg(test)]
 mod tests {
-    use super::*;
-    #[test]
-    fn locale_resolution_and_invalid_preferences_fall_back() {
-        assert_eq!(language_from_locale("ru_RU.UTF-8"), Language::Russian);
-        assert_eq!(language_from_locale("ru-UA"), Language::Russian);
-        assert_eq!(language_from_locale("pl_PL.UTF-8"), Language::English);
-        assert_eq!(
-            Preferences {
-                language: "uk".into()
-            }
-            .choice(),
-            "system"
-        );
-        assert_eq!(
-            serde_json::from_str::<Preferences>("{}").unwrap().choice(),
-            "system"
-        );
-    }
-    #[test]
-    fn interpolation_does_not_translate_or_reprocess_untrusted_values() {
-        assert_eq!(
-            format_in(
-                Language::Russian,
-                "Connection lost: {reason}",
-                &[("reason", "{reason} Reply online".into())]
-            ),
-            "Соединение потеряно: {reason} Reply online"
-        );
-        assert_eq!(text_in(Language::English, "Settings"), "Settings");
-        assert_eq!(text_in(Language::Russian, "Settings"), "Настройки");
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__i18n__mod__tests.rs"
+    ));
 }

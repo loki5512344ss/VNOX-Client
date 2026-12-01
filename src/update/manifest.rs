@@ -90,55 +90,17 @@ pub fn parse_version(text: &str) -> Result<Version, UpdateError> {
 }
 
 #[cfg(test)]
-pub(crate) fn sample(version: &str, url: &str, sha256: &str, size: u64) -> Manifest {
-    Manifest {
-        schema: SCHEMA,
-        product: PRODUCT.into(),
-        version: version.into(),
-        channel: "stable".into(),
-        min_version: "0.1.0".into(),
-        published_at: "2026-11-01T00:00:00Z".into(),
-        artifacts: vec![Artifact {
-            name: "artifact".into(),
-            platform: format!("{}-{}", std::env::consts::OS, std::env::consts::ARCH),
-            url: url.into(),
-            sha256: sha256.into(),
-            size,
-        }],
-    }
+pub(crate) mod test_support {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/update__manifest__test_support.rs"
+    ));
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::keys::test_keys::{public, sign};
-    use super::*;
-
-    #[test]
-    fn signed_manifest_parses() {
-        let bytes =
-            serde_json::to_vec(&sample("0.2.0", "https://git.wihuk.pro/x", "ab", 1)).unwrap();
-        let manifest = Manifest::verify_and_parse(&[public()], &bytes, &sign(&bytes)).unwrap();
-        assert_eq!(manifest.version().unwrap(), Version::new(0, 2, 0));
-    }
-
-    #[test]
-    fn tampered_manifest_is_rejected_before_parsing() {
-        let mut bytes =
-            serde_json::to_vec(&sample("0.2.0", "https://git.wihuk.pro/x", "ab", 1)).unwrap();
-        let sig = sign(&bytes);
-        bytes[2] ^= 0x20;
-        assert!(matches!(
-            Manifest::verify_and_parse(&[public()], &bytes, &sig),
-            Err(UpdateError::BadSignature)
-        ));
-    }
-
-    #[test]
-    fn signed_garbage_is_a_manifest_error() {
-        let bytes = b"not json";
-        assert!(matches!(
-            Manifest::verify_and_parse(&[public()], bytes, &sign(bytes)),
-            Err(UpdateError::Manifest(_))
-        ));
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/update__manifest__tests.rs"
+    ));
 }

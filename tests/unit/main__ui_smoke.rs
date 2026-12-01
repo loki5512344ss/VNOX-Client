@@ -1,5 +1,6 @@
-//! Headless checks for native editor/state bindings and renderable shell geometry.
-use super::*;
+use super::{AppState, ConnState, MainWindow, Rc, RefCell, UiState, identity, net, ui, wire_signals};
+
+// Headless checks for native editor/state bindings and renderable shell geometry.
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PlatformError, PointerEventButton, WindowAdapter, WindowEvent};
 use slint::{Model, PhysicalSize, Rgb8Pixel, SharedPixelBuffer};
@@ -321,7 +322,7 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     window.invoke_theme_selected("dark".into());
     let saved_background = window.global::<ui::slint::Theme>().get_bg_base();
     window.invoke_theme_selected("custom".into());
-    let custom_css = include_str!("../examples/themes/forest.css");
+    let custom_css = include_str!("../../examples/themes/forest.css");
     window.set_theme_css(custom_css.into());
     window.invoke_preview_theme(custom_css.into());
     assert!(window.get_theme_preview());
@@ -453,7 +454,7 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     render(&window, &surface, "native-voice");
     // Every screen must render with all built-in themes and the custom one, without leftovers
     // of the default palette (grey patches, wrong backgrounds). Snapshots are reviewed by eye.
-    let forest = include_str!("../examples/themes/forest.css");
+    let forest = include_str!("../../examples/themes/forest.css");
     for mode in ui::appearance::BUILTIN_THEME_IDS
         .into_iter()
         .chain(["custom"])
@@ -680,3 +681,4 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     render(&window, &surface, "forum-topic-open");
     window.hide().unwrap();
 }
+use slint::ComponentHandle;

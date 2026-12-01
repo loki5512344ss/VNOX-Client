@@ -565,66 +565,16 @@ fn source_key(source: &str, state: &crate::AppState) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::ui::i18n::{Language, text_in};
-
-    #[test]
-    fn image_messages_resolve_to_russian() {
-        let mut sources = chat_images::catalogue_sources();
-        sources.extend([
-            LOADING_IMAGE,
-            DECODING_IMAGE,
-            PREVIEW_CACHE_FULL,
-            IMAGE_UNAVAILABLE,
-            IMAGE_TIMED_OUT,
-            IMAGE_QUEUE_FULL,
-            CANNOT_PASTE,
-            WAIT_FOR_OPERATION,
-            ATTACHMENTS_IN_CHANNELS,
-            PREPARING_IMAGE,
-            SELECT_ORIGINAL_CHANNEL,
-            SENDING_IMAGE,
-            IMAGE_READY,
-            DELIVERY_UNCONFIRMED,
-        ]);
-        for source in sources {
-            assert_ne!(text_in(Language::Russian, source), source, "{source}");
-        }
-    }
-
-    #[test]
-    fn loading_sentinel_survives_translation() {
-        let entry = Entry::new(LOADING_IMAGE);
-        assert!(entry.loading());
-        assert!(!Entry::new(IMAGE_TIMED_OUT).loading());
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__chat_media__tests.rs"
+    ));
 }
 
 #[cfg(test)]
 mod server_text_tests {
-    use super::*;
-    use crate::ui::i18n::{Language, text_in};
-
-    /// Texts the gateway sends for forum and attachment failures (VNOX-Server handlers).
-    const SERVER_TEXTS: &[&str] = &[
-        "image attachments require a text channel",
-        "guild membership required",
-        "MESSAGE_SEND permission required",
-        "image request rate limit reached",
-        "image not found",
-        "forum not found",
-        "forum requests are too frequent",
-        "topic not found in this forum",
-    ];
-
-    #[test]
-    fn known_server_texts_translate_and_unknown_ones_are_shown_as_received() {
-        for source in SERVER_TEXTS {
-            assert_ne!(text_in(Language::Russian, source), *source, "{source}");
-        }
-        assert_eq!(
-            Message::Server("something new from a newer server".into()).to_string(),
-            "something new from a newer server"
-        );
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__chat_media__server_text_tests.rs"
+    ));
 }

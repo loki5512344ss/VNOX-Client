@@ -36,7 +36,9 @@ pub fn decode_frame(bytes: &[u8]) -> Result<RawPacket> {
     if bytes.len() < HDR_SIZE {
         return Err(anyhow!("frame too short"));
     }
-    let hdr: [u8; HDR_SIZE] = bytes[..HDR_SIZE].try_into().expect("header length");
+    let hdr: [u8; HDR_SIZE] = bytes[..HDR_SIZE]
+        .try_into()
+        .map_err(|_| anyhow!("frame header has an invalid length"))?;
     let (packet_id, flags, sequence, payload_length) = parse_header(&hdr)?;
     if flags != 0 {
         return Err(anyhow!("unexpected frame flags"));
@@ -88,33 +90,8 @@ pub mod io;
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::net::payloads::PID_PING;
-
-    #[test]
-    fn encode_decode_roundtrip() {
-        let payload = br#"{"ping":true}"#;
-        let mut seq = 7u32;
-        let frame = encode_frame(PID_PING, &mut seq, payload);
-        assert_eq!(seq, 8);
-        let pkt = decode_frame(&frame).unwrap();
-        assert_eq!(pkt.packet_id, PID_PING);
-        assert_eq!(pkt.payload, payload);
-    }
-
-    #[test]
-    fn decode_rejects_oversized_length() {
-        let mut hdr = [0u8; HDR_SIZE];
-        hdr[0..2].copy_from_slice(&PID_PING.to_be_bytes());
-        hdr[8..12].copy_from_slice(&(MAX_PAYLOAD + 1).to_be_bytes());
-        assert!(decode_frame(&hdr).is_err());
-    }
-
-    #[test]
-    fn decode_rejects_truncated_body() {
-        let mut seq = 0u32;
-        let frame = encode_frame(PID_PING, &mut seq, b"x");
-        let truncated = &frame[..frame.len() - 1];
-        assert!(decode_frame(truncated).is_err());
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/net__framing__mod__tests.rs"
+    ));
 }

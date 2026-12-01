@@ -50,8 +50,8 @@ pub fn run(
                 stream_config,
                 move |out: &mut [f32], _| {
                     render_if_started(out, &callback_started, |out| {
-                        let gain = (*vol2.lock().unwrap() / 100.0).clamp(0.0, 2.0);
-                        let mut buf = pb2.lock().unwrap();
+                        let gain = (*super::lock_unpoisoned(&vol2) / 100.0).clamp(0.0, 2.0);
+                        let mut buf = super::lock_unpoisoned(&pb2);
                         if out_channels == 1 {
                             let n = buf.len().min(out.len());
                             for (o, s) in out[..n].iter_mut().zip(buf[..n].iter()) {
@@ -110,13 +110,13 @@ pub fn run(
     })?;
 
     let clock = Instant::now();
-    let initial = jitter_cfg.lock().unwrap();
+    let initial = super::lock_unpoisoned(&jitter_cfg);
     let mut jitter = JitterBuffer::new(initial.target_ms, initial.adaptive);
     drop(initial);
     let mut stream_open = true;
 
     while stream_open || !jitter.is_empty() {
-        let cfg_now = jitter_cfg.lock().unwrap().clone();
+        let cfg_now = super::lock_unpoisoned(&jitter_cfg).clone();
         jitter.set_target_ms(cfg_now.target_ms);
         if jitter.is_adaptive() != cfg_now.adaptive {
             let target = jitter.target_ms();
@@ -190,7 +190,7 @@ fn decode_into_playback(
             } else {
                 pcm
             };
-            pb.lock().unwrap().extend_from_slice(&samples);
+            super::lock_unpoisoned(pb).extend_from_slice(&samples);
             diagnostics.count_decoded();
         }
         Err(e) => warn!("decode: {e}"),
@@ -207,43 +207,8 @@ fn render_if_started(output: &mut [f32], started: &AtomicBool, render: impl FnOn
 
 #[cfg(test)]
 mod tests {
-    use std::collections::VecDeque;
-    use std::sync::{Arc, Mutex, atomic::AtomicBool};
-
-    use super::render_if_started;
-    use crate::audio::pipeline::{effects::EffectQueue, media::MediaMixer};
-
-    #[test]
-    fn failed_playback_attempt_does_not_consume_shared_audio_queues() {
-        let started = AtomicBool::new(false);
-        let voice = Arc::new(Mutex::new(vec![0.5]));
-        let effects = EffectQueue::new(48_000);
-        effects.push(&[0.25]);
-        let media = MediaMixer::new(48_000);
-        media
-            .queues
-            .lock()
-            .unwrap()
-            .insert("track".to_owned(), VecDeque::from([[0.125, 0.125]]));
-        let mut output = [1.0; 2];
-
-        render_if_started(&mut output, &started, |out| {
-            voice.lock().unwrap().clear();
-            effects.mix_into(out, 2);
-            media
-                .queues
-                .lock()
-                .unwrap()
-                .get_mut("track")
-                .unwrap()
-                .pop_front();
-        });
-
-        assert_eq!(output, [0.0; 2]);
-        assert_eq!(*voice.lock().unwrap(), [0.5]);
-        let mut later_output = [0.0; 2];
-        effects.mix_into(&mut later_output, 2);
-        assert_eq!(later_output, [0.25; 2]);
-        assert_eq!(media.queues.lock().unwrap()["track"].len(), 1);
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/audio__pipeline__playback__tests.rs"
+    ));
 }

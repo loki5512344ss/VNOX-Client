@@ -1,4 +1,4 @@
-//! A tiny local HTTP server for updater tests. No real network is used.
+// A tiny local HTTP server for updater tests. No real network is used.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};

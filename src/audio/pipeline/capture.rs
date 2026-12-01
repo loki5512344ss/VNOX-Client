@@ -52,7 +52,7 @@ pub fn run(
                 .build_input_stream(
                     stream_config,
                     move |data: &[f32], _| {
-                        let mut b = buf2.lock().unwrap();
+                        let mut b = super::lock_unpoisoned(&buf2);
                         if in_channels <= 1 {
                             b.extend_from_slice(data);
                         } else {
@@ -86,7 +86,7 @@ pub fn run(
 
     while !stopped.load(Ordering::Acquire) {
         std::thread::sleep(std::time::Duration::from_millis(5));
-        let mut b = buf.lock().unwrap();
+        let mut b = super::lock_unpoisoned(&buf);
         while b.len() >= capture_frame {
             let raw: Vec<f32> = b.drain(..capture_frame).collect();
             drop(b);
@@ -121,7 +121,7 @@ pub fn run(
                 silence_reported = false;
             }
 
-            let gate_snapshot = gate.lock().unwrap().clone();
+            let gate_snapshot = super::lock_unpoisoned(&gate).clone();
             TransmitGate::apply_input_volume(&mut pcm, gate_snapshot.input_volume);
             if gate_snapshot.noise_suppress {
                 denoise.process(&mut pcm);
@@ -130,7 +130,7 @@ pub fn run(
             let speaking = speech_indicator(&pcm, transmitting, &mut speaking_indicator, frame_ms);
             local_speaking.store(speaking, Ordering::Relaxed);
             if !transmitting {
-                b = buf.lock().unwrap();
+                b = super::lock_unpoisoned(&buf);
                 continue;
             }
 
@@ -158,7 +158,7 @@ pub fn run(
                 }
                 Err(e) => warn!("encode: {e}"),
             }
-            b = buf.lock().unwrap();
+            b = super::lock_unpoisoned(&buf);
         }
     }
     Ok(())
@@ -206,57 +206,8 @@ fn apply_bitrate(
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-
-    use super::{VoiceActivity, frame_samples_at, speech_indicator, with_capture_attempt};
-    use crate::audio::config::start_voice_stream;
-
-    const FIXED_STREAM: cpal::StreamConfig = cpal::StreamConfig {
-        channels: 1,
-        sample_rate: 48_000,
-        buffer_size: cpal::BufferSize::Fixed(960),
-    };
-
-    #[test]
-    fn failed_capture_attempt_samples_are_not_reused_by_retry() {
-        let mut attempts = 0;
-        let mut failed_callback_buffer = None;
-        let (_, retry_buffer) = start_voice_stream(FIXED_STREAM, "capture", |_| {
-            with_capture_attempt(|buffer| {
-                attempts += 1;
-                if attempts == 1 {
-                    buffer.lock().unwrap().extend_from_slice(&[0.25, 0.5]);
-                    failed_callback_buffer = Some(Arc::clone(&buffer));
-                    Err(anyhow::Error::new(cpal::Error::new(
-                        cpal::ErrorKind::UnsupportedConfig,
-                    )))
-                } else {
-                    Ok(())
-                }
-            })
-        })
-        .expect("the default-buffer retry starts");
-
-        assert_eq!(attempts, 2);
-        assert_eq!(
-            *failed_callback_buffer.unwrap().lock().unwrap(),
-            [0.25, 0.5]
-        );
-        assert!(retry_buffer.lock().unwrap().is_empty());
-    }
-
-    #[test]
-    fn open_microphone_silence_does_not_light_the_speaking_ring() {
-        let mut detector = VoiceActivity::default();
-        assert!(!speech_indicator(&[0.0; 960], true, &mut detector, 20));
-        assert!(speech_indicator(&[0.1; 960], true, &mut detector, 20));
-        assert!(!speech_indicator(&[0.1; 960], false, &mut detector, 20));
-    }
-
-    #[test]
-    fn frame_sizes_scale_with_ms() {
-        assert_eq!(frame_samples_at(48_000, 10), 480);
-        assert_eq!(frame_samples_at(48_000, 20), 960);
-        assert_eq!(frame_samples_at(48_000, 40), 1920);
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/audio__pipeline__capture__tests.rs"
+    ));
 }

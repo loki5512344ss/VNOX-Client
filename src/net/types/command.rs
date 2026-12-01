@@ -216,7 +216,9 @@ pub enum WebhookOperation {
 }
 impl WebhookOperation {
     pub fn packet_id(self) -> u16 {
-        use crate::net::payloads::*;
+        use crate::net::payloads::{
+            PID_WEBHOOK_CREATE, PID_WEBHOOK_LIST, PID_WEBHOOK_REVOKE, PID_WEBHOOK_ROTATE,
+        };
         match self {
             Self::Create => PID_WEBHOOK_CREATE,
             Self::List => PID_WEBHOOK_LIST,

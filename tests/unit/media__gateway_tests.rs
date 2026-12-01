@@ -1,4 +1,4 @@
-//! Synthetic full native-client → authenticated gateway → peer media fixture.
+// Synthetic full native-client → authenticated gateway → peer media fixture.
 use super::{
     AudioFrame, CaptureFeed, VideoFrame,
     broadcast::BroadcastManager,
@@ -24,37 +24,36 @@ impl Drop for Gateway {
         let _ = std::fs::remove_dir_all(&self.directory);
     }
 }
-async fn wait(handle: &NetHandle, test: impl Fn(&NetEvent) -> bool) -> NetEvent {
+async fn wait(handle: &NetHandle, test: impl Fn(&NetEvent) -> bool) -> anyhow::Result<NetEvent> {
     tokio::time::timeout(Duration::from_secs(8), async {
         loop {
             if let Some(event) = handle.try_recv() {
                 if let NetEvent::Disconnected { reason, .. } = &event {
-                    panic!("fixture disconnected: {reason}");
+                    anyhow::bail!("fixture disconnected: {reason}");
                 }
                 if let NetEvent::Error { message, .. } = &event {
-                    panic!("gateway rejected fixture: {message}");
+                    anyhow::bail!("gateway rejected fixture: {message}");
                 }
                 if test(&event) {
-                    return event;
+                    return Ok(event);
                 }
             }
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
     })
     .await
-    .expect("authenticated gateway fixture timeout")
+    .map_err(|_| anyhow::anyhow!("authenticated gateway fixture timed out"))?
 }
-async fn connect(handle: &NetHandle, address: &str) -> String {
+async fn connect(handle: &NetHandle, address: &str) -> anyhow::Result<String> {
     handle
         .send(NetCommand::Connect {
             address: address.into(),
             auto_reconnect: false,
         })
         .await;
-    let NetEvent::Connected { session_id, .. } =
-        wait(handle, |event| matches!(event, NetEvent::Connected { .. })).await
-    else {
-        panic!("connected event")
+    let session_id = match wait(handle, |event| matches!(event, NetEvent::Connected { .. })).await? {
+        NetEvent::Connected { session_id, .. } => session_id,
+        _ => anyhow::bail!("expected connected event"),
     };
     handle
         .send(NetCommand::JoinChannel {
@@ -65,7 +64,7 @@ async fn connect(handle: &NetHandle, address: &str) -> String {
         handle,
         |event| matches!(event, NetEvent::ChannelState { kind, .. } if kind=="voice"),
     )
-    .await;
+    .await?;
     // Browsing text must preserve the independently authorized voice membership.
     handle
         .send(NetCommand::JoinChannel {
@@ -73,43 +72,45 @@ async fn connect(handle: &NetHandle, address: &str) -> String {
         })
         .await;
     tokio::time::sleep(Duration::from_millis(20)).await;
-    session_id
+    Ok(session_id)
 }
-async fn pump(handle: &NetHandle, manager: &mut BroadcastManager) {
+async fn pump(handle: &NetHandle, manager: &mut BroadcastManager) -> anyhow::Result<()> {
     while let Some(event) = handle.try_recv() {
         match event {
-            NetEvent::MediaEvent(event) => manager.on_event(event).expect("authorized media event"),
-            NetEvent::Error { message, .. } => panic!("gateway rejected media fixture: {message}"),
+            NetEvent::MediaEvent(event) => manager
+                .on_event(event)
+                .map_err(anyhow::Error::msg)?,
+            NetEvent::Error { message, .. } => {
+                anyhow::bail!("gateway rejected media fixture: {message}");
+            }
             NetEvent::Disconnected { reason, .. } => {
-                panic!("gateway fixture disconnected: {reason}")
+                anyhow::bail!("gateway fixture disconnected: {reason}");
             }
             _ => {}
         }
     }
     manager.tick();
     if let Some(error) = manager.take_error() {
-        panic!("media fixture failed: {error}");
+        anyhow::bail!("media fixture failed: {error}");
     }
     while let Some(control) = manager.take_control() {
         handle.send(NetCommand::MediaControl(control)).await;
     }
+    Ok(())
 }
 #[tokio::test]
 #[ignore = "requires freshly built current VNOX_GATEWAY_BIN; uses synthetic media only"]
-async fn gateway_authorizes_real_two_peer_video_and_application_audio() {
-    let binary = std::env::var_os("VNOX_GATEWAY_BIN").expect("set VNOX_GATEWAY_BIN");
+async fn gateway_authorizes_real_two_peer_video_and_application_audio() -> anyhow::Result<()> {
+    let binary = std::env::var_os("VNOX_GATEWAY_BIN")
+        .ok_or_else(|| anyhow::anyhow!("set VNOX_GATEWAY_BIN to run the gateway integration fixture"))?;
     let directory =
         std::env::temp_dir().join(format!("vnox-media-gateway-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&directory).expect("fixture dir");
-    let port = std::net::TcpListener::bind("127.0.0.1:0")
-        .expect("port")
-        .local_addr()
-        .expect("address")
+    std::fs::create_dir_all(&directory)?;
+    let port = std::net::TcpListener::bind("127.0.0.1:0")?
+        .local_addr()?
         .port();
-    let voice_port = std::net::UdpSocket::bind("127.0.0.1:0")
-        .expect("UDP port")
-        .local_addr()
-        .expect("UDP address")
+    let voice_port = std::net::UdpSocket::bind("127.0.0.1:0")?
+        .local_addr()?
         .port();
     let config = format!(
         r#"
@@ -133,21 +134,20 @@ mode="private"
         directory.display()
     );
     let config_path = directory.join("config.toml");
-    std::fs::write(&config_path, config).expect("config");
+    std::fs::write(&config_path, config)?;
     let child = Command::new(binary)
         .arg("--config")
         .arg(config_path)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
-        .spawn()
-        .expect("start actual gateway");
+        .spawn()?;
     let _gateway = Gateway { child, directory };
     tokio::time::sleep(Duration::from_millis(700)).await;
     let publisher_net = net::spawn(identity::generate("Synthetic publisher"));
     let viewer_net = net::spawn(identity::generate("Synthetic viewer"));
     let address = format!("127.0.0.1:{port}");
-    let publisher_session = connect(&publisher_net, &address).await;
-    let viewer_session = connect(&viewer_net, &address).await;
+    let publisher_session = connect(&publisher_net, &address).await?;
+    let viewer_session = connect(&viewer_net, &address).await?;
     let mut publisher = BroadcastManager::default();
     publisher.set_scope(&publisher_session, Some("voice"));
     let mut viewer = BroadcastManager::default();
@@ -161,7 +161,7 @@ mode="private"
                 microphone: false,
             },
         )
-        .expect("explicit publish");
+        .map_err(anyhow::Error::msg)?;
     let start = Instant::now();
     let mut samples = 0usize;
     let mut requested = false;
@@ -186,10 +186,10 @@ mode="private"
             rate: 48_000,
             channels: 2,
         });
-        pump(&publisher_net, &mut publisher).await;
-        pump(&viewer_net, &mut viewer).await;
+        pump(&publisher_net, &mut publisher).await?;
+        pump(&viewer_net, &mut viewer).await?;
         if !requested && viewer.shares().iter().any(|item| item.id == share) {
-            viewer.watch(&share).expect("explicit watch");
+            viewer.watch(&share).map_err(anyhow::Error::msg)?;
             requested = true;
         }
         if let Some(remote) = viewer.remote_feed(&share) {
@@ -232,14 +232,15 @@ mode="private"
         "actual selected fixture audio: {frequency} Hz"
     );
     publisher.stop_publishing();
-    pump(&publisher_net, &mut publisher).await;
+    pump(&publisher_net, &mut publisher).await?;
     let stop = Instant::now();
     while viewer.is_watching(&share) && stop.elapsed() < Duration::from_secs(3) {
-        pump(&viewer_net, &mut viewer).await;
+        pump(&viewer_net, &mut viewer).await?;
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
     assert!(
         !viewer.is_watching(&share),
         "authenticated STOP revoked receiver transport"
     );
+    Ok(())
 }

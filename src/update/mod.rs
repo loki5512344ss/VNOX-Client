@@ -37,10 +37,20 @@ pub mod manifest;
 pub mod settings;
 
 #[cfg(test)]
-pub(crate) mod test_support;
+pub(crate) mod test_support {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/update__test_support.rs"
+    ));
+}
 
 #[cfg(all(test, unix))]
-mod manager_tests;
+mod manager_tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/update__manager_tests.rs"
+    ));
+}
 
 pub use feed::CentralVersionSource;
 pub use layout::{Activation, Layout};

@@ -227,8 +227,19 @@ pub fn process_net_events(state: &mut AppState) {
                 dm_id,
                 e2ee_public_key,
             } => {
-                let (secret, public) = vnox_client::e2ee::derive_e2ee_keypair(&state.identity);
-                let shared = vnox_client::e2ee::compute_shared_secret(&secret, &e2ee_public_key);
+                let keypair = vnox_client::e2ee::derive_e2ee_keypair(&state.identity).and_then(
+                    |(secret, public)| {
+                        vnox_client::e2ee::compute_shared_secret(&secret, &e2ee_public_key)
+                            .map(|shared| (public, shared))
+                    },
+                );
+                let (public, shared) = match keypair {
+                    Ok(keypair) => keypair,
+                    Err(error) => {
+                        tracing::warn!(%error, "could not establish E2EE direct message key");
+                        continue;
+                    }
+                };
                 if let Some(conv) = state
                     .ui
                     .dm_conversations
@@ -275,7 +286,14 @@ pub fn process_net_events(state: &mut AppState) {
                     continue;
                 };
                 let msg_id = uuid::Uuid::new_v4().to_string();
-                let content = vnox_client::e2ee::decrypt_message(&shared, &msg_id, &ciphertext);
+                let content =
+                    match vnox_client::e2ee::decrypt_message(&shared, &msg_id, &ciphertext) {
+                        Ok(content) => content,
+                        Err(error) => {
+                            tracing::warn!(%error, %dm_id, "could not decrypt direct message");
+                            continue;
+                        }
+                    };
                 state
                     .ui
                     .dm_messages
@@ -310,23 +328,30 @@ pub fn process_net_events(state: &mut AppState) {
                 let Some(shared) = shared else {
                     continue;
                 };
-                let decrypted: Vec<ChatMessage> = messages
-                    .into_iter()
-                    .map(|m| {
-                        let msg_id = uuid::Uuid::new_v4().to_string();
-                        let content =
-                            vnox_client::e2ee::decrypt_message(&shared, &msg_id, &m.ciphertext);
-                        ChatMessage {
-                            message_id: msg_id,
-                            sender_id: m.sender_id,
-                            content,
-                            timestamp: m.timestamp,
-                            edited: false,
-                            reactions: HashMap::new(),
-                            reply_to: None,
+                let mut decrypted = Vec::with_capacity(messages.len());
+                for message in messages {
+                    let msg_id = uuid::Uuid::new_v4().to_string();
+                    let content = match vnox_client::e2ee::decrypt_message(
+                        &shared,
+                        &msg_id,
+                        &message.ciphertext,
+                    ) {
+                        Ok(content) => content,
+                        Err(error) => {
+                            tracing::warn!(%error, %dm_id, "could not decrypt direct message history item");
+                            continue;
                         }
-                    })
-                    .collect();
+                    };
+                    decrypted.push(ChatMessage {
+                        message_id: msg_id,
+                        sender_id: message.sender_id,
+                        content,
+                        timestamp: message.timestamp,
+                        edited: false,
+                        reactions: HashMap::new(),
+                        reply_to: None,
+                    });
+                }
                 state.ui.dm_messages.insert(dm_id, decrypted);
             }
             event => process_net_event(&mut state.ui, &state.net, event),
@@ -1204,216 +1229,40 @@ fn pipeline_should_stop(target: Option<&str>, live_channel: Option<&str>) -> boo
 
 #[cfg(test)]
 mod voice_pipeline_tests {
-    use super::pipeline_should_stop;
-
-    #[test]
-    fn deleted_room_stops_the_microphone() {
-        assert!(pipeline_should_stop(None, Some("a")));
-    }
-
-    #[test]
-    fn moving_to_another_room_stops_the_old_pipeline() {
-        assert!(pipeline_should_stop(Some("b"), Some("a")));
-    }
-
-    #[test]
-    fn matching_room_or_no_pipeline_is_left_alone() {
-        assert!(!pipeline_should_stop(Some("a"), Some("a")));
-        assert!(!pipeline_should_stop(None, None));
-        assert!(!pipeline_should_stop(Some("a"), None));
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__update__voice_pipeline_tests.rs"
+    ));
 }
 
 #[cfg(test)]
 mod reaction_tests {
-    use super::*;
-
-    fn message_with(reactions: &[(&str, &[&str])]) -> ChatMessage {
-        ChatMessage {
-            message_id: "m1".into(),
-            sender_id: "other".into(),
-            content: "hi".into(),
-            timestamp: 0,
-            edited: false,
-            reactions: reactions
-                .iter()
-                .map(|(emoji, users)| {
-                    (
-                        (*emoji).to_string(),
-                        users.iter().map(|u| (*u).to_string()).collect(),
-                    )
-                })
-                .collect(),
-            reply_to: None,
-        }
-    }
-
-    #[test]
-    fn clicking_a_reaction_toggles_the_local_users_vote() {
-        let mut ui = UiState::default();
-        ui.messages.insert(
-            "ch".into(),
-            vec![message_with(&[("👍", &["me", "x"]), ("🔥", &["x"])])],
-        );
-        let command =
-            |emoji: &str| reaction_command(&ui, "me", "ch".into(), "m1".into(), emoji.into());
-        assert!(matches!(command("👍"), NetCommand::ReactionRemove { .. }));
-        assert!(matches!(command("🔥"), NetCommand::ReactionAdd { .. }));
-        assert!(matches!(command("😀"), NetCommand::ReactionAdd { .. }));
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__update__reaction_tests.rs"
+    ));
 }
 
 #[cfg(test)]
 mod channel_creation_regressions {
-    use super::*;
-    fn state_event(id: &str, kind: &str) -> NetEvent {
-        NetEvent::ChannelState {
-            channel_id: id.into(),
-            channel_name: "Created".into(),
-            kind: kind.into(),
-            members: vec![],
-            voice_endpoint: "127.0.0.1:7601".into(),
-            guild_id: None,
-            parent_id: None,
-            position: 0,
-        }
-    }
-    #[tokio::test]
-    async fn create_and_late_cancelled_create_never_join_select_or_request_receipts() {
-        let identity = crate::identity::generate("fixture");
-        let trust = crate::net::trust::TrustStore::load(
-            std::env::temp_dir().join(format!("vnox-admin-fixture-{}.json", uuid::Uuid::new_v4())),
-        );
-        let net = crate::net::spawn_with_trust(identity, trust);
-        let mut ui = UiState {
-            voice_target: Some("existing-room".into()),
-            voice: VoiceUiState::Active {
-                channel: "existing-room".into(),
-            },
-            ..Default::default()
-        };
-        assert!(!channel_state_confirms_join(
-            &ui, "new-room", "voice", false
-        ));
-        chat_handle(&mut ui, &net, state_event("new-room", "voice"));
-        assert_eq!(ui.voice_target.as_deref(), Some("existing-room"));
-        assert_eq!(
-            ui.voice,
-            VoiceUiState::Active {
-                channel: "existing-room".into()
-            }
-        );
-        assert!(ui.pending_voice_join.is_none());
-        assert!(ui.active_channel.is_none());
-        assert!(!channel_state_confirms_join(&ui, "new-text", "text", false));
-        chat_handle(&mut ui, &net, state_event("new-text", "text"));
-        assert!(ui.active_channel.is_none());
-        // A cancelled create has no active dialog/pending join when its late ACK arrives.
-        ui.voice_target = None;
-        ui.voice = VoiceUiState::Off;
-        chat_handle(&mut ui, &net, state_event("late-room", "voice"));
-        assert!(ui.voice_target.is_none());
-        assert_eq!(ui.voice, VoiceUiState::Off);
-        // An explicit click on Join remains sufficient, including an empty fixture snapshot.
-        assert!(ui.request_voice_join("new-room"));
-        assert!(channel_state_confirms_join(&ui, "new-room", "voice", false));
-        chat_handle(&mut ui, &net, state_event("new-room", "voice"));
-        assert_eq!(ui.voice_target.as_deref(), Some("new-room"));
-        assert!(ui.pending_voice_join.is_none());
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__update__channel_creation_regressions.rs"
+    ));
 }
 
 #[cfg(test)]
 mod profile_warning_regressions {
-    use super::*;
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__update__profile_warning_regressions.rs"
+    ));
+}
 
-    fn voice_ack(channel: &str) -> NetEvent {
-        NetEvent::ChannelState {
-            channel_id: channel.into(),
-            channel_name: "Voice room".into(),
-            kind: "voice".into(),
-            members: vec![],
-            voice_endpoint: "127.0.0.1:7601".into(),
-            guild_id: None,
-            parent_id: None,
-            position: 0,
-        }
-    }
-
-    #[tokio::test]
-    async fn profile_outage_warning_preserves_pending_voice_until_valid_ack_but_server_denial_cancels()
-     {
-        let identity = crate::identity::generate("profile-warning-fixture");
-        let trust = crate::net::trust::TrustStore::load(std::env::temp_dir().join(format!(
-            "vnox-profile-warning-{}.json",
-            uuid::Uuid::new_v4()
-        )));
-        let net = crate::net::spawn_with_trust(identity, trust);
-        let mut ui = UiState::default();
-        assert!(ui.request_voice_join("voice"));
-        process_net_event(
-            &mut ui,
-            &net,
-            NetEvent::ProfileWarning {
-                message: "Central profile refresh failed; using last verified profile".into(),
-                rejected_join: None,
-            },
-        );
-        assert_eq!(ui.pending_voice_join.as_deref(), Some("voice"));
-        assert!(channel_state_confirms_join(&ui, "voice", "voice", false));
-        process_net_event(&mut ui, &net, voice_ack("voice"));
-        assert_eq!(ui.voice_target.as_deref(), Some("voice"));
-        assert!(ui.pending_voice_join.is_none());
-
-        ui.voice_target = None;
-        assert!(ui.request_voice_join("denied-room"));
-        process_net_event(
-            &mut ui,
-            &net,
-            NetEvent::Error {
-                code: 1,
-                message: "VOICE_SPEAK permission required".into(),
-            },
-        );
-        assert!(ui.pending_voice_join.is_none());
-        assert!(!channel_state_confirms_join(
-            &ui,
-            "denied-room",
-            "voice",
-            false
-        ));
-        process_net_event(&mut ui, &net, voice_ack("denied-room"));
-        assert!(ui.voice_target.is_none());
-    }
-
-    #[tokio::test]
-    async fn full_profile_queue_warning_cancels_only_the_explicitly_rejected_join() {
-        let identity = crate::identity::generate("profile-queue-fixture");
-        let trust = crate::net::trust::TrustStore::load(
-            std::env::temp_dir().join(format!("vnox-profile-queue-{}.json", uuid::Uuid::new_v4())),
-        );
-        let net = crate::net::spawn_with_trust(identity, trust);
-        let mut ui = UiState::default();
-        assert!(ui.request_voice_join("accepted-room"));
-        for rejected_join in [None, Some("another-room".into())] {
-            process_net_event(
-                &mut ui,
-                &net,
-                NetEvent::ProfileWarning {
-                    message: "Too many pending profile actions; retry shortly".into(),
-                    rejected_join,
-                },
-            );
-            assert_eq!(ui.pending_voice_join.as_deref(), Some("accepted-room"));
-        }
-        process_net_event(
-            &mut ui,
-            &net,
-            NetEvent::ProfileWarning {
-                message: "Too many pending profile actions; retry shortly".into(),
-                rejected_join: Some("accepted-room".into()),
-            },
-        );
-        assert!(ui.pending_voice_join.is_none());
-    }
+#[cfg(test)]
+mod first_join_avatar_tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__update__first_join_avatar_tests.rs"
+    ));
 }

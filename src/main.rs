@@ -986,4 +986,9 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
 }
 
 #[cfg(test)]
-mod ui_smoke;
+mod ui_smoke {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/main__ui_smoke.rs"
+    ));
+}

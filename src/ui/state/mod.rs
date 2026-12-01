@@ -67,24 +67,10 @@ impl UiState {
 }
 #[cfg(test)]
 mod account_presence_tests {
-    #[test]
-    fn account_row_remains_until_last_device_leaves_in_both_orders() {
-        for reverse in [false, true] {
-            let mut state = super::UiState::default();
-            state
-                .member_profiles
-                .insert("device-a".into(), ("account".into(), String::new()));
-            state
-                .member_profiles
-                .insert("device-b".into(), ("account".into(), String::new()));
-            let mut devices = vec!["device-a".to_owned(), "device-b".to_owned()];
-            assert_eq!(state.account_members(&devices).len(), 1);
-            devices.remove(usize::from(reverse));
-            assert_eq!(state.account_members(&devices).len(), 1);
-            devices.clear();
-            assert!(state.account_members(&devices).is_empty());
-        }
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__state__mod__account_presence_tests.rs"
+    ));
 }
 
 impl UiState {
@@ -108,42 +94,10 @@ impl UiState {
 
 #[cfg(test)]
 mod avatar_profile_tests {
-    #[test]
-    fn central_own_profile_wins_and_logout_removes_own_remote_path() {
-        let mut state = super::UiState::default();
-        state.member_profiles.insert(
-            "own-device".into(),
-            ("account".into(), "/v1/avatars/stale".into()),
-        );
-        state.member_profiles.insert(
-            "other-device".into(),
-            ("other-account".into(), "/v1/avatars/other".into()),
-        );
-        state.central_account = Some(crate::net::account::AccountSummary {
-            user_id: "account".into(),
-            handle: "handle".into(),
-            display_name: "Central Name".into(),
-            avatar_url: Some("/v1/avatars/current".into()),
-            profile_complete: true,
-        });
-        assert_eq!(
-            state.avatar_path_for("own-device", "own-device").as_deref(),
-            Some("/v1/avatars/current")
-        );
-        assert_eq!(
-            state
-                .avatar_path_for("other-device", "own-device")
-                .as_deref(),
-            Some("/v1/avatars/other")
-        );
-        state.central_account.as_mut().unwrap().avatar_url = None;
-        assert_eq!(
-            state.avatar_path_for("own-device", "own-device").as_deref(),
-            Some("/v1/avatars/default-v2/account")
-        );
-        state.central_account = None;
-        assert!(state.avatar_path_for("own-device", "own-device").is_none());
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__state__mod__avatar_profile_tests.rs"
+    ));
 }
 
 impl UiState {
@@ -169,29 +123,10 @@ impl UiState {
 }
 #[cfg(test)]
 mod refreshed_profile_tests {
-    #[test]
-    fn website_and_desktop_profile_results_update_own_ui_name_and_avatar() {
-        let mut state = super::UiState::default();
-        let mut user = crate::net::account::AccountSummary {
-            user_id: "account".into(),
-            handle: "handle".into(),
-            display_name: "Old Name".into(),
-            avatar_url: Some("/v1/avatars/old".into()),
-            profile_complete: false,
-        };
-        state.apply_central_profile("device", user.clone());
-        user.display_name = "Fresh Central Name".into();
-        user.avatar_url = Some("/v1/avatars/fresh".into());
-        state.apply_central_profile("device", user);
-        assert_eq!(state.nick_for("device"), "Fresh Central Name");
-        assert_eq!(
-            state.avatar_path_for("device", "device").as_deref(),
-            Some("/v1/avatars/fresh")
-        );
-        assert_eq!(state.member_profiles["device"].0, "account");
-        state.central_account = None;
-        assert!(state.avatar_path_for("device", "device").is_none());
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__state__mod__refreshed_profile_tests.rs"
+    ));
 }
 
 impl UiState {
@@ -221,38 +156,8 @@ impl UiState {
 
 #[cfg(test)]
 mod live_profile_tests {
-    #[test]
-    fn signed_profile_updates_existing_chat_voice_devices_without_duplicates() {
-        let mut state = super::UiState::default();
-        state.channels.push(super::Channel {
-            id: "general".into(),
-            name: "General".into(),
-            kind: "text".into(),
-            guild_id: None,
-            parent_id: None,
-            position: 0,
-            members: vec!["device-a".into(), "device-b".into()],
-        });
-        for device in ["device-a", "device-b"] {
-            state
-                .member_profiles
-                .insert(device.into(), ("account".into(), "/v1/avatars/old".into()));
-            state.user_names.insert(device.into(), "Old Name".into());
-        }
-        let before = state.channels[0].members.clone();
-        for device in ["device-a", "device-b"] {
-            state.apply_member_profile(crate::net::wire::ProfileUpdated {
-                user_id: device.into(),
-                account_id: "account".into(),
-                nickname: "New Name".into(),
-                avatar_url: "/v1/avatars/new".into(),
-                issued_at: 100,
-            });
-        }
-        assert_eq!(state.channels[0].members, before);
-        assert_eq!(state.account_members(&state.channels[0].members).len(), 1);
-        assert_eq!(state.nick_for("device-a"), "New Name");
-        assert_eq!(state.nick_for("device-b"), "New Name");
-        assert_eq!(state.member_profiles["device-a"].1, "/v1/avatars/new");
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/ui__state__mod__live_profile_tests.rs"
+    ));
 }

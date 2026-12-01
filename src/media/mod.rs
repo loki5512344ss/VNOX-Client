@@ -36,4 +36,9 @@ pub mod broadcast;
 pub mod peer;
 
 #[cfg(all(test, target_os = "linux", feature = "screen-capture"))]
-mod gateway_tests;
+mod gateway_tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/media__gateway_tests.rs"
+    ));
+}

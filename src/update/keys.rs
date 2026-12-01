@@ -82,95 +82,16 @@ pub fn verify(key: &[u8; 32], message: &[u8], signature: &[u8]) -> Result<(), Up
 
 #[cfg(test)]
 pub(crate) mod test_keys {
-    use ed25519_dalek::{Signer, SigningKey};
-
-    /// Deterministic key used only by tests.
-    pub fn signing_key() -> SigningKey {
-        SigningKey::from_bytes(&[7u8; 32])
-    }
-
-    pub fn public() -> [u8; 32] {
-        signing_key().verifying_key().to_bytes()
-    }
-
-    pub fn sign(message: &[u8]) -> Vec<u8> {
-        signing_key().sign(message).to_bytes().to_vec()
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/update__keys__test_keys.rs"
+    ));
 }
 
 #[cfg(test)]
 mod tests {
-    use super::test_keys::*;
-    use super::*;
-
-    #[test]
-    fn valid_signature_verifies() {
-        let msg = b"{\"version\":\"1.0.0\"}";
-        verify(&public(), msg, &sign(msg)).unwrap();
-    }
-
-    #[test]
-    fn hex_signature_is_accepted() {
-        let msg = b"manifest";
-        let text = format!("{}\n", hex::encode(sign(msg)));
-        verify(&public(), msg, text.as_bytes()).unwrap();
-    }
-
-    #[test]
-    fn tampered_message_fails() {
-        let sig = sign(b"manifest");
-        assert!(matches!(
-            verify(&public(), b"manifesT", &sig),
-            Err(UpdateError::BadSignature)
-        ));
-    }
-
-    #[test]
-    fn bad_signature_fails() {
-        let mut sig = sign(b"manifest");
-        sig[3] ^= 1;
-        assert!(verify(&public(), b"manifest", &sig).is_err());
-        assert!(verify(&public(), b"manifest", b"short").is_err());
-    }
-
-    #[test]
-    fn wrong_key_fails() {
-        let other = ed25519_dalek::SigningKey::from_bytes(&[9u8; 32]);
-        let key = other.verifying_key().to_bytes();
-        assert!(verify(&key, b"manifest", &sign(b"manifest")).is_err());
-    }
-
-    #[test]
-    fn base64_signature_from_the_ci_is_accepted() {
-        let msg = b"manifest";
-        let text = format!(
-            "{}\n",
-            base64::Engine::encode(&base64::engine::general_purpose::STANDARD, sign(msg))
-        );
-        verify(&public(), msg, text.as_bytes()).unwrap();
-    }
-
-    #[test]
-    fn either_rotation_key_may_sign() {
-        let old = ed25519_dalek::SigningKey::from_bytes(&[9u8; 32])
-            .verifying_key()
-            .to_bytes();
-        let msg = b"manifest";
-        verify_any(&[old, public()], msg, &sign(msg)).unwrap();
-        assert!(verify_any(&[old], msg, &sign(msg)).is_err());
-        assert!(matches!(
-            verify_any(&[[0u8; 32]], msg, &sign(msg)),
-            Err(UpdateError::NoReleaseKey)
-        ));
-    }
-
-    #[test]
-    fn placeholder_key_never_verifies() {
-        assert!(is_placeholder(&[0u8; 32]));
-        assert!(!is_placeholder(&RELEASE_PUBLIC_KEY));
-        assert!(matches!(
-            verify(&[0u8; 32], b"m", &sign(b"m")),
-            Err(UpdateError::NoReleaseKey)
-        ));
-    }
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/update__keys__tests.rs"
+    ));
 }

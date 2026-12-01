@@ -104,6 +104,7 @@ sctk-adwaita = { path = "patches/sctk-adwaita" }
 
 # Panics and unwraps are warnings: they are listed in clippy.toml as allowed in tests.
 [lints.clippy]
+wildcard_imports = "deny"
 unwrap_used = "warn"
 expect_used = "warn"
 panic = "warn"
