@@ -1,5 +1,14 @@
 #[derive(Debug)]
 pub enum NetCommand {
+    OlmSend {
+        recipient_account_id: String,
+        message_id: String,
+        content: String,
+        timestamp: i64,
+    },
+    DeviceRequest(crate::net::wire::DeviceRequest),
+    ToDeviceRequest(crate::net::wire::ToDeviceRequest),
+    OpaqueBlobRequest(crate::net::wire::OpaqueBlobRequest),
     ForumRequest(crate::net::wire::ForumRequest),
     /// Fence an administrative channel mutation to the authenticated session that prepared it.
     ForSession {

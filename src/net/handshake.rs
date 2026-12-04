@@ -48,8 +48,23 @@ pub struct Outcome {
     pub node_settings: bool,
     pub channel_structure: bool,
     pub forums: bool,
+    pub lnex_phase1: bool,
     /// Lower-case hex Ed25519 identity of the server.
     pub server_identity: String,
+}
+
+impl Outcome {
+    /// Report supported optional features only when advertised by this gateway.
+    pub fn client_features(&self) -> Option<wire::ClientFeatures> {
+        (self.node_settings || self.channel_structure || self.forums || self.lnex_phase1).then_some(
+            wire::ClientFeatures {
+                node_settings: self.node_settings,
+                channel_structure: self.channel_structure,
+                forums: self.forums,
+                lnex_phase1: self.lnex_phase1,
+            },
+        )
+    }
 }
 
 /// Perform HELLO, AUTH, SESSION inside an established TLS 1.3 connection.
@@ -75,6 +90,90 @@ pub async fn run(
         None,
     )
     .await
+}
+
+/// Use one explicitly provided Central proof; the gateway verifies its issuer signature.
+/// No persistent enrollment or HTTP refresh is consulted. Invalid/stale proofs require sign-in.
+pub async fn run_with_proof(
+    stream: &mut (impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin),
+    identity: &Identity,
+    seq: &mut u32,
+    binding: &[u8],
+    trust_key: &str,
+    expected_identity: Option<&str>,
+    proof: Vec<u8>,
+) -> Result<Outcome> {
+    validate_supplied_proof(identity, &proof)?;
+    run_inner(
+        stream,
+        identity,
+        seq,
+        binding,
+        trust_key,
+        expected_identity,
+        Some(proof),
+    )
+    .await
+}
+
+/// Local input checks never establish issuer trust; only the gateway can admit the proof.
+pub(crate) fn validate_supplied_proof(identity: &Identity, proof: &[u8]) -> Result<()> {
+    #[derive(serde::Deserialize, serde::Serialize)]
+    #[serde(deny_unknown_fields)]
+    struct Envelope {
+        claims: String,
+        signature: String,
+    }
+
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    // Unread fields enforce the gateway's shape; validate_proof checks their values below.
+    #[allow(dead_code)]
+    struct Claims {
+        // Metadata is shape-checked here; the gateway decides which values to publish.
+        #[serde(default)]
+        display_name: Option<String>,
+        #[serde(default)]
+        avatar_url: Option<String>,
+        version: u32,
+        issuer: String,
+        subject: String,
+        public_key: String,
+        issued_at: i64,
+        expires_at: i64,
+        audience: String,
+    }
+
+    let validate = || -> Result<()> {
+        anyhow::ensure!(
+            !proof.is_empty() && proof.len() <= 8192,
+            "invalid account proof size"
+        );
+        let key = identity
+            .signing_key()
+            .ok_or_else(|| anyhow!("missing signing key"))?;
+        anyhow::ensure!(
+            hex::encode(key.verifying_key().to_bytes()) == identity.pubkey_hex,
+            "identity key mismatch"
+        );
+        let envelope: Envelope = serde_json::from_slice(proof)?;
+        let claims_bytes = hex::decode(&envelope.claims)?;
+        anyhow::ensure!(claims_bytes.len() <= 4096, "account claims too large");
+        let claims: Claims = serde_json::from_slice(&claims_bytes)?;
+        crate::net::account::validate_proof(
+            &serde_json::json!({"account_proof": envelope}),
+            identity,
+        )?;
+        anyhow::ensure!(claims.issued_at > 0, "invalid proof issue time");
+        anyhow::ensure!(
+            uuid::Uuid::parse_str(&claims.subject)
+                .ok()
+                .is_some_and(|id| !id.is_nil()),
+            "invalid account subject"
+        );
+        Ok(())
+    };
+    validate().map_err(|_| crate::net::account::SignInRequired.into())
 }
 
 async fn run_inner(
@@ -147,7 +246,10 @@ async fn run_inner(
     use ed25519_dalek::Signer;
 
     let account_proof = match supplied_proof {
-        Some(proof) => proof,
+        Some(proof) => {
+            validate_supplied_proof(identity, &proof)?;
+            proof
+        }
         None => crate::net::account::admission_proof(identity).await?,
     };
     anyhow::ensure!(
@@ -197,6 +299,7 @@ async fn run_inner(
         node_settings: sess.node_settings,
         channel_structure: sess.channel_structure,
         forums: sess.forums,
+        lnex_phase1: sess.lnex_phase1,
         server_identity,
     })
 }

@@ -1,47 +1,46 @@
+//! Invalid AUTH identities must fail before any Olm account is created.
+//! Olm roundtrips and durable ratchets are covered in `e2ee_olm.rs`.
+
 use std::panic::catch_unwind;
 
-use vnox_client::{e2ee, identity::Identity};
-use x25519_dalek::StaticSecret;
+use vnox_client::{e2ee::OlmStore, identity};
 
 #[test]
-fn keypair_derivation_handles_missing_signing_key_without_panicking() {
-    let identity = Identity {
+fn missing_signing_key_is_rejected_without_panicking_or_creating_store() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("store");
+    let identity = identity::Identity {
         nickname: "incomplete".into(),
         pubkey_hex: String::new(),
         privkey_hex: None,
     };
-
-    let result = catch_unwind(|| e2ee::derive_e2ee_keypair(&identity));
-    assert!(result.is_ok());
+    let result = catch_unwind(|| OlmStore::open(&path, &identity, "gateway"));
     assert!(result.is_ok_and(|result| result.is_err()));
+    assert!(!path.exists());
+    Ok(())
 }
 
 #[test]
-fn shared_secret_derivation_handles_invalid_peer_key_length_without_panicking() {
-    let secret = StaticSecret::from([7; 32]);
-
-    let result = catch_unwind(|| e2ee::compute_shared_secret(&secret, &[1, 2, 3]));
-    assert!(result.is_ok());
+fn mismatched_auth_public_key_cannot_create_or_reset_olm_account() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("store");
+    let mut identity = identity::generate("mismatched");
+    let other = identity::generate("other");
+    identity.pubkey_hex = other.pubkey_hex;
+    let result = catch_unwind(|| OlmStore::open(&path, &identity, "gateway"));
     assert!(result.is_ok_and(|result| result.is_err()));
+    assert!(!path.exists());
+    Ok(())
 }
 
 #[test]
-fn decryption_handles_unauthenticated_ciphertext_without_panicking() {
-    let key = [9; 32];
-
-    let result = catch_unwind(|| e2ee::decrypt_message(&key, "message", b"invalid"));
-    assert!(result.is_ok());
+fn malformed_auth_private_key_is_rejected_without_panicking() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("store");
+    let mut identity = identity::generate("malformed");
+    identity.privkey_hex = Some("1234".into());
+    let result = catch_unwind(|| OlmStore::open(&path, &identity, "gateway"));
     assert!(result.is_ok_and(|result| result.is_err()));
-}
-
-#[test]
-fn e2ee_roundtrip_preserves_plaintext() -> anyhow::Result<()> {
-    let key = [9; 32];
-    let ciphertext = e2ee::encrypt_message(&key, "message", "hello")?;
-
-    assert_eq!(
-        e2ee::decrypt_message(&key, "message", &ciphertext)?,
-        "hello"
-    );
+    assert!(!path.exists());
     Ok(())
 }

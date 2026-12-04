@@ -23,8 +23,8 @@ Source of truth: `../design/MERGE_PLAN.md`
 
 База: сервер Vnox gateway + voice node; криптоклиент LockNet-RCAB (vodozemac); UI Vnox Slint; голос ChaCha20-Poly1305 c2s/s2c.
 
-- [ ] Phase 1: server to-device + device list + opaque blob storage
-- [ ] Phase 2: client Olm DM (replace e2ee.rs)
+- [x] Phase 1: server to-device + device list + opaque blob storage — server commit `f6ac00f089ccc85369fbe7b861022b40c5f66889`; [contract](../VNOX-Server/docs/02-protocol/lnex-phase1.md), [verification](../VNOX-Server/docs/02-protocol/lnex-phase1-verification.md) (65 Phase 1 integration tests passed; live PostgreSQL test remains ignored).
+- [x] Phase 2: client Olm DM (replace e2ee.rs)
 - [ ] Phase 3: Megolm для каналов + key sharing
 - [ ] Phase 4: profiles, guilds, permissions
 - [ ] Phase 5: WoT, SAS/QR, key backup

@@ -23,6 +23,19 @@ mod channel;
 mod dm;
 mod social;
 
+/// Phase 1 results are ignored unless negotiated on this authenticated connection.
+pub async fn incoming_negotiated(
+    pid: u16,
+    payload: &[u8],
+    tx: &mpsc::Sender<NetEvent>,
+    lnex_phase1: bool,
+) -> Result<()> {
+    if crate::net::phase1::incoming(lnex_phase1, pid, payload, tx).await? {
+        return Ok(());
+    }
+    incoming(pid, payload, tx).await
+}
+
 pub async fn incoming(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Result<()> {
     match pid {
         PID_FORUM_RESULT => {

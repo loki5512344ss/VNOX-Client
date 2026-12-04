@@ -1,5 +1,6 @@
-//! Real gateway fixture over TLS 1.3 (LNEx v3).
+//! Real gateway fixture over TLS 1.3 (LNEx v4) with locally signed Central admission.
 //! Run with VNOX_GATEWAY_BIN=/path/to/vnox-gateway cargo test --test gateway_interop -- --ignored.
+use ed25519_dalek::{Signer, SigningKey};
 use std::{
     path::PathBuf,
     process::{Child, Command, Stdio},
@@ -9,6 +10,36 @@ use vnox_client::{
     identity,
     net::{self, NetCommand, NetEvent, NetHandle, TrustProblem, TrustStore},
 };
+
+const ISSUER: &str = "8a1495ae-7174-4d22-94a5-080f61aa1691";
+
+fn admitted_peer(nickname: &str, issuer: &SigningKey) -> (NetHandle, String) {
+    let identity = identity::generate(nickname);
+    let user_id = identity.pubkey_hex.clone();
+    let account_id = uuid::Uuid::new_v4().to_string();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let claims = serde_json::to_vec(&serde_json::json!({
+        "version": 1, "issuer": ISSUER, "subject": account_id,
+        "public_key": identity.pubkey_hex, "issued_at": now, "expires_at": now + 600,
+        "audience": "vnox-gateway", "display_name": nickname,
+        "avatar_url": format!("/v1/avatars/default-v2/{account_id}")
+    }))
+    .unwrap();
+    let mut transcript = b"VNOX-CENTRAL-ACCOUNT-v1\0".to_vec();
+    transcript.extend_from_slice(&claims);
+    let proof = serde_json::to_vec(&serde_json::json!({
+        "claims": hex::encode(claims),
+        "signature": hex::encode(issuer.sign(&transcript).to_bytes())
+    }))
+    .unwrap();
+    (
+        net::spawn_with_admission(identity, TrustStore::in_memory(), proof),
+        user_id,
+    )
+}
 
 struct Gateway {
     child: Child,
@@ -97,12 +128,14 @@ fn free_port() -> u16 {
 
 #[tokio::test]
 #[ignore = "requires a freshly built current VNOX gateway binary"]
-async fn native_network_connects_signed_v3_over_tls_and_exchanges_protobuf_chat() {
+async fn native_network_connects_signed_v4_over_tls_and_exchanges_protobuf_chat() {
     let binary = std::env::var_os("VNOX_GATEWAY_BIN")
         .expect("set VNOX_GATEWAY_BIN to the current server binary");
     let directory = std::env::temp_dir().join(format!("vnox-interop-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&directory).unwrap();
     let port = free_port();
+    let issuer = SigningKey::generate(&mut rand::rng());
+    let issuer_key = hex::encode(issuer.verifying_key().to_bytes());
     let config = format!(
         r#"
 [node]
@@ -112,6 +145,9 @@ address = "127.0.0.1"
 bind = "127.0.0.1:{port}"
 admin_bind = "127.0.0.1:0"
 message_rate_per_sec = 0
+[gateway.central_account]
+issuer = "{ISSUER}"
+public_key = "{issuer_key}"
 [voice]
 bind = "127.0.0.1:7700"
 [storage]
@@ -147,10 +183,8 @@ mode = "private"
     .await
     .unwrap();
     // In-memory identity only; never touch a real profile or encrypted vault.
-    let alice_identity = identity::generate("interop-alice");
-    let alice_user_id = alice_identity.pubkey_hex.clone();
     // Trust is kept in memory: never touch the real ~/.config/vnox/known_servers.json.
-    let alice = net::spawn_with_trust(alice_identity, TrustStore::in_memory());
+    let (alice, alice_user_id) = admitted_peer("interop-alice", &issuer);
     let published = std::fs::read_to_string(data_dir.join("tls").join("fingerprint.txt"))
         .unwrap()
         .trim()
@@ -330,9 +364,7 @@ mode = "private"
         })
         .await;
     event(&alice,|e|matches!(e,NetEvent::WebhookResult(result) if result.request_id=="revoke-fixture" && result.secret.is_empty() && result.hook.as_ref().is_some_and(|hook|hook.revoked))).await;
-    let guest_identity = identity::generate("webhook-unprivileged");
-    let guest_user_id = guest_identity.pubkey_hex.clone();
-    let guest = net::spawn_with_trust(guest_identity, TrustStore::in_memory());
+    let (guest, guest_user_id) = admitted_peer("webhook-unprivileged", &issuer);
     guest
         .trust()
         .pin(

@@ -3,6 +3,28 @@ use std::net::SocketAddr;
 
 #[derive(Debug, Clone)]
 pub enum NetEvent {
+    OlmSendRejected {
+        session_id: String,
+        message_id: String,
+    },
+    OlmReady {
+        session_id: String,
+        account_id: String,
+    },
+    OlmUnavailable {
+        session_id: String,
+    },
+    OlmMessage {
+        session_id: String,
+        message: crate::e2ee::OlmMessage,
+    },
+    OlmWarning {
+        session_id: String,
+        message: String,
+    },
+    DeviceResult(crate::net::wire::DeviceResult),
+    ToDeviceResult(crate::net::wire::ToDeviceResult),
+    OpaqueBlobResult(crate::net::wire::OpaqueBlobResult),
     ForumResult(Box<crate::net::wire::ForumResult>),
     ForumChanged(Box<crate::net::wire::ForumChanged>),
     /// A local profile refresh/activity warning; it is not a gateway join refusal.
@@ -26,6 +48,8 @@ pub enum NetEvent {
         result: crate::net::wire::NodeSettingsResult,
     },
     Connected {
+        /// Canonical trust key of the transport that completed this handshake.
+        gateway: String,
         session_id: String,
         node_name: String,
         restored: bool,
@@ -34,6 +58,7 @@ pub enum NetEvent {
         node_settings: bool,
         channel_structure: bool,
         forums: bool,
+        lnex_phase1: bool,
     },
     Disconnected {
         reason: String,
@@ -120,6 +145,7 @@ pub enum NetEvent {
     DmStart {
         dm_id: String,
         other_user_id: String,
+        other_account_id: String,
         other_nickname: String,
         messages: Vec<ChatMsg>,
         unread_count: u32,

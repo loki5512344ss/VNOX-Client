@@ -44,6 +44,9 @@ pub enum TrustPromptKind {
 }
 
 pub struct UiState {
+    pub olm_ready: Option<(String, String)>,
+    pub olm_scope: Option<(String, String)>,
+    pub olm_saved_drafts: HashMap<(String, String, String), String>,
     pub central_account: Option<crate::net::account::AccountSummary>,
     pub appearance: crate::ui::appearance::AppearancePreferences,
     pub conn: ConnState,

@@ -1,4 +1,6 @@
-use super::{NetCommand, SessionTarget, forget_rejoin_channel, mpsc, should_retry, wait_for_connect};
+use super::{
+    NetCommand, SessionTarget, forget_rejoin_channel, mpsc, should_retry, wait_for_connect,
+};
 
 #[test]
 fn leave_during_reconnect_backoff_prevents_voice_room_autorejoin() {
@@ -39,5 +41,46 @@ async fn disconnected_cancel_does_not_disable_later_connections() {
     assert_eq!(
         wait_for_connect(&mut receiver).await.unwrap().address,
         "127.0.0.1:7600"
+    );
+}
+
+#[tokio::test]
+async fn invalid_explicit_admission_requires_sign_in_without_connecting_or_retrying() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let identity = crate::identity::generate("explicit-proof");
+    let handle = crate::net::spawn_with_admission(
+        identity,
+        crate::net::TrustStore::in_memory(),
+        b"invalid-proof".to_vec(),
+    );
+    handle
+        .send(NetCommand::Connect {
+            address: listener.local_addr().unwrap().to_string(),
+            auto_reconnect: true,
+        })
+        .await;
+    tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        let mut sign_in = false;
+        loop {
+            if let Some(event) = handle.try_recv() {
+                match event {
+                    crate::net::NetEvent::AccountRequired => sign_in = true,
+                    crate::net::NetEvent::Disconnected { will_retry, .. } => {
+                        assert!(sign_in);
+                        assert!(!will_retry);
+                        break;
+                    }
+                    other => panic!("unexpected admission event: {other:?}"),
+                }
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_millis(30), listener.accept())
+            .await
+            .is_err()
     );
 }

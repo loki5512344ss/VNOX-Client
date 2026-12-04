@@ -304,8 +304,9 @@ fn sync_chat(window: &MainWindow, state: &UiState, own_user_id: &str) {
         .as_ref()
         .and_then(|id| state.channels.iter().find(|c| &c.id == id));
     window.set_is_dm(dm.is_some());
-    // Encryption is not advertised until the transport has a verified nonce/message-ID contract.
-    window.set_e2ee_enabled(false);
+    window.set_e2ee_enabled(dm.is_some_and(|conversation| conversation.e2ee_enabled
+        && !conversation.other_account_id.is_empty())
+        && matches!((&state.conn, &state.olm_ready), (ConnState::Connected { session_id, .. }, Some((ready, _))) if session_id == ready));
     window.set_dm_partner_name(dm.map_or("", |c| c.other_nickname.as_str()).into());
     window.set_show_voice(state.showing_voice);
     window.set_show_chat(

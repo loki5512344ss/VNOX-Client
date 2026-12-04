@@ -6,6 +6,9 @@ use super::types::{ConnState, UiState, VoiceUiState};
 impl Default for UiState {
     fn default() -> Self {
         Self {
+            olm_ready: None,
+            olm_scope: None,
+            olm_saved_drafts: HashMap::new(),
             central_account: None,
             appearance: crate::ui::appearance::AppearancePreferences::default(),
             conn: ConnState::Disconnected,

@@ -22,6 +22,7 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .send(NetEvent::DmStart {
                     dm_id: p.dm_id,
                     other_user_id: p.other_user_id,
+                    other_account_id: p.other_account_id,
                     other_nickname: p.other_nickname,
                     messages: p
                         .messages

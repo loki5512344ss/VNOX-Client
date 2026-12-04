@@ -3,7 +3,8 @@ use tokio::time::sleep;
 use tracing::{error, info};
 
 use crate::identity::Identity;
-use crate::net::trust::{TransportError, TrustStore};
+use crate::net::SessionOptions;
+use crate::net::trust::TransportError;
 use crate::net::types::{NetCommand, NetEvent};
 
 use super::{
@@ -14,7 +15,7 @@ use super::{
 
 pub async fn net_task(
     identity: Identity,
-    trust: TrustStore,
+    options: SessionOptions,
     mut cmd_rx: mpsc::Receiver<NetCommand>,
     event_tx: mpsc::Sender<NetEvent>,
 ) {
@@ -76,7 +77,7 @@ pub async fn net_task(
         match session_loop(
             &identity,
             &session.address,
-            &trust,
+            &options,
             &mut session.channels,
             restored,
             &mut cmd_rx,

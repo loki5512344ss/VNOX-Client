@@ -1,4 +1,22 @@
-use super::{Preferences};
+use super::Preferences;
+
+#[test]
+fn late_connected_must_match_pending_target_and_allow_current_target_reconnect() {
+    let mut ui = crate::ui::state::UiState {
+        olm_scope: Some(("new.example:7600".into(), "aa".repeat(32))),
+        ..Default::default()
+    };
+    ui.connection.pending = Some("new.example:7600".into());
+    ui.connection.last_server = Some("old.example:7600".into());
+    assert!(!super::accepts_connected(&ui, "old.example:7600", false));
+    assert!(!super::accepts_connected(&ui, "old.example:7600", true));
+    assert!(super::accepts_connected(&ui, "new.example:7600", false));
+    ui.connection.successful();
+    assert!(super::accepts_connected(&ui, "new.example:7600", true));
+    assert!(!super::accepts_connected(&ui, "new.example:7600", false));
+    ui.connection.manually_disconnected = true;
+    assert!(!super::accepts_connected(&ui, "new.example:7600", true));
+}
 
 #[test]
 fn restoration_requires_account_and_auto_reconnect_and_no_manual_leave() {

@@ -53,6 +53,7 @@ impl UiState {
     }
 
     pub fn clear_server_conversations(&mut self) {
+        crate::ui::update::cache_olm_drafts(self);
         self.chat_input.clear();
         self.drafts.clear();
         self.messages.clear();

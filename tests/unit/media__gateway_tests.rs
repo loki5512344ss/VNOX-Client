@@ -1,4 +1,4 @@
-// Synthetic full native-client → authenticated gateway → peer media fixture.
+// Synthetic native-client → combined gateway/voice daemon → peer media fixture.
 use super::{
     AudioFrame, CaptureFeed, VideoFrame,
     broadcast::BroadcastManager,
@@ -6,8 +6,9 @@ use super::{
 };
 use crate::{
     identity,
-    net::{self, NetCommand, NetEvent, NetHandle},
+    net::{self, NetCommand, NetEvent, NetHandle, TrustStore},
 };
+use ed25519_dalek::{Signer, SigningKey};
 use std::{
     path::PathBuf,
     process::{Child, Command, Stdio},
@@ -23,6 +24,35 @@ impl Drop for Gateway {
         let _ = self.child.wait();
         let _ = std::fs::remove_dir_all(&self.directory);
     }
+}
+const ISSUER: &str = "8a1495ae-7174-4d22-94a5-080f61aa1691";
+
+fn admitted_peer(
+    nickname: &str,
+    issuer: &SigningKey,
+    address: &str,
+    fingerprint: &str,
+) -> anyhow::Result<NetHandle> {
+    let identity = identity::generate(nickname);
+    let account_id = uuid::Uuid::new_v4().to_string();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_secs();
+    let claims = serde_json::to_vec(&serde_json::json!({
+        "version": 1, "issuer": ISSUER, "subject": account_id,
+        "public_key": identity.pubkey_hex, "issued_at": now, "expires_at": now + 600,
+        "audience": "vnox-gateway", "display_name": nickname,
+        "avatar_url": format!("/v1/avatars/default-v2/{account_id}")
+    }))?;
+    let mut transcript = b"VNOX-CENTRAL-ACCOUNT-v1\0".to_vec();
+    transcript.extend_from_slice(&claims);
+    let proof = serde_json::to_vec(&serde_json::json!({
+        "claims": hex::encode(claims),
+        "signature": hex::encode(issuer.sign(&transcript).to_bytes())
+    }))?;
+    let trust = TrustStore::in_memory();
+    trust.pin(&net::trust::parse_address(address)?.key, fingerprint)?;
+    Ok(net::spawn_with_admission(identity, trust, proof))
 }
 async fn wait(handle: &NetHandle, test: impl Fn(&NetEvent) -> bool) -> anyhow::Result<NetEvent> {
     tokio::time::timeout(Duration::from_secs(8), async {
@@ -51,7 +81,8 @@ async fn connect(handle: &NetHandle, address: &str) -> anyhow::Result<String> {
             auto_reconnect: false,
         })
         .await;
-    let session_id = match wait(handle, |event| matches!(event, NetEvent::Connected { .. })).await? {
+    let session_id = match wait(handle, |event| matches!(event, NetEvent::Connected { .. })).await?
+    {
         NetEvent::Connected { session_id, .. } => session_id,
         _ => anyhow::bail!("expected connected event"),
     };
@@ -77,9 +108,7 @@ async fn connect(handle: &NetHandle, address: &str) -> anyhow::Result<String> {
 async fn pump(handle: &NetHandle, manager: &mut BroadcastManager) -> anyhow::Result<()> {
     while let Some(event) = handle.try_recv() {
         match event {
-            NetEvent::MediaEvent(event) => manager
-                .on_event(event)
-                .map_err(anyhow::Error::msg)?,
+            NetEvent::MediaEvent(event) => manager.on_event(event).map_err(anyhow::Error::msg)?,
             NetEvent::Error { message, .. } => {
                 anyhow::bail!("gateway rejected media fixture: {message}");
             }
@@ -99,10 +128,13 @@ async fn pump(handle: &NetHandle, manager: &mut BroadcastManager) -> anyhow::Res
     Ok(())
 }
 #[tokio::test]
-#[ignore = "requires freshly built current VNOX_GATEWAY_BIN; uses synthetic media only"]
+#[ignore = "requires current combined VNOX_SERVERD_BIN (vnox-serverd); synthetic media only"]
 async fn gateway_authorizes_real_two_peer_video_and_application_audio() -> anyhow::Result<()> {
-    let binary = std::env::var_os("VNOX_GATEWAY_BIN")
-        .ok_or_else(|| anyhow::anyhow!("set VNOX_GATEWAY_BIN to run the gateway integration fixture"))?;
+    let binary = std::env::var_os("VNOX_SERVERD_BIN").ok_or_else(|| {
+        anyhow::anyhow!(
+            "set VNOX_SERVERD_BIN to the current combined gateway/voice daemon (vnox-serverd)"
+        )
+    })?;
     let directory =
         std::env::temp_dir().join(format!("vnox-media-gateway-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&directory)?;
@@ -112,6 +144,9 @@ async fn gateway_authorizes_real_two_peer_video_and_application_audio() -> anyho
     let voice_port = std::net::UdpSocket::bind("127.0.0.1:0")?
         .local_addr()?
         .port();
+    // Only this disposable gateway trusts this locally generated Central issuer.
+    let issuer = SigningKey::generate(&mut rand::rng());
+    let issuer_key = hex::encode(issuer.verifying_key().to_bytes());
     let config = format!(
         r#"
 [node]
@@ -121,6 +156,9 @@ address="127.0.0.1"
 bind="127.0.0.1:{port}"
 admin_bind="127.0.0.1:0"
 message_rate_per_sec=0
+[gateway.central_account]
+issuer="{ISSUER}"
+public_key="{issuer_key}"
 [voice]
 bind="127.0.0.1:{voice_port}"
 [storage]
@@ -139,13 +177,26 @@ mode="private"
         .arg("--config")
         .arg(config_path)
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(Stdio::inherit())
         .spawn()?;
-    let _gateway = Gateway { child, directory };
-    tokio::time::sleep(Duration::from_millis(700)).await;
-    let publisher_net = net::spawn(identity::generate("Synthetic publisher"));
-    let viewer_net = net::spawn(identity::generate("Synthetic viewer"));
+    let mut gateway = Gateway { child, directory };
     let address = format!("127.0.0.1:{port}");
+    tokio::time::timeout(Duration::from_secs(8), async {
+        loop {
+            anyhow::ensure!(
+                gateway.child.try_wait()?.is_none(),
+                "gateway exited before ready"
+            );
+            if tokio::net::TcpStream::connect(&address).await.is_ok() {
+                return Ok::<_, anyhow::Error>(());
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await??;
+    let published = std::fs::read_to_string(gateway.directory.join("tls").join("fingerprint.txt"))?;
+    let publisher_net = admitted_peer("Synthetic publisher", &issuer, &address, published.trim())?;
+    let viewer_net = admitted_peer("Synthetic viewer", &issuer, &address, published.trim())?;
     let publisher_session = connect(&publisher_net, &address).await?;
     let viewer_session = connect(&viewer_net, &address).await?;
     let mut publisher = BroadcastManager::default();

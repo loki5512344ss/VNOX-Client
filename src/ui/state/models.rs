@@ -30,8 +30,8 @@ pub struct DmConversation {
     pub other_nickname: String,
     pub unread_count: u32,
     pub e2ee_enabled: bool,
-    pub e2ee_peer_public_key: Option<Vec<u8>>,
-    pub e2ee_shared_secret: Option<[u8; 32]>,
+    pub other_account_id: String,
+    pub pending_message: Option<(String, String)>,
 }
 
 #[derive(Debug, Clone)]

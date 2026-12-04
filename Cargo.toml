@@ -49,6 +49,8 @@ rand               = "0.10"
 tracing            = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 anyhow             = "1"
+vodozemac          = { version = "0.12.0", default-features = false }
+zeroize            = "1"
 hex                = "0.4"
 flate2             = "1"
 tar                = "0.4"
@@ -89,6 +91,9 @@ gstreamer-app = { version = "0.25.2", optional = true }
 gstreamer-video = { version = "0.25.2", optional = true }
 gstreamer-webrtc = { version = "0.25.4", optional = true }
 gstreamer-sdp = { version = "0.25.3", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Storage_FileSystem"] }
 
 # Compatibility backports to maintained zbus 6; see patches/README.md.
 [patch.crates-io]

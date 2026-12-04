@@ -83,6 +83,7 @@ pub fn set_auto_reconnect(state: &mut AppState, value: bool) {
     save(&state.ui);
 }
 pub fn disconnect(state: &mut AppState) {
+    crate::ui::update::cache_olm_drafts(&mut state.ui);
     state.ui.connection.manually_disconnected = true;
     state.ui.connection.pending = None;
     save(&state.ui);
@@ -90,6 +91,23 @@ pub fn disconnect(state: &mut AppState) {
 pub fn connected(state: &mut AppState) {
     state.ui.connection.successful();
     save(&state.ui);
+}
+pub(crate) fn accepts_connected(ui: &super::state::UiState, gateway: &str, restored: bool) -> bool {
+    if !ui
+        .olm_scope
+        .as_ref()
+        .is_some_and(|(current, _)| current == gateway)
+    {
+        return false;
+    }
+    match ui.connection.pending.as_deref() {
+        Some(pending) => pending == gateway,
+        None => {
+            restored
+                && !ui.connection.manually_disconnected
+                && ui.connection.last_server.as_deref() == Some(gateway)
+        }
+    }
 }
 pub fn restore(state: &mut AppState, authenticated: bool) {
     if !matches!(state.ui.conn, ConnState::Disconnected) {
@@ -107,6 +125,11 @@ pub fn connect(state: &mut AppState, address: String) {
             return;
         }
     };
+    crate::ui::update::begin_olm_scope(
+        &mut state.ui,
+        address.clone(),
+        state.identity.pubkey_hex.clone(),
+    );
     state.ui.connection.pending = Some(address.clone());
     state.ui.connection.authentication_required = false;
     state.ui.conn = ConnState::Connecting;

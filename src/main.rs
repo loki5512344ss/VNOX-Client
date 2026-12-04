@@ -544,14 +544,40 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
             }
             let mut s = state.borrow_mut();
             if !matches!(s.ui.conn, ConnState::Connected { .. }) {
-                s.ui.status_msg = Some("Not connected to a server. Your draft has been kept.".into());
+                s.ui.status_msg =
+                    Some("Not connected to a server. Your draft has been kept.".into());
                 return;
             }
-            if s.ui.active_dm_id.is_none() && !s.ui.channels.iter().any(|channel| channel.id == ch_id && channel.kind == "text") { return; }
-            if let Some(dm_id) = s.ui.active_dm_id.as_ref()
-                && s.ui.dm_conversations.iter().any(|c| &c.dm_id == dm_id && c.e2ee_enabled)
+            if s.ui.active_dm_id.is_none()
+                && !s
+                    .ui
+                    .channels
+                    .iter()
+                    .any(|channel| channel.id == ch_id && channel.kind == "text")
             {
-                s.ui.status_msg = Some("Encrypted messaging is temporarily unavailable. Your draft has been kept; the message was not sent.".into());
+                return;
+            }
+            if s.ui.active_dm_id.is_some() {
+                let id = uuid::Uuid::new_v4().to_string();
+                s.ui.remember_draft(text.clone());
+                match ui::update::olm_send_command(&s.ui, &id, &text) {
+                    Ok(command) => {
+                        let active = s.ui.active_dm_id.clone();
+                        if let Some(conversation) =
+                            s.ui.dm_conversations
+                                .iter_mut()
+                                .find(|conversation| Some(&conversation.dm_id) == active.as_ref())
+                        {
+                            conversation.pending_message = Some((id, text));
+                        }
+                        let net = s.net.clone();
+                        drop(s);
+                        tokio::spawn(async move {
+                            net.send(command).await;
+                        });
+                    }
+                    Err(message) => s.ui.status_msg = Some(message.into()),
+                }
                 return;
             }
 
@@ -586,19 +612,6 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
                     })
                     .await;
                 });
-            } else {
-                let s = state.borrow();
-                if let Some(dm_id) = s.ui.active_dm_id.clone() {
-                    let net = s.net.clone();
-                    drop(s);
-                    tokio::spawn(async move {
-                        net.send(NetCommand::DmSend {
-                            dm_id,
-                            content: text,
-                        })
-                        .await;
-                    });
-                }
             }
         });
     }
@@ -663,11 +676,18 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         window.on_start_dm(move |user_id| {
             let user_id = user_id.to_string();
             let s = state.borrow();
+            let ConnState::Connected { session_id, .. } = &s.ui.conn else {
+                return;
+            };
+            let session_id = session_id.clone();
             let net = s.net.clone();
             drop(s);
             tokio::spawn(async move {
-                net.send(NetCommand::DmStart {
-                    target_user_id: user_id,
+                net.send(NetCommand::ForSession {
+                    session_id,
+                    command: Box::new(NetCommand::DmStart {
+                        target_user_id: user_id,
+                    }),
                 })
                 .await;
             });

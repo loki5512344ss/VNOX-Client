@@ -12,6 +12,14 @@ pub fn process_net_events(state: &mut AppState) {
     crate::ui::channel_admin::tick(&mut state.ui);
     crate::ui::server_settings::tick(&mut state.ui);
     while let Some(event) = state.net.try_recv() {
+        if let NetEvent::Connected {
+            gateway, restored, ..
+        } = &event
+            && !crate::ui::connection::accepts_connected(&state.ui, gateway, *restored)
+        {
+            continue;
+        }
+        process_olm_event(&mut state.ui, &event);
         crate::ui::channel_admin::receive(&mut state.ui, &event);
         crate::ui::server_settings::receive(&mut state.ui, &event);
         if let Some(sound) = crate::ui::sounds::sound_for_event(
@@ -69,7 +77,9 @@ pub fn process_net_events(state: &mut AppState) {
                 node_settings,
                 channel_structure,
                 forums,
+                ..
             } => {
+                reset_olm_connection(&mut state.ui, restored);
                 crate::ui::connection::connected(state);
                 state.connection_generation = state.connection_generation.wrapping_add(1);
                 state.ui.conn = ConnState::Connected {
@@ -141,6 +151,11 @@ pub fn process_net_events(state: &mut AppState) {
                 });
             }
             NetEvent::Disconnected { reason, will_retry } => {
+                state.ui.olm_ready = None;
+                for conversation in &mut state.ui.dm_conversations {
+                    conversation.e2ee_enabled = false;
+                    conversation.pending_message = None;
+                }
                 if let Some(ui) = &state.webhooks {
                     ui.disconnected();
                 }
@@ -223,136 +238,11 @@ pub fn process_net_events(state: &mut AppState) {
                     });
                 }
             }
-            NetEvent::E2eeDmKeyExchange {
-                dm_id,
-                e2ee_public_key,
-            } => {
-                let keypair = vnox_client::e2ee::derive_e2ee_keypair(&state.identity).and_then(
-                    |(secret, public)| {
-                        vnox_client::e2ee::compute_shared_secret(&secret, &e2ee_public_key)
-                            .map(|shared| (public, shared))
-                    },
-                );
-                let (public, shared) = match keypair {
-                    Ok(keypair) => keypair,
-                    Err(error) => {
-                        tracing::warn!(%error, "could not establish E2EE direct message key");
-                        continue;
-                    }
-                };
-                if let Some(conv) = state
-                    .ui
-                    .dm_conversations
-                    .iter_mut()
-                    .find(|c| c.dm_id == dm_id)
-                {
-                    conv.e2ee_enabled = true;
-                    conv.e2ee_peer_public_key = Some(e2ee_public_key);
-                    conv.e2ee_shared_secret = Some(shared);
-                }
-                let pubkey_bytes = public.to_bytes().to_vec();
-                let net = state.net.clone();
-                tokio::spawn(async move {
-                    net.send(NetCommand::E2eeDmKeyExchange {
-                        dm_id,
-                        e2ee_public_key: pubkey_bytes,
-                    })
-                    .await;
-                });
-            }
-            NetEvent::E2eeDmKeyExchangeAck { dm_id } => {
-                if let Some(conv) = state
-                    .ui
-                    .dm_conversations
-                    .iter_mut()
-                    .find(|c| c.dm_id == dm_id)
-                {
-                    conv.e2ee_enabled = true;
-                }
-            }
-            NetEvent::E2eeDmMessage {
-                dm_id,
-                sender_id,
-                ciphertext,
-                timestamp,
-            } => {
-                let shared = state
-                    .ui
-                    .dm_conversations
-                    .iter()
-                    .find(|c| c.dm_id == dm_id)
-                    .and_then(|c| c.e2ee_shared_secret);
-                let Some(shared) = shared else {
-                    continue;
-                };
-                let msg_id = uuid::Uuid::new_v4().to_string();
-                let content =
-                    match vnox_client::e2ee::decrypt_message(&shared, &msg_id, &ciphertext) {
-                        Ok(content) => content,
-                        Err(error) => {
-                            tracing::warn!(%error, %dm_id, "could not decrypt direct message");
-                            continue;
-                        }
-                    };
-                state
-                    .ui
-                    .dm_messages
-                    .entry(dm_id.clone())
-                    .or_default()
-                    .push(ChatMessage {
-                        message_id: msg_id,
-                        sender_id,
-                        content,
-                        timestamp,
-                        edited: false,
-                        reactions: HashMap::new(),
-                        reply_to: None,
-                    });
-                if state.ui.active_dm_id.as_deref() != Some(&dm_id)
-                    && let Some(c) = state
-                        .ui
-                        .dm_conversations
-                        .iter_mut()
-                        .find(|c| c.dm_id == dm_id)
-                {
-                    c.unread_count += 1;
-                }
-            }
-            NetEvent::E2eeDmHistory { dm_id, messages } => {
-                let shared = state
-                    .ui
-                    .dm_conversations
-                    .iter()
-                    .find(|c| c.dm_id == dm_id)
-                    .and_then(|c| c.e2ee_shared_secret);
-                let Some(shared) = shared else {
-                    continue;
-                };
-                let mut decrypted = Vec::with_capacity(messages.len());
-                for message in messages {
-                    let msg_id = uuid::Uuid::new_v4().to_string();
-                    let content = match vnox_client::e2ee::decrypt_message(
-                        &shared,
-                        &msg_id,
-                        &message.ciphertext,
-                    ) {
-                        Ok(content) => content,
-                        Err(error) => {
-                            tracing::warn!(%error, %dm_id, "could not decrypt direct message history item");
-                            continue;
-                        }
-                    };
-                    decrypted.push(ChatMessage {
-                        message_id: msg_id,
-                        sender_id: message.sender_id,
-                        content,
-                        timestamp: message.timestamp,
-                        edited: false,
-                        reactions: HashMap::new(),
-                        reply_to: None,
-                    });
-                }
-                state.ui.dm_messages.insert(dm_id, decrypted);
+            NetEvent::E2eeDmKeyExchange { .. }
+            | NetEvent::E2eeDmKeyExchangeAck { .. }
+            | NetEvent::E2eeDmMessage { .. }
+            | NetEvent::E2eeDmHistory { .. } => {
+                state.ui.status_msg = Some("Legacy encrypted DMs are unsupported; use Olm messaging on an updated gateway.".into());
             }
             event => process_net_event(&mut state.ui, &state.net, event),
         }
@@ -387,6 +277,273 @@ pub fn process_net_events(state: &mut AppState) {
     }
     if !state.ui.remote_speaking {
         state.ui.last_remote_speaker_id.clear();
+    }
+}
+
+fn canonical_account(value: &str) -> bool {
+    uuid::Uuid::parse_str(value).is_ok_and(|id| !id.is_nil() && id.to_string() == value)
+}
+
+pub(crate) fn cache_olm_drafts(ui: &mut UiState) {
+    let Some((gateway, auth)) = ui.olm_scope.clone() else {
+        return;
+    };
+    if let Some(id) = &ui.active_dm_id {
+        let key = format!("dm:{id}");
+        if ui.chat_input.is_empty() {
+            ui.drafts.remove(&key);
+        } else {
+            ui.drafts.insert(key, ui.chat_input.clone());
+        }
+    }
+    for conversation in &ui.dm_conversations {
+        let account = &conversation.other_account_id;
+        if !canonical_account(account) {
+            continue;
+        }
+        let scope = (gateway.clone(), auth.clone(), account.clone());
+        match ui.drafts.get(&format!("dm:{}", conversation.dm_id)) {
+            Some(text) if !text.is_empty() => {
+                ui.olm_saved_drafts.insert(scope, text.clone());
+            }
+            _ => {
+                ui.olm_saved_drafts.remove(&scope);
+            }
+        }
+    }
+}
+
+pub(crate) fn begin_olm_scope(ui: &mut UiState, gateway: String, auth: String) {
+    reset_olm_connection(ui, false);
+    ui.olm_scope = Some((gateway, auth));
+}
+
+fn restore_olm_drafts(ui: &mut UiState) {
+    let Some((gateway, auth)) = &ui.olm_scope else {
+        return;
+    };
+    for ((saved_gateway, saved_auth, account), text) in &ui.olm_saved_drafts {
+        if saved_gateway != gateway || saved_auth != auth {
+            continue;
+        }
+        let id = format!("olm:{account}");
+        if !ui
+            .dm_conversations
+            .iter()
+            .any(|conversation| conversation.dm_id == id)
+        {
+            ui.dm_conversations.push(crate::ui::state::DmConversation {
+                dm_id: id.clone(),
+                other_account_id: account.clone(),
+                other_nickname: account.clone(),
+                unread_count: 0,
+                e2ee_enabled: true,
+                pending_message: None,
+            });
+        }
+        ui.drafts
+            .entry(format!("dm:{id}"))
+            .or_insert_with(|| text.clone());
+        if ui.active_dm_id.is_none() && ui.active_channel.is_none() {
+            ui.active_dm_id = Some(id);
+            ui.chat_input = text.clone();
+        }
+    }
+}
+
+fn reset_olm_connection(ui: &mut UiState, restored: bool) {
+    cache_olm_drafts(ui);
+    ui.olm_ready = None;
+    for conversation in &mut ui.dm_conversations {
+        conversation.e2ee_enabled = false;
+        conversation.pending_message = None;
+    }
+    if !restored {
+        if ui.active_dm_id.is_some() {
+            ui.chat_input.clear();
+        }
+        ui.dm_conversations.clear();
+        ui.dm_messages.clear();
+        ui.active_dm_id = None;
+        ui.drafts.retain(|key, _| !key.starts_with("dm:"));
+    }
+}
+
+pub fn olm_send_command(ui: &UiState, id: &str, content: &str) -> Result<NetCommand, &'static str> {
+    let ConnState::Connected { session_id, .. } = &ui.conn else {
+        return Err("Not connected. Your draft has been kept.");
+    };
+    let Some((ready_session, own)) = &ui.olm_ready else {
+        return Err("Encrypted messaging is not ready. Your draft has been kept.");
+    };
+    if ready_session != session_id || !canonical_account(own) {
+        return Err("Encrypted session changed. Your draft has been kept.");
+    }
+    let conversation = ui
+        .active_dm_id
+        .as_ref()
+        .and_then(|id| {
+            ui.dm_conversations
+                .iter()
+                .find(|conversation| &conversation.dm_id == id)
+        })
+        .ok_or("No encrypted conversation selected. Your draft has been kept.")?;
+    if !canonical_account(&conversation.other_account_id)
+        || conversation.dm_id != format!("olm:{}", conversation.other_account_id)
+        || !canonical_account(id)
+    {
+        return Err(
+            "This gateway has not supplied a verified recipient account. Your draft has been kept.",
+        );
+    }
+    if conversation.pending_message.is_some() {
+        return Err("An encrypted send is still being prepared. Your draft has been kept.");
+    }
+    Ok(NetCommand::ForSession {
+        session_id: session_id.clone(),
+        command: Box::new(NetCommand::OlmSend {
+            recipient_account_id: conversation.other_account_id.clone(),
+            message_id: id.into(),
+            content: content.into(),
+            timestamp: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis() as i64,
+        }),
+    })
+}
+
+fn process_olm_event(ui: &mut UiState, event: &NetEvent) {
+    let (NetEvent::OlmReady { session_id, .. }
+    | NetEvent::OlmUnavailable { session_id }
+    | NetEvent::OlmMessage { session_id, .. }
+    | NetEvent::OlmWarning { session_id, .. }
+    | NetEvent::OlmSendRejected { session_id, .. }) = event
+    else {
+        return;
+    };
+    if !matches!(&ui.conn, ConnState::Connected { session_id:current, .. } if current == session_id)
+    {
+        return;
+    }
+    match event {
+        NetEvent::OlmReady { account_id, .. } if canonical_account(account_id) => {
+            ui.olm_ready = Some((session_id.clone(), account_id.clone()));
+            restore_olm_drafts(ui);
+            for conversation in &mut ui.dm_conversations {
+                conversation.e2ee_enabled = canonical_account(&conversation.other_account_id);
+            }
+        }
+        NetEvent::OlmUnavailable { .. } => {
+            ui.olm_ready = None;
+            for conversation in &mut ui.dm_conversations {
+                conversation.e2ee_enabled = false;
+                conversation.pending_message = None;
+            }
+        }
+        NetEvent::OlmWarning { message, .. } => {
+            ui.status_msg = Some(message.clone().into());
+        }
+        NetEvent::OlmSendRejected { message_id, .. } => {
+            for conversation in &mut ui.dm_conversations {
+                if conversation
+                    .pending_message
+                    .as_ref()
+                    .is_some_and(|(id, _)| id == message_id)
+                {
+                    conversation.pending_message = None;
+                }
+            }
+        }
+        NetEvent::OlmMessage { message, .. } => {
+            let Some((ready, own)) = &ui.olm_ready else {
+                return;
+            };
+            if ready != session_id {
+                return;
+            }
+            let outgoing = &message.sender_account_id == own;
+            if !outgoing && &message.recipient_account_id != own {
+                return;
+            }
+            let account = if outgoing {
+                &message.recipient_account_id
+            } else {
+                &message.sender_account_id
+            };
+            if !canonical_account(account) {
+                return;
+            }
+            let id = format!("olm:{account}");
+            if !ui
+                .dm_conversations
+                .iter()
+                .any(|conversation| conversation.dm_id == id)
+            {
+                ui.dm_conversations.push(crate::ui::state::DmConversation {
+                    dm_id: id.clone(),
+                    other_account_id: account.clone(),
+                    other_nickname: account.clone(),
+                    unread_count: 0,
+                    e2ee_enabled: true,
+                    pending_message: None,
+                });
+            }
+            if let Some(conversation) = ui
+                .dm_conversations
+                .iter_mut()
+                .find(|conversation| conversation.dm_id == id)
+                && outgoing
+                && conversation
+                    .pending_message
+                    .as_ref()
+                    .is_some_and(|(pending, content)| {
+                        pending == &message.message_id && content == &message.content
+                    })
+            {
+                conversation.pending_message = None;
+                let key = format!("dm:{id}");
+                if ui.drafts.get(&key) == Some(&message.content) {
+                    ui.drafts.remove(&key);
+                }
+                if ui.active_dm_id.as_deref() == Some(&id) && ui.chat_input == message.content {
+                    ui.remember_draft(String::new());
+                }
+                if let Some((gateway, auth)) = &ui.olm_scope {
+                    let key = (gateway.clone(), auth.clone(), account.clone());
+                    if ui.olm_saved_drafts.get(&key) == Some(&message.content) {
+                        ui.olm_saved_drafts.remove(&key);
+                    }
+                }
+            }
+            let history = ui.dm_messages.entry(id.clone()).or_default();
+            if history
+                .iter()
+                .any(|item| item.message_id == message.message_id)
+            {
+                return;
+            }
+            history.push(ChatMessage {
+                message_id: message.message_id.clone(),
+                sender_id: message.sender_device_id.clone(),
+                content: message.content.clone(),
+                timestamp: message.timestamp,
+                edited: false,
+                reactions: HashMap::new(),
+                reply_to: None,
+            });
+            if !outgoing
+                && ui.active_dm_id.as_deref() != Some(&id)
+                && let Some(conversation) = ui
+                    .dm_conversations
+                    .iter_mut()
+                    .find(|conversation| conversation.dm_id == id)
+            {
+                conversation.unread_count = conversation.unread_count.saturating_add(1);
+            }
+            ui.scroll_bottom = true;
+        }
+        _ => {}
     }
 }
 
@@ -451,7 +608,15 @@ fn process_net_event(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
         | NetEvent::AccountRequired
         | NetEvent::NodeSettingsResult { .. }
         | NetEvent::WebhookError(_) => unreachable!("handled before generic UI dispatch"),
-        NetEvent::Connected { .. }
+        NetEvent::OlmReady { .. }
+        | NetEvent::OlmSendRejected { .. }
+        | NetEvent::OlmUnavailable { .. }
+        | NetEvent::OlmMessage { .. }
+        | NetEvent::OlmWarning { .. }
+        | NetEvent::DeviceResult(_)
+        | NetEvent::ToDeviceResult(_)
+        | NetEvent::OpaqueBlobResult(_)
+        | NetEvent::Connected { .. }
         | NetEvent::Disconnected { .. }
         | NetEvent::TrustProblem(_)
         | NetEvent::Reconnecting { .. }
@@ -713,19 +878,43 @@ fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) {
         }
         NetEvent::DmStart {
             dm_id,
+            other_account_id,
             other_nickname,
             messages,
             unread_count,
             ..
         } => {
+            // Legacy history stays under its original, unencrypted conversation.
+            // The immutable gateway AUTH→account mapping opens a separate Olm view.
+            if canonical_account(&other_account_id) {
+                let id = format!("olm:{other_account_id}");
+                if let Some(conversation) = ui
+                    .dm_conversations
+                    .iter_mut()
+                    .find(|conversation| conversation.dm_id == id)
+                {
+                    conversation.other_nickname = other_nickname;
+                } else {
+                    ui.dm_conversations.push(crate::ui::state::DmConversation {
+                        dm_id: id.clone(),
+                        other_account_id,
+                        other_nickname,
+                        unread_count: 0,
+                        e2ee_enabled: ui.olm_ready.is_some(),
+                        pending_message: None,
+                    });
+                }
+                ui.select_dm(id);
+                return;
+            }
             if !ui.dm_conversations.iter().any(|c| c.dm_id == dm_id) {
                 ui.dm_conversations.push(crate::ui::state::DmConversation {
                     dm_id: dm_id.clone(),
                     other_nickname,
                     unread_count,
                     e2ee_enabled: false,
-                    e2ee_peer_public_key: None,
-                    e2ee_shared_secret: None,
+                    other_account_id: String::new(),
+                    pending_message: None,
                 });
             }
             ui.dm_messages
@@ -1265,4 +1454,9 @@ mod first_join_avatar_tests {
         env!("CARGO_MANIFEST_DIR"),
         "/tests/unit/ui__update__first_join_avatar_tests.rs"
     ));
+}
+
+#[cfg(test)]
+mod olm_tests {
+    include!(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/unit/olm_ui.rs"));
 }

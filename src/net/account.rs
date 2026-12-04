@@ -603,7 +603,7 @@ async fn mutation(
     Ok(user)
 }
 
-fn validate_proof(value: &Value, identity: &Identity) -> Result<Vec<u8>> {
+pub(super) fn validate_proof(value: &Value, identity: &Identity) -> Result<Vec<u8>> {
     let proof = value
         .get("account_proof")
         .context("Missing Central account proof")?;

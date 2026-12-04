@@ -407,8 +407,8 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
             other_nickname: "Одинаковый ник".into(),
             unread_count: 1,
             e2ee_enabled: false,
-            e2ee_peer_public_key: None,
-            e2ee_shared_secret: None,
+            other_account_id: String::new(),
+            pending_message: None,
         });
     window.invoke_dm_selected("stable-dm-id".into());
     sync();
