@@ -45,6 +45,16 @@
           dbus
         ];
 
+        gstreamerPlugins = with pkgs; [
+          gst_all_1.gstreamer
+          gst_all_1.gst-plugins-base
+          gst_all_1.gst-plugins-good
+          gst_all_1.gst-plugins-bad
+          libnice
+          pipewire
+        ];
+        gstreamerPluginPath = lib.makeSearchPath "lib/gstreamer-1.0" gstreamerPlugins;
+
         vnox-client = rustPlatform.buildRustPackage {
           pname = "vnox-client";
           inherit version;
@@ -87,17 +97,12 @@
             libxkbcommon
             libglvnd
             dbus
-            # screen-capture feature (default): gstreamer + pipewire + portal.
-            gst_all_1.gstreamer
-            gst_all_1.gst-plugins-base
-            gst_all_1.gst-plugins-good
-            gst_all_1.gst-plugins-bad
-            pipewire
-          ] ++ runtimeLibs;
+          ] ++ runtimeLibs ++ gstreamerPlugins;
 
           postFixup = ''
             wrapProgram $out/bin/vnox-client \
-              --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs}
+              --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs} \
+              --prefix GST_PLUGIN_SYSTEM_PATH_1_0 : ${gstreamerPluginPath}
           '';
 
           meta = {
@@ -124,6 +129,7 @@
             })
           ];
           LD_LIBRARY_PATH = lib.makeLibraryPath runtimeLibs;
+          GST_PLUGIN_SYSTEM_PATH_1_0 = gstreamerPluginPath;
         };
 
         checks.build = vnox-client;
