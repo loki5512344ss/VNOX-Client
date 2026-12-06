@@ -13,6 +13,7 @@
 //!
 //! When `passphrase` is `None`, the identity is stored as plain JSON (legacy behavior).
 
+use crate::util::encoding::hex;
 use anyhow::Result;
 use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::{ChaCha20Poly1305, KeyInit, aead::Aead};
@@ -72,8 +73,8 @@ impl Vault {
         Ok(Self {
             version: VAULT_VERSION,
             scheme: VAULT_SCHEME.into(),
-            salt: hex::encode(salt),
-            nonce: hex::encode(nonce_bytes),
+            salt: hex::encode(&salt),
+            nonce: hex::encode(&nonce_bytes),
             ciphertext: hex::encode(&ct),
             plaintext: None,
         })

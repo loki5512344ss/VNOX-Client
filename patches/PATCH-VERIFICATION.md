@@ -1,5 +1,7 @@
 # Maintenance backport verification
 
+> Historical verification of the earlier Slint 1.18.1 / AccessKit 0.22.1 and 0.19.1 backports. The counts and audit results below are preserved as measured then, not as validation of the current Slint 1.19.1 / AccessKit 0.24.2 and 0.21.2 rebase. The current lockfile includes optional inactive bincode 2.0.1 through typed-index-collections 3.5.0; audit reports three unmaintained warnings (bincode, chrono and pin-utils), with `ignore = []`. See `README.md` for the current patch scope and verification commands.
+
 Verified with local Rust1.99.0 on Linux.
 
 - `cargo check --workspace`: passed.

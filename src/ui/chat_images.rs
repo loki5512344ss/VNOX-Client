@@ -307,6 +307,10 @@ async fn fetch_inner(url: &str) -> Result<Vec<u8>> {
                 && addresses.iter().all(|a| public_ip(a.ip())),
             PRIVATE_ADDRESS_BLOCKED
         );
+        #[allow(
+            deprecated,
+            reason = "preserve existing ring backend; review provider migration separately"
+        )]
         let _ = rustls::crypto::ring::default_provider().install_default();
         let client = reqwest::Client::builder()
             .no_proxy()

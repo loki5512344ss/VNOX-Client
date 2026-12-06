@@ -1,6 +1,7 @@
 use super::{RELEASE_PUBLIC_KEY, UpdateError, is_placeholder, verify, verify_any};
 
 use super::test_keys::*;
+use crate::util::encoding::hex;
 
 #[test]
 fn valid_signature_verifies() {
@@ -11,7 +12,7 @@ fn valid_signature_verifies() {
 #[test]
 fn hex_signature_is_accepted() {
     let msg = b"manifest";
-    let text = format!("{}\n", hex::encode(sign(msg)));
+    let text = format!("{}\n", hex::encode(&sign(msg)));
     verify(&public(), msg, text.as_bytes()).unwrap();
 }
 
@@ -42,10 +43,8 @@ fn wrong_key_fails() {
 #[test]
 fn base64_signature_from_the_ci_is_accepted() {
     let msg = b"manifest";
-    let text = format!(
-        "{}\n",
-        base64::Engine::encode(&base64::engine::general_purpose::STANDARD, sign(msg))
-    );
+    // Captured from STANDARD encoding of sign(b"manifest") before dependency removal.
+    let text = "QgLS5ubIWXm582QVY7VrY0KbkW7cTzncq/1DnFU5jxCGj3EaG+slG9Mv48kxDFaiqffCjEYmBNGAtWM6MeYeCA==\n";
     verify(&public(), msg, text.as_bytes()).unwrap();
 }
 

@@ -10,7 +10,7 @@ edition     = "2024"
 license     = "LGPL-3.0-or-later"
 authors     = ["VNOX Contributors"]
 repository  = "https://git.wihuk.pro/boba/VNOX-Client.git"
-rust-version = "1.96"
+rust-version = "1.100"
 default-run = "vnox-client"
 
 [lib]
@@ -26,56 +26,50 @@ name = "vnox-e2e-voice"
 path = "src/bin/e2e_voice.rs"
 
 [build-dependencies]
-prost-build = "0.14"
-slint-build = "=1.18.1"
-# Compatible compiler utility before its unused bincode integration was added.
-typed-index-collections = "=3.2.3"
+prost-build = "0.14.6"
+slint-build = "=1.19.1"
 
 [dependencies]
-prost = "0.14"
+prost = "0.14.6"
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "json"] }
-tokio-rustls = { version = "0.26", default-features = false, features = ["ring"] }
-rustls = { version = "0.23", default-features = false, features = ["ring", "logging", "std"] }
-webpki-roots = "1"
-tokio              = { version = "1.54", features = ["full"] }
-serde              = { version = "1", features = ["derive"] }
-serde_json         = "1"
-ed25519-dalek      = { version = "3", features = ["rand_core"] }
-x25519-dalek       = { version = "3", features = ["static_secrets"] }
-chacha20poly1305   = "0.11"
-hkdf               = "0.13"
-sha2               = "0.11"
-rand               = "0.10"
-tracing            = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-anyhow             = "1"
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring"] }
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "logging", "std"] }
+webpki-roots = "1.0.12"
+tokio              = { version = "1.54.1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+serde              = { version = "1.0.229", features = ["derive"] }
+serde_json         = "1.0.155"
+ed25519-dalek      = { version = "3.0.0", features = ["rand_core"] }
+x25519-dalek       = { version = "3.0.0", features = ["static_secrets"] }
+chacha20poly1305   = "0.11.0"
+hkdf               = "0.13.0"
+sha2               = "0.11.3"
+rand               = "0.10.4"
+tracing            = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+anyhow             = "1.0.105"
 vodozemac          = { version = "0.12.0", default-features = false }
-zeroize            = "1"
-hex                = "0.4"
-flate2             = "1"
-tar                = "0.4"
-semver             = "1"
-base64             = "0.23"
-zip                = { version = "9", default-features = false, features = ["deflate"] }
-uuid               = { version = "1", features = ["v4"] }
-argon2             = "0.6"
-opus               = "0.4"
-cpal               = "0.18"
+zeroize            = "1.9.2"
+flate2             = "1.1.11"
+tar                = "0.4.46"
+semver             = "1.0.28"
+zip                = { version = "9.9.0", default-features = false, features = ["deflate"] }
+uuid               = { version = "1.29.3", features = ["v4"] }
+argon2             = "0.6.0"
+opus               = "0.4.0"
+cpal               = "0.18.2"
 chrono             = { version = "0.4.45", default-features = false, features = ["clock"] }
-dirs               = "7"
-sys-locale         = "0.3"
-slint              = { version = "=1.18.1", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-18"] }
+slint              = { version = "=1.19.1", default-features = false, features = ["std", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-18", "unstable-fontique-012"] }
 nnnoiseless        = { version = "0.5.2", default-features = false, optional = true }
 
 image              = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp", "gif"] }
-arboard            = { version = "3.7", features = ["wayland-data-control"] }
-rfd                = { version = "0.17.2", default-features = false, features = ["xdg-portal", "wayland"] }
+arboard            = { version = "3.7.0", features = ["wayland-data-control"] }
+rfd                = { version = "0.18.0", default-features = false, features = ["xdg-portal", "wayland"] }
 
 [dev-dependencies]
 # Test gateway certificates, and a TLS 1.2 only server for the downgrade test.
-rcgen = "0.14"
-tempfile = "3"
-rustls = { version = "0.23", default-features = false, features = ["ring", "logging", "std", "tls12"] }
+rcgen = "0.14.11"
+tempfile = "3.27.0"
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "logging", "std", "tls12"] }
 
 [features]
 default = ["screen-capture", "rnnoise"]
@@ -84,16 +78,16 @@ rnnoise = ["dep:nnnoiseless"]
 screen-capture = ["dep:zbus", "dep:gstreamer", "dep:gstreamer-app", "dep:gstreamer-video", "dep:gstreamer-webrtc", "dep:gstreamer-sdp"]
 
 [target.'cfg(target_os = "linux")'.dependencies]
-cpal = { version = "0.18", features = ["pulseaudio"] }
-zbus = { version = "6.1", optional = true }
-gstreamer = { version = "0.25.2", optional = true }
+cpal = { version = "0.18.2", features = ["pulseaudio"] }
+zbus = { version = "6.6.0", optional = true }
+gstreamer = { version = "0.25.4", optional = true }
 gstreamer-app = { version = "0.25.2", optional = true }
-gstreamer-video = { version = "0.25.2", optional = true }
+gstreamer-video = { version = "0.25.4", optional = true }
 gstreamer-webrtc = { version = "0.25.4", optional = true }
 gstreamer-sdp = { version = "0.25.3", optional = true }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Storage_FileSystem"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_Foundation", "Win32_System_Com", "Win32_Globalization", "Win32_System_SystemServices"] }
 
 # Compatibility backports to maintained zbus 6; see patches/README.md.
 [patch.crates-io]
@@ -107,12 +101,12 @@ zbus-lockstep = { path = "patches/zbus-lockstep" }
 zbus-lockstep-macros = { path = "patches/zbus-lockstep-macros" }
 sctk-adwaita = { path = "patches/sctk-adwaita" }
 
-# Panics and unwraps are warnings: they are listed in clippy.toml as allowed in tests.
+# Deny panics and unwraps; clippy.toml permits them in tests.
 [lints.clippy]
 wildcard_imports = "deny"
-unwrap_used = "warn"
-expect_used = "warn"
-panic = "warn"
-todo = "warn"
-unimplemented = "warn"
-dbg_macro = "warn"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"

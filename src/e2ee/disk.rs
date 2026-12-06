@@ -17,6 +17,7 @@ use sha2::Sha256;
 use zeroize::Zeroizing;
 
 use crate::identity::Identity;
+use crate::util::encoding::hex;
 
 const MAGIC: &[u8] = b"VNOX-OLM-SNAPSHOT-v1\0";
 pub(super) const MAX_SNAPSHOT: usize = 32 * 1024 * 1024;
@@ -48,7 +49,7 @@ impl Disk {
             .signing_key()
             .ok_or_else(|| anyhow!("unlocked AUTH identity required"))?;
         ensure!(
-            hex::encode(signing.verifying_key().to_bytes()) == identity.pubkey_hex,
+            hex::encode(&signing.verifying_key().to_bytes()) == identity.pubkey_hex,
             "AUTH identity key mismatch"
         );
         let mut key = Zeroizing::new([0; 32]);

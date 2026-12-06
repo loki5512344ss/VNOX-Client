@@ -3,6 +3,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::util::encoding::hex;
 use sha2::{Digest, Sha256};
 
 use super::archive::{BINARY_NAME, test_archives::single};
@@ -38,8 +39,7 @@ impl Fixture {
         std::os::unix::fs::symlink(
             old.join(BINARY_NAME),
             fixture.dir.path().join("bin/vnox-client"),
-        )
-        ?;
+        )?;
         Ok(fixture)
     }
 
@@ -76,8 +76,7 @@ impl Fixture {
                 {"name": "manifest.json.sig", "browser_download_url": self.server.url("/manifest.json.sig")},
             ],
         });
-        self.server
-            .route(API, 200, serde_json::to_vec(&release)?);
+        self.server.route(API, 200, serde_json::to_vec(&release)?);
         self.server.route("/manifest.json", 200, bytes);
         self.server.route("/manifest.json.sig", 200, signature);
         self.server.route("/artifact", 200, archive.to_vec());
@@ -89,7 +88,7 @@ impl Fixture {
         let manifest = sample(
             version,
             "",
-            &hex::encode(Sha256::digest(&self.archive)),
+            &hex::encode(&Sha256::digest(&self.archive)),
             self.archive.len() as u64,
         );
         self.publish(manifest, &self.archive.clone())
@@ -246,7 +245,7 @@ async fn hash_mismatch_discards_the_download() {
 async fn download_larger_than_declared_size_is_aborted() {
     let fx = Fixture::new().await.unwrap();
     let big = vec![7u8; 5000];
-    let manifest = sample("0.2.0", "", &hex::encode(Sha256::digest(&big)), 100);
+    let manifest = sample("0.2.0", "", &hex::encode(&Sha256::digest(&big)), 100);
     fx.publish(manifest, &big).unwrap();
     let manager = fx.manager();
     manager.check().await.unwrap();
@@ -261,7 +260,7 @@ async fn download_larger_than_declared_size_is_aborted() {
 async fn short_download_is_a_size_mismatch() {
     let fx = Fixture::new().await.unwrap();
     let small = vec![7u8; 50];
-    let manifest = sample("0.2.0", "", &hex::encode(Sha256::digest(&small)), 100);
+    let manifest = sample("0.2.0", "", &hex::encode(&Sha256::digest(&small)), 100);
     fx.publish(manifest, &small).unwrap();
     let manager = fx.manager();
     manager.check().await.unwrap();
@@ -300,7 +299,7 @@ async fn traversal_archive_is_never_installed() {
     let manifest = sample(
         "0.2.0",
         "",
-        &hex::encode(Sha256::digest(&evil)),
+        &hex::encode(&Sha256::digest(&evil)),
         evil.len() as u64,
     );
     fx.publish(manifest, &evil).unwrap();

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use crate::util::encoding::hex;
 use sha2::{Digest, Sha256};
 
 use super::feed::{self, CentralVersionSource};
@@ -333,7 +334,7 @@ impl UpdateManager {
         if total != artifact.size {
             return Err(UpdateError::SizeMismatch);
         }
-        if hex::encode(hasher.finalize()) != artifact.sha256 {
+        if hex::encode(&hasher.finalize()) != artifact.sha256 {
             return Err(UpdateError::HashMismatch);
         }
         Ok(())
@@ -528,7 +529,7 @@ impl UpdateConfig {
             }
             hasher.update(&buffer[..read]);
         }
-        if hex::encode(hasher.finalize()) != artifact.sha256 {
+        if hex::encode(&hasher.finalize()) != artifact.sha256 {
             return Err(UpdateError::HashMismatch);
         }
         Ok((

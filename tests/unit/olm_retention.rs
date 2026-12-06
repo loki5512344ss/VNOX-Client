@@ -17,6 +17,7 @@ struct Fixture {
 }
 
 impl Fixture {
+    #[allow(clippy::unwrap_used, reason = "test support")]
     fn new(claim: bool) -> Self {
         let directory = tempfile::tempdir().unwrap();
         let identity = identity::generate("retention");

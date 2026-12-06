@@ -59,9 +59,10 @@ jobs:
             gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
             gcc-mingw-w64-x86-64
 
-      - name: Install Rust stable with Windows target
+      - name: Install Rust 1.100 with Windows target
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: "1.100"
           targets: x86_64-pc-windows-gnu
 
       - uses: Swatinem/rust-cache@v2

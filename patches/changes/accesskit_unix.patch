@@ -1,14 +1,297 @@
+--- a/accesskit_unix/CHANGELOG.md
++++ b/accesskit_unix/CHANGELOG.md
+@@ -67,63 +67,6 @@
+   * dependencies
+     * accesskit bumped from 0.17.0 to 0.17.1
+     * accesskit_atspi_common bumped from 0.10.0 to 0.10.1
+-
+-## [0.24.2](https://github.com/AccessKit/accesskit/compare/accesskit_unix-v0.24.1...accesskit_unix-v0.24.2) (2026-12-06)
+-
+-
+-### Dependencies
+-
+-* The following workspace dependencies were updated
+-  * dependencies
+-    * accesskit_atspi_common bumped from 0.21.1 to 0.21.2
+-
+-## [0.24.1](https://github.com/AccessKit/accesskit/compare/accesskit_unix-v0.24.0...accesskit_unix-v0.24.1) (2026-10-25)
+-
+-
+-### Bug Fixes
+-
+-* Keep Unix adapter lists sorted by ID ([#821](https://github.com/AccessKit/accesskit/issues/821)) ([fb7efa8](https://github.com/AccessKit/accesskit/commit/fb7efa8cdbe6ebb48106f30c1c66163ebc781b49))
+-* Preserve cache signal structure arguments on Unix ([#819](https://github.com/AccessKit/accesskit/issues/819)) ([bffadac](https://github.com/AccessKit/accesskit/commit/bffadacde348b0b73d3d7201bfb0b7f69a54b0bf))
+-
+-
+-### Dependencies
+-
+-* The following workspace dependencies were updated
+-  * dependencies
+-    * accesskit bumped from 0.25.1 to 0.25.2
+-    * accesskit_atspi_common bumped from 0.21.0 to 0.21.1
+-
+-## [0.24.0](https://github.com/AccessKit/accesskit/compare/accesskit_unix-v0.23.0...accesskit_unix-v0.24.0) (2026-09-25)
+-
+-
+-### Features
+-
+-* Support the Image interface on Unix ([#791](https://github.com/AccessKit/accesskit/issues/791)) ([93a6984](https://github.com/AccessKit/accesskit/commit/93a6984b8c3578dce1e319767b82c7652612d521))
+-
+-
+-### Dependencies
+-
+-* The following workspace dependencies were updated
+-  * dependencies
+-    * accesskit bumped from 0.25.0 to 0.25.1
+-    * accesskit_atspi_common bumped from 0.20.0 to 0.21.0
+-
+-## [0.23.0](https://github.com/AccessKit/accesskit/compare/accesskit_unix-v0.22.1...accesskit_unix-v0.23.0) (2026-08-29)
+-
+-
+-### Features
+-
+-* Add html_id node property ([#776](https://github.com/AccessKit/accesskit/issues/776)) ([5332ac0](https://github.com/AccessKit/accesskit/commit/5332ac0927b7fb78eff6b8b68c21ef4c801aae7c))
+-* Support the Document interface on Unix ([#780](https://github.com/AccessKit/accesskit/issues/780)) ([58412b8](https://github.com/AccessKit/accesskit/commit/58412b89d64a00b2f79563c2ae8dc6b9e06cb68e))
+-* Support the EditableText interface on Unix ([#779](https://github.com/AccessKit/accesskit/issues/779)) ([df0a19b](https://github.com/AccessKit/accesskit/commit/df0a19bab9125026ce2c2f6ac0f464909626563d))
+-
+-
+-### Dependencies
+-
+-* The following workspace dependencies were updated
+-  * dependencies
+-    * accesskit bumped from 0.24.1 to 0.25.0
+-    * accesskit_atspi_common bumped from 0.19.1 to 0.20.0
+ 
+ ## [0.22.1](https://github.com/AccessKit/accesskit/compare/accesskit_unix-v0.22.0...accesskit_unix-v0.22.1) (2026-07-14)
+ 
 --- a/accesskit_unix/Cargo.toml
 +++ b/accesskit_unix/Cargo.toml
-@@ -99,6 +99,6 @@
+@@ -98,6 +98,6 @@
  optional = true
  
  [dependencies.zbus]
--version = "5.5"
+-version = "5.19"
 -features = ["async-io"]
-+version = "6.1"
++version = "6.6.0"
 +features = ["default-rt", "proxy", "service", "object-manager"]
  default-features = false
+--- /dev/null
++++ b/accesskit_unix/LICENSE-APACHE
+@@ -0,0 +1,176 @@
++                              Apache License
++                        Version 2.0, January 2004
++                     http://www.apache.org/licenses/
++
++TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++1. Definitions.
++
++   "License" shall mean the terms and conditions for use, reproduction,
++   and distribution as defined by Sections 1 through 9 of this document.
++
++   "Licensor" shall mean the copyright owner or entity authorized by
++   the copyright owner that is granting the License.
++
++   "Legal Entity" shall mean the union of the acting entity and all
++   other entities that control, are controlled by, or are under common
++   control with that entity. For the purposes of this definition,
++   "control" means (i) the power, direct or indirect, to cause the
++   direction or management of such entity, whether by contract or
++   otherwise, or (ii) ownership of fifty percent (50%) or more of the
++   outstanding shares, or (iii) beneficial ownership of such entity.
++
++   "You" (or "Your") shall mean an individual or Legal Entity
++   exercising permissions granted by this License.
++
++   "Source" form shall mean the preferred form for making modifications,
++   including but not limited to software source code, documentation
++   source, and configuration files.
++
++   "Object" form shall mean any form resulting from mechanical
++   transformation or translation of a Source form, including but
++   not limited to compiled object code, generated documentation,
++   and conversions to other media types.
++
++   "Work" shall mean the work of authorship, whether in Source or
++   Object form, made available under the License, as indicated by a
++   copyright notice that is included in or attached to the work
++   (an example is provided in the Appendix below).
++
++   "Derivative Works" shall mean any work, whether in Source or Object
++   form, that is based on (or derived from) the Work and for which the
++   editorial revisions, annotations, elaborations, or other modifications
++   represent, as a whole, an original work of authorship. For the purposes
++   of this License, Derivative Works shall not include works that remain
++   separable from, or merely link (or bind by name) to the interfaces of,
++   the Work and Derivative Works thereof.
++
++   "Contribution" shall mean any work of authorship, including
++   the original version of the Work and any modifications or additions
++   to that Work or Derivative Works thereof, that is intentionally
++   submitted to Licensor for inclusion in the Work by the copyright owner
++   or by an individual or Legal Entity authorized to submit on behalf of
++   the copyright owner. For the purposes of this definition, "submitted"
++   means any form of electronic, verbal, or written communication sent
++   to the Licensor or its representatives, including but not limited to
++   communication on electronic mailing lists, source code control systems,
++   and issue tracking systems that are managed by, or on behalf of, the
++   Licensor for the purpose of discussing and improving the Work, but
++   excluding communication that is conspicuously marked or otherwise
++   designated in writing by the copyright owner as "Not a Contribution."
++
++   "Contributor" shall mean Licensor and any individual or Legal Entity
++   on behalf of whom a Contribution has been received by Licensor and
++   subsequently incorporated within the Work.
++
++2. Grant of Copyright License. Subject to the terms and conditions of
++   this License, each Contributor hereby grants to You a perpetual,
++   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++   copyright license to reproduce, prepare Derivative Works of,
++   publicly display, publicly perform, sublicense, and distribute the
++   Work and such Derivative Works in Source or Object form.
++
++3. Grant of Patent License. Subject to the terms and conditions of
++   this License, each Contributor hereby grants to You a perpetual,
++   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++   (except as stated in this section) patent license to make, have made,
++   use, offer to sell, sell, import, and otherwise transfer the Work,
++   where such license applies only to those patent claims licensable
++   by such Contributor that are necessarily infringed by their
++   Contribution(s) alone or by combination of their Contribution(s)
++   with the Work to which such Contribution(s) was submitted. If You
++   institute patent litigation against any entity (including a
++   cross-claim or counterclaim in a lawsuit) alleging that the Work
++   or a Contribution incorporated within the Work constitutes direct
++   or contributory patent infringement, then any patent licenses
++   granted to You under this License for that Work shall terminate
++   as of the date such litigation is filed.
++
++4. Redistribution. You may reproduce and distribute copies of the
++   Work or Derivative Works thereof in any medium, with or without
++   modifications, and in Source or Object form, provided that You
++   meet the following conditions:
++
++   (a) You must give any other recipients of the Work or
++       Derivative Works a copy of this License; and
++
++   (b) You must cause any modified files to carry prominent notices
++       stating that You changed the files; and
++
++   (c) You must retain, in the Source form of any Derivative Works
++       that You distribute, all copyright, patent, trademark, and
++       attribution notices from the Source form of the Work,
++       excluding those notices that do not pertain to any part of
++       the Derivative Works; and
++
++   (d) If the Work includes a "NOTICE" text file as part of its
++       distribution, then any Derivative Works that You distribute must
++       include a readable copy of the attribution notices contained
++       within such NOTICE file, excluding those notices that do not
++       pertain to any part of the Derivative Works, in at least one
++       of the following places: within a NOTICE text file distributed
++       as part of the Derivative Works; within the Source form or
++       documentation, if provided along with the Derivative Works; or,
++       within a display generated by the Derivative Works, if and
++       wherever such third-party notices normally appear. The contents
++       of the NOTICE file are for informational purposes only and
++       do not modify the License. You may add Your own attribution
++       notices within Derivative Works that You distribute, alongside
++       or as an addendum to the NOTICE text from the Work, provided
++       that such additional attribution notices cannot be construed
++       as modifying the License.
++
++   You may add Your own copyright statement to Your modifications and
++   may provide additional or different license terms and conditions
++   for use, reproduction, or distribution of Your modifications, or
++   for any such Derivative Works as a whole, provided Your use,
++   reproduction, and distribution of the Work otherwise complies with
++   the conditions stated in this License.
++
++5. Submission of Contributions. Unless You explicitly state otherwise,
++   any Contribution intentionally submitted for inclusion in the Work
++   by You to the Licensor shall be under the terms and conditions of
++   this License, without any additional terms or conditions.
++   Notwithstanding the above, nothing herein shall supersede or modify
++   the terms of any separate license agreement you may have executed
++   with Licensor regarding such Contributions.
++
++6. Trademarks. This License does not grant permission to use the trade
++   names, trademarks, service marks, or product names of the Licensor,
++   except as required for reasonable and customary use in describing the
++   origin of the Work and reproducing the content of the NOTICE file.
++
++7. Disclaimer of Warranty. Unless required by applicable law or
++   agreed to in writing, Licensor provides the Work (and each
++   Contributor provides its Contributions) on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++   implied, including, without limitation, any warranties or conditions
++   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++   PARTICULAR PURPOSE. You are solely responsible for determining the
++   appropriateness of using or redistributing the Work and assume any
++   risks associated with Your exercise of permissions under this License.
++
++8. Limitation of Liability. In no event and under no legal theory,
++   whether in tort (including negligence), contract, or otherwise,
++   unless required by applicable law (such as deliberate and grossly
++   negligent acts) or agreed to in writing, shall any Contributor be
++   liable to You for damages, including any direct, indirect, special,
++   incidental, or consequential damages of any character arising as a
++   result of this License or out of the use or inability to use the
++   Work (including but not limited to damages for loss of goodwill,
++   work stoppage, computer failure or malfunction, or any and all
++   other commercial damages or losses), even if such Contributor
++   has been advised of the possibility of such damages.
++
++9. Accepting Warranty or Additional Liability. While redistributing
++   the Work or Derivative Works thereof, You may choose to offer,
++   and charge a fee for, acceptance of support, warranty, indemnity,
++   or other liability obligations and/or rights consistent with this
++   License. However, in accepting such obligations, You may act only
++   on Your own behalf and on Your sole responsibility, not on behalf
++   of any other Contributor, and only if You agree to indemnify,
++   defend, and hold each Contributor harmless for any liability
++   incurred by, or claims asserted against, such Contributor by reason
++   of your accepting any such warranty or additional liability.
++
++END OF TERMS AND CONDITIONS
+--- /dev/null
++++ b/accesskit_unix/LICENSE-MIT
+@@ -0,0 +1,23 @@
++Permission is hereby granted, free of charge, to any
++person obtaining a copy of this software and associated
++documentation files (the "Software"), to deal in the
++Software without restriction, including without
++limitation the rights to use, copy, modify, merge,
++publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software
++is furnished to do so, subject to the following
++conditions:
++
++The above copyright notice and this permission notice
++shall be included in all copies or substantial portions
++of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
++ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
++TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
++PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
++SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
++CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
++OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
++IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++DEALINGS IN THE SOFTWARE.
+--- /dev/null
++++ b/accesskit_unix/VNOX-PATCH.md
+@@ -0,0 +1,9 @@
++# Vnox maintenance patch: accesskit_unix 0.24.2
++
++Source: published crates.io accesskit_unix 0.24.2, rebased from the earlier 0.22.1 backport; original licenses included.
++
++This is a maintained-parent compatibility backport, not a fork of an unmaintained D-Bus codec. Vnox updates dependencies/imports to maintained zbus 6, which merged zvariant and zbus_names. The original package version identifies its API baseline; no version is spoofed to suppress RustSec.
++
++The rebase retains the zbus 6 runtime and wire adaptations: connection tasks use zbus's maintained default runtime without manual executor ticks, deferred builder errors are checked at `build()`, and `object_server().at()` returning `None` means a newly inserted interface. Object addresses, paths, signatures and variants use `zbus::wire` while preserving AT-SPI serialization.
++
++Remove this patch once upstream publishes the equivalent migration. Changes must be tested with full client build, native rendering, accessibility/portal interfaces and RustSec audit.
 --- a/accesskit_unix/src/atspi/bus.rs
 +++ b/accesskit_unix/src/atspi/bus.rs
 @@ -6,7 +6,6 @@
@@ -18,8 +301,8 @@
 -    executor::{Executor, Task},
  };
  use accesskit_atspi_common::{
-     NodeId, NodeIdOrRoot, ObjectEvent, PlatformNode, PlatformRoot, Property, WindowEvent,
-@@ -24,12 +23,11 @@
+     DocumentEvent, FullNodeId, NodeIdOrRoot, ObjectEvent, PlatformNode, PlatformRoot, Property,
+@@ -25,12 +24,11 @@
      Address, Connection, Result,
      connection::Builder,
      names::{BusName, InterfaceName, MemberName, OwnedUniqueName},
@@ -33,7 +316,7 @@
      socket_proxy: SocketProxy<'static>,
      desktop: Arc<OnceLock<ObjectRefOwned>>,
  }
-@@ -37,30 +35,17 @@
+@@ -38,30 +36,17 @@
  impl Bus {
      pub(crate) async fn new(
          session_bus: &Connection,
@@ -66,7 +349,7 @@
              socket_proxy,
              desktop: Arc::new(OnceLock::new()),
          };
-@@ -81,6 +66,7 @@
+@@ -82,6 +67,7 @@
              .object_server()
              .at(path.clone(), ApplicationInterface(node.clone()))
              .await?
@@ -74,7 +357,7 @@
          {
              let desktop = self
                  .socket_proxy
-@@ -174,7 +160,7 @@
+@@ -187,7 +173,7 @@
          map_or_ignoring_recoverable_error(
              self.conn.object_server().at(path, interface).await,
              false,
@@ -83,12 +366,12 @@
          )
      }
  
-@@ -412,7 +398,7 @@
+@@ -462,7 +448,7 @@
  
      async fn emit_cache_signal<B>(&self, signal_name: &str, body: &B) -> Result<()>
      where
--        B: serde::Serialize + zbus::zvariant::DynamicType,
-+        B: serde::Serialize + zbus::wire::DynamicType,
+-        B: serde::Serialize + zbus::zvariant::Type,
++        B: serde::Serialize + zbus::wire::Type,
      {
          map_or_ignoring_recoverable_error(
              self.conn

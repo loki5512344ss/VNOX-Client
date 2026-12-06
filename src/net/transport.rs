@@ -158,6 +158,10 @@ pub async fn connect_with_peer(address: &str, trust: &TrustStore) -> Result<Conn
         Some(_) => (Mode::Ca, None),
         None => (Mode::Probe, None),
     };
+    #[allow(
+        deprecated,
+        reason = "preserve existing ring backend; review provider migration separately"
+    )]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let roots = rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     let webpki = WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider.clone())

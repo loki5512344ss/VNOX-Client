@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 use crate::identity_vault::Vault;
+use crate::util::{encoding::hex, platform::paths};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Identity {
@@ -68,8 +69,8 @@ pub fn load_or_generate() -> Result<Identity> {
     let verifying_key = signing_key.verifying_key();
     let identity = Identity {
         nickname: "user".into(),
-        pubkey_hex: hex::encode(verifying_key.to_bytes()),
-        privkey_hex: Some(hex::encode(signing_key.to_bytes())),
+        pubkey_hex: hex::encode(&verifying_key.to_bytes()),
+        privkey_hex: Some(hex::encode(&signing_key.to_bytes())),
     };
     save(&identity, None)?;
     Ok(identity)
@@ -119,8 +120,8 @@ pub fn generate(nickname: &str) -> Identity {
     let verifying_key = signing_key.verifying_key();
     Identity {
         nickname: nickname.into(),
-        pubkey_hex: hex::encode(verifying_key.to_bytes()),
-        privkey_hex: Some(hex::encode(signing_key.to_bytes())),
+        pubkey_hex: hex::encode(&verifying_key.to_bytes()),
+        privkey_hex: Some(hex::encode(&signing_key.to_bytes())),
     }
 }
 
@@ -174,14 +175,14 @@ impl std::fmt::Display for LoadError {
 impl std::error::Error for LoadError {}
 
 fn vault_path() -> PathBuf {
-    dirs::data_dir()
+    paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("vnox")
         .join("identity.vault.json")
 }
 
 fn identity_path() -> PathBuf {
-    dirs::data_dir()
+    paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("vnox")
         .join("identity.json")

@@ -2,6 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::util::platform::paths;
 use serde::{Deserialize, Serialize};
 
 /// Updater preferences, stored as `update.json` in the config directory.
@@ -20,7 +21,7 @@ impl Default for UpdateSettings {
 
 /// Default location of the settings file.
 pub fn default_path() -> PathBuf {
-    dirs::config_dir()
+    paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("vnox/update.json")
 }

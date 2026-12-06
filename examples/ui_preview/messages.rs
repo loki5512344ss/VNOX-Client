@@ -1,0 +1,99 @@
+//! Rich chat content built without file access, URLs are display-only text.
+use crate::{MessageItem, ReactionItem};
+use slint::{Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, VecModel};
+use std::rc::Rc;
+
+fn reactions() -> ModelRc<ReactionItem> {
+    Rc::new(VecModel::from(vec![
+        ReactionItem {
+            emoji: "✦".into(),
+            count: 5,
+            mine: true,
+            ..Default::default()
+        },
+        ReactionItem {
+            emoji: "♥".into(),
+            count: 3,
+            ..Default::default()
+        },
+    ]))
+    .into()
+}
+
+fn landscape() -> Image {
+    let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(360, 100);
+    for (index, pixel) in pixels.make_mut_slice().iter_mut().enumerate() {
+        let x = index % 360;
+        let y = index / 360;
+        *pixel = if y > 55 + x.abs_diff(180) / 9 {
+            Rgb8Pixel::new(57, 103, 101)
+        } else if y > 25 + x.abs_diff(90) / 6 {
+            Rgb8Pixel::new(92, 123, 145)
+        } else {
+            Rgb8Pixel::new(220, 179, 137)
+        };
+    }
+    Image::from_rgb8(pixels)
+}
+
+pub fn messages() -> Vec<MessageItem> {
+    let authors = [
+        ("Maya Chen", "MC"),
+        ("Alex Morgan", "AM"),
+        ("Noah Rivera", "NR"),
+        ("Sofia Anders", "SA"),
+    ];
+    let texts = [
+        "The new community space is ready. What do you think?",
+        "Love the warm palette! Preview notes: https://example.com/design",
+        "Shared file: community-guide.pdf · 2.4 MB · PDF document",
+        "A little landscape study for the welcome screen.",
+        "One thought for the next iteration: let's leave more space for conversation and make the smaller details feel intentional. The channel list should be easy to scan, the voice room should feel welcoming, and longer messages should remain comfortable to read on a laptop.",
+        "Good morning, everyone!",
+        "Today's focus: navigation and readable typography.",
+        "I have a few sketches to share after lunch.",
+        "The Workshop room is open for a quiet co-working session.",
+        "Thanks for collecting all that feedback.",
+        "Can we try the layout at a smaller window size too?",
+        "Yes — the member list can be toggled from the header.",
+        "I'll write up the results in the forum.",
+        "See you at the weekend playtest!",
+        "Sounds good. I'll bring the updated prototype.",
+        "Quick recap: https://example.com/design — the next mock is ready.",
+        "Replying to Maya: the spacing feels much better now.",
+        "Shared file: release-checklist.pdf · 840 KB · PDF document",
+        "One last landscape before we wrap up.",
+        "Great work today, everyone. Let's continue in the Lounge!",
+    ];
+    let image = landscape();
+    texts
+        .into_iter()
+        .enumerate()
+        .map(|(index, text)| {
+            let (name, initials) = authors[index % authors.len()];
+            let mut message = MessageItem {
+                message_id: format!("message-{index}").into(),
+                sender_id: format!("person-{}", [1, 0, 2, 3][index % 4]).into(),
+                sender_name: name.into(),
+                avatar_text: initials.into(),
+                content: text.into(),
+                timestamp: format!("12:{:02}", 20 + index).into(),
+                is_own: index % 4 == 1,
+                show_author: true,
+                edited: index == 1,
+                ..Default::default()
+            };
+            if matches!(index, 0 | 16) {
+                message.reply_to = "Maya Chen: A calmer home for our community".into();
+                message.reactions = reactions();
+            }
+            if matches!(index, 3 | 18) {
+                message.media_image = image.clone();
+                message.media_ready = true;
+                message.media_ratio = 3.6;
+                message.media_source = "memory:landscape".into();
+            }
+            message
+        })
+        .collect()
+}

@@ -1,4 +1,5 @@
 use crate::net::wire;
+use crate::util::encoding::hex;
 use anyhow::{Result, anyhow};
 
 use tracing::{debug, info};
@@ -153,7 +154,7 @@ pub(crate) fn validate_supplied_proof(identity: &Identity, proof: &[u8]) -> Resu
             .signing_key()
             .ok_or_else(|| anyhow!("missing signing key"))?;
         anyhow::ensure!(
-            hex::encode(key.verifying_key().to_bytes()) == identity.pubkey_hex,
+            hex::encode(&key.verifying_key().to_bytes()) == identity.pubkey_hex,
             "identity key mismatch"
         );
         let envelope: Envelope = serde_json::from_slice(proof)?;
@@ -225,7 +226,7 @@ async fn run_inner(
             &signature,
         )
         .map_err(|_| anyhow!("server handshake signature verification failed"))?;
-    let server_identity = hex::encode(server_public);
+    let server_identity = hex::encode(&server_public);
     if let Some(expected) = expected_identity
         && expected != server_identity
     {

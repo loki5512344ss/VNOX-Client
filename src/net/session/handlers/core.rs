@@ -20,6 +20,7 @@ use crate::net::{
     },
     types::{NetCommand, NetEvent},
 };
+use crate::util::{encoding::hex, platform::paths};
 
 use super::super::switch::ReconnectRequested;
 use super::{VoiceState, handle_cmd, profile};
@@ -168,13 +169,13 @@ pub async fn session_loop(
         let root = options
             .olm_state_dir
             .clone()
-            .or_else(|| dirs::data_local_dir().map(|path| path.join("vnox/olm")));
+            .or_else(|| paths::data_local_dir().map(|path| path.join("vnox/olm")));
         let opened = root
             .ok_or_else(|| anyhow::anyhow!("local encrypted state directory unavailable"))
             .and_then(|root| {
                 use sha2::{Digest, Sha256};
                 let scope = &connection.trust_key;
-                let gateway = hex::encode(Sha256::digest(scope.as_bytes()));
+                let gateway = hex::encode(&Sha256::digest(scope.as_bytes()));
                 crate::net::olm::Machine::open(
                     &root
                         .join(gateway)

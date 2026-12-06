@@ -1,8 +1,12 @@
-use super::{AccountSummary, Identity, StoredAccount, Value, json, load_at, now, queue_revocation, save_at, update_summary_at, validate_proof};
+use super::{
+    AccountSummary, Identity, StoredAccount, Value, json, load_at, now, queue_revocation, save_at,
+    update_summary_at, validate_proof,
+};
+use crate::util::encoding::hex;
 
 fn response(identity: &Identity, issued: i64, expires: i64) -> Value {
     let claim = json!({"version":1,"issuer":uuid::Uuid::new_v4().to_string(),"subject":uuid::Uuid::new_v4().to_string(),"public_key":identity.pubkey_hex,"audience":"vnox-gateway","issued_at":issued,"expires_at":expires});
-    json!({"account_proof":{"claims":hex::encode(serde_json::to_vec(&claim).unwrap()),"signature":"00".repeat(64)}})
+    json!({"account_proof":{"claims":hex::encode(&serde_json::to_vec(&claim).unwrap()),"signature":"00".repeat(64)}})
 }
 #[test]
 fn refreshed_website_avatar_is_persisted_and_stale_enrollment_cannot_restore_it() {

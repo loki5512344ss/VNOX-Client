@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     # Pins a Rust toolchain of our own: the nixpkgs rustc of whoever builds this
-    # flake can be older than what the dependency tree needs (kstring 2.x needs 1.96).
+    # flake can be older than the workspace minimum (Rust 1.100).
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -22,8 +22,9 @@
         lib = pkgs.lib;
         version = (lib.importTOML ./Cargo.toml).package.version;
 
-        # Stable toolchain from rust-overlay, not from the nixpkgs of the builder.
-        rustToolchain = pkgs.rust-bin.stable.latest.minimal;
+        # Pin the verified compiler for both package builds and the dev shell.
+        rustVersion = "1.100.1";
+        rustToolchain = pkgs.rust-bin.stable.${rustVersion}.minimal;
         rustPlatform = pkgs.makeRustPlatform {
           cargo = rustToolchain;
           rustc = rustToolchain;
@@ -124,7 +125,7 @@
         devShells.default = pkgs.mkShell {
           inputsFrom = [ vnox-client ];
           packages = [
-            (pkgs.rust-bin.stable.latest.default.override {
+            (pkgs.rust-bin.stable.${rustVersion}.default.override {
               extensions = [ "rust-src" "clippy" "rustfmt" ];
             })
           ];

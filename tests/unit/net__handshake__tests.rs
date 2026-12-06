@@ -3,6 +3,7 @@ use super::{
     TransportError, client_auth_transcript, framing, run_inner, server_hello_transcript, wire,
 };
 
+use crate::util::encoding::hex;
 use ed25519_dalek::{Signer, SigningKey};
 use tokio::io::AsyncWriteExt;
 
@@ -116,14 +117,14 @@ fn provided_proof(identity: &Identity, shift: i64) -> Vec<u8> {
         "issued_at": now + shift - 1, "expires_at": now + shift + 599,
     });
     serde_json::to_vec(&serde_json::json!({
-        "claims": hex::encode(serde_json::to_vec(&claims).unwrap()), "signature": "00".repeat(64)
+        "claims": hex::encode(&serde_json::to_vec(&claims).unwrap()), "signature": "00".repeat(64)
     }))
     .unwrap()
 }
 
 fn proof_with_claims(envelope: &serde_json::Value, claims: &str) -> Vec<u8> {
     let mut envelope = envelope.clone();
-    envelope["claims"] = serde_json::json!(hex::encode(claims));
+    envelope["claims"] = serde_json::json!(hex::encode(claims.as_bytes()));
     serde_json::to_vec(&envelope).unwrap()
 }
 
@@ -417,11 +418,11 @@ async fn invalid_supplied_proofs_fail_before_auth_and_stop_retries() {
     ] {
         let mut bad = claims.clone();
         bad[key] = invalid;
-        value["claims"] = serde_json::json!(hex::encode(serde_json::to_vec(&bad).unwrap()));
+        value["claims"] = serde_json::json!(hex::encode(&serde_json::to_vec(&bad).unwrap()));
         proofs.push(serde_json::to_vec(&value).unwrap());
     }
     claims["public_key"] = serde_json::json!(mismatch.pubkey_hex);
-    value["claims"] = serde_json::json!(hex::encode(serde_json::to_vec(&claims).unwrap()));
+    value["claims"] = serde_json::json!(hex::encode(&serde_json::to_vec(&claims).unwrap()));
     let invalid_key = serde_json::to_vec(&value).unwrap();
     for (identity, proof) in proofs
         .into_iter()
@@ -502,7 +503,7 @@ async fn authenticated_handshake_returns_server_identity_and_binds_signature() {
     assert_eq!(outcome.session_id, "session-1");
     assert_eq!(
         outcome.server_identity,
-        hex::encode(server_key.verifying_key().to_bytes())
+        hex::encode(&server_key.verifying_key().to_bytes())
     );
     // The AUTH signature is valid for this connection and invalid for any other one.
     let (auth, signed_hello) = task.await.unwrap();

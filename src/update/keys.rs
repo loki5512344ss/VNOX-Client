@@ -3,6 +3,7 @@
 //! The manifest is signed with Ed25519 over its exact bytes. The signature is verified before the
 //! manifest is parsed, so a forged or tampered document never reaches the JSON parser.
 
+use crate::util::encoding::{base64, hex};
 use ed25519_dalek::{Signature, VerifyingKey};
 
 use super::UpdateError;
@@ -43,7 +44,7 @@ pub fn decode_signature(bytes: &[u8]) -> Result<Signature, UpdateError> {
         let text = std::str::from_utf8(bytes)
             .map_err(|_| UpdateError::BadSignature)?
             .trim();
-        let decoded = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, text)
+        let decoded = base64::decode_standard(text)
             .ok()
             .filter(|decoded| decoded.len() == 64)
             .or_else(|| hex::decode(text).ok())

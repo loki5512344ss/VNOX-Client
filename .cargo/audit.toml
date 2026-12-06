@@ -1,0 +1,16 @@
+[advisories]
+# RUSTSEC-2026-0543 (chrono 0.4.45): Slint 1.19.1 i-slint-core still
+# requires chrono. Keep our local-time display dependency while it is also
+# transitive; removing our calls would not remove the advisory from the tree.
+# Review by 2027-03-06, or when upgrading Slint, whichever comes first.
+# RUSTSEC-2026-0441 (pin-utils 0.1.1): retained only via spin_on 0.1.1
+# in Slint 1.19.1 slint-build/slint-macros. No direct project dependency.
+# Review by 2027-03-06, or when upgrading Slint, whichever comes first.
+# RUSTSEC-2025-0141 (bincode 2.0.1): optional lockfile dependency of
+# typed-index-collections 3.5.0, required by Slint's compiler. No active
+# feature enables bincode (cargo tree -e features -i bincode is empty), but
+# cargo-audit correctly reports the package present in Cargo.lock.
+# Review by 2027-03-06, or when upgrading Slint, whichever comes first.
+# Keep all informational advisories visible; never ignore vulnerabilities.
+informational_warnings = ["unmaintained"]
+ignore = []

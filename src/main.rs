@@ -35,6 +35,7 @@ pub struct AppState {
 }
 
 fn main() -> Result<()> {
+    vnox_client::fonts::initialize()?;
     ui::i18n::initialize();
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("info,wgpu=warn,wgpu_hal=warn,naga=warn"));

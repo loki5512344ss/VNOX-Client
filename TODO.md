@@ -30,7 +30,7 @@ Source of truth: `../design/MERGE_PLAN.md`
 - [ ] Phase 5: WoT, SAS/QR, key backup
 - [ ] Phase 6: опциональный SFrame для голоса
 
-Проверки: `cargo fmt --check` (max_width 100, edition 2024) · `cargo clippy --all-targets -- -D warnings` · `cargo test --workspace` · ≤350 строк на файл.
+Проверки: `cargo fmt --check` (max_width 100, edition 2024) · `cargo clippy --workspace --all-targets -- -D warnings` · `cargo test --workspace` · `bash scripts/check-structure.sh` · `bash tests/check-structure.sh`. Структура: ≤300 строк Rust/Slint, ≤4 исходников в папке; `VNOX_STRUCTURE_MODE=error` включает строгий режим.
 
 ## Открытые задачи
 

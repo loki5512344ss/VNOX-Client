@@ -3,7 +3,7 @@
 > Native desktop client for VNOX. Voice, text, no cloud.
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
-[![Rust](https://img.shields.io/badge/rust-1.94%2B-orange.svg)](https://www.rust-lang.org/)
+[![Rust](https://img.shields.io/badge/rust-1.100%2B-orange.svg)](https://www.rust-lang.org/)
 [![Status: Phase 1](https://img.shields.io/badge/status-phase%201%20%E2%80%94%20implemented-yellow.svg)](docs/00-status.md)
 
 ---
@@ -72,7 +72,7 @@ See [docs/00-status.md](docs/00-status.md) for a full breakdown.
 
 ## Quick start
 
-**Requirements:** Rust 1.94+, a running [VNOX Server](https://github.com/loki5512344ss/VNOX-Server)
+**Requirements:** Rust 1.100+ (Nix pins 1.100.1), a running [VNOX Server](https://github.com/loki5512344ss/VNOX-Server)
 
 Linux builds also need audio/protocol prerequisites and FreeType/fontconfig development libraries (`libfreetype6-dev libfontconfig1-dev` on Ubuntu); native file selection uses the desktop portal.
 
@@ -88,6 +88,38 @@ cargo run -p vnox-client
 ```
 
 The client connects to `127.0.0.1:7600` by default. You can change the address in the UI on the connect screen.
+
+### Structure checks
+
+Run `bash scripts/check-structure.sh` for GitHub warnings and a per-rule summary,
+and `bash tests/check-structure.sh` for isolated checker fixtures (Bash, find and
+Perl required). Set `VNOX_STRUCTURE_MODE=error` to fail on violations;
+`VNOX_MAX_FILE_LINES` defaults to 300 and `VNOX_MAX_FILES_PER_DIR` to 4.
+The checker scans `.rs`, `.slint` and `.proto`, excluding `assets/`, `target/`,
+`patches/`, `.claude/` and Git metadata. Line limits apply to Rust and Slint;
+directory counts include all three extensions. Rust attributes are checked across
+lines for unjustified `allow` and test modules outside `tests/`: only external
+declarations with `#[path]` are accepted.
+Source TODO/FIXME markers need a `(TODO.md)` link. Documentation and `.tsv` data
+are outside the scan; `examples/ui_preview/` is included.
+
+### Offline UI preview
+
+The preview opens the existing Slint window with in-memory fixtures, without starting
+networking, Central authentication, audio, or loading the user's profile:
+
+```bash
+cargo build --example ui_preview
+cargo run --example ui_preview -- --screen chat
+scripts/ui-screenshot.sh chat /tmp/opencode/shots/chat.png
+```
+
+Screens: `connect`, `home`, `chat`, `dm`, `voice`, `forum`, `settings`.
+For automated GUI checks, use the screenshot script: it starts a private Xvfb display,
+isolates HOME/XDG directories, waits for rendering, captures a PNG, and cleans up.
+It obtains Xvfb/ImageMagick and libxkbcommon (including X11 support) through Nix when
+available; if Cargo has no configured toolchain, it enters the project's Nix devShell.
+On other Linux systems, provide Cargo, Xvfb, ImageMagick, and the X11 runtime libraries.
 
 ### Opus on Windows
 

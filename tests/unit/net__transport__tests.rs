@@ -21,6 +21,7 @@ async fn serve(versions: &[&'static rustls::SupportedProtocolVersion], alpn: boo
     let fingerprint = spki_fingerprint(certified.cert.der().as_ref()).unwrap();
     let key =
         rustls::pki_types::PrivateKeyDer::try_from(certified.signing_key.serialize_der()).unwrap();
+    #[allow(deprecated, reason = "preserve existing ring backend; review provider migration separately")]
     let mut config = rustls::ServerConfig::builder_with_provider(Arc::new(
         rustls::crypto::ring::default_provider(),
     ))

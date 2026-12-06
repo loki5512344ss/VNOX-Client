@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use super::state::{DEFAULT_VOICE_MODE, UiState};
 use vnox_client::audio::devices::{self, filter};
 use vnox_client::audio::sounds::SoundSettings;
+use vnox_client::util::platform::paths;
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -29,7 +30,7 @@ struct AudioPreferences {
 }
 
 fn path() -> PathBuf {
-    dirs::config_dir()
+    paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("vnox/audio.json")
 }

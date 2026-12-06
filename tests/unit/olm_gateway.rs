@@ -6,6 +6,7 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
+use vnox_client::util::encoding::hex;
 use vnox_client::{
     e2ee::OlmStore,
     identity::{self, Identity},
@@ -83,7 +84,7 @@ impl Gateway {
         let port = listener.local_addr().unwrap().port();
         drop(listener);
         let issuer = SigningKey::generate(&mut rand::rng());
-        let public_key = hex::encode(issuer.verifying_key().to_bytes());
+        let public_key = hex::encode(&issuer.verifying_key().to_bytes());
         let config = format!(
             r#"
 [node]
@@ -194,7 +195,7 @@ impl Peer {
         .unwrap();
         let mut transcript = b"VNOX-CENTRAL-ACCOUNT-v1\0".to_vec();
         transcript.extend_from_slice(&claims);
-        let proof = serde_json::to_vec(&serde_json::json!({"claims":hex::encode(&claims),"signature":hex::encode(gateway.issuer.sign(&transcript).to_bytes())})).unwrap();
+        let proof = serde_json::to_vec(&serde_json::json!({"claims":hex::encode(&claims),"signature":hex::encode(&gateway.issuer.sign(&transcript).to_bytes())})).unwrap();
         let trust = TrustStore::in_memory();
         trust
             .pin(

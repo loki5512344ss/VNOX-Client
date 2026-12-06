@@ -3,6 +3,7 @@
 //! Device/refresh secrets never enter browser URLs or logs. The identity private key
 //! stays on this device; account proofs contain only the matching public key.
 use crate::identity::Identity;
+use crate::util::{encoding::hex, platform::paths};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -97,6 +98,10 @@ fn now() -> i64 {
 }
 fn client() -> Result<reqwest::Client> {
     // reqwest uses `rustls-no-provider`: a process-wide ring provider must exist first.
+    #[allow(
+        deprecated,
+        reason = "preserve existing ring backend; review provider migration separately"
+    )]
     let _ = rustls::crypto::ring::default_provider().install_default();
     Ok(reqwest::Client::builder()
         .https_only(true)
@@ -141,7 +146,7 @@ fn validate_key(identity: &Identity) -> Result<()> {
         .signing_key()
         .context("Unlock your local identity before signing in")?;
     ensure!(
-        hex::encode(key.verifying_key().to_bytes()) == identity.pubkey_hex,
+        hex::encode(&key.verifying_key().to_bytes()) == identity.pubkey_hex,
         "Local identity key mismatch"
     );
     Ok(())
@@ -576,7 +581,7 @@ async fn mutation(
         .bearer_auth(&stored.refresh_secret)
         .header("x-vnox-public-key", &identity.pubkey_hex)
         .header("x-vnox-timestamp", timestamp)
-        .header("x-vnox-signature", hex::encode(signature.to_bytes()))
+        .header("x-vnox-signature", hex::encode(&signature.to_bytes()))
         .header(reqwest::header::CONTENT_TYPE, content_type)
         .body(body)
         .send()
@@ -650,7 +655,7 @@ pub(super) fn validate_proof(value: &Value, identity: &Identity) -> Result<Vec<u
 }
 
 fn path() -> PathBuf {
-    dirs::data_dir()
+    paths::data_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("vnox")
         .join("account")

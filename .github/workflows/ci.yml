@@ -29,28 +29,33 @@ jobs:
             libfreetype-dev libxkbcommon-dev libwayland-dev libdbus-1-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 
-      - name: Install Rust stable
+      - name: Install Rust 1.100
         uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: "1.100"
           components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Audit dependencies (vulnerabilities fail; warnings are informational)
+        run: cargo audit
+
       - name: Format
         run: cargo fmt --check
 
-      - name: File size (warn; set VNOX_FILE_SIZE_MODE=error to enforce)
+      - name: Structure (warn; set VNOX_STRUCTURE_MODE=error to enforce)
         env:
-          VNOX_FILE_SIZE_MODE: warn
-        run: bash scripts/check-file-size.sh
+          VNOX_STRUCTURE_MODE: warn
+        run: bash scripts/check-structure.sh
+
+      - name: Structure checker fixtures
+        run: bash tests/check-structure.sh
 
       - name: Clippy
-        # unwrap/expect/panic/todo/dbg lints are warn-level in Cargo.toml and allowed here
-        # until existing violations are fixed; remove the -A flags then.
-        run: >
-          cargo clippy --all-targets -- -D warnings
-          -A clippy::unwrap_used -A clippy::expect_used -A clippy::panic
-          -A clippy::todo -A clippy::unimplemented -A clippy::dbg_macro
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Test
         run: cargo test --workspace

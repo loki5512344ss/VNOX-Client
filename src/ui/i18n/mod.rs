@@ -6,6 +6,7 @@ use std::sync::{
 };
 
 use serde::{Deserialize, Serialize};
+use vnox_client::util::platform::{locale, paths};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Language {
@@ -53,7 +54,7 @@ impl Preferences {
     }
 }
 fn preference_path() -> Option<std::path::PathBuf> {
-    dirs::config_dir().map(|p| p.join("vnox/language.json"))
+    paths::config_dir().map(|p| p.join("vnox/language.json"))
 }
 fn language_from_locale(value: &str) -> Language {
     let language = value.split(['_', '-', '.', ':']).next().unwrap_or_default();
@@ -64,7 +65,7 @@ fn language_from_locale(value: &str) -> Language {
     }
 }
 fn system_language() -> Language {
-    sys_locale::get_locale()
+    locale::get_locale()
         .map(|value| language_from_locale(&value))
         .unwrap_or(Language::English)
 }

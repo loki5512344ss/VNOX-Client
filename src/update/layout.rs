@@ -18,6 +18,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::util::platform::paths;
 use serde::{Deserialize, Serialize};
 
 use super::UpdateError;
@@ -54,16 +55,16 @@ pub struct InstallState {
 impl Layout {
     /// The default per-user layout for this platform.
     pub fn user_default() -> Option<Layout> {
-        let downloads_dir = dirs::data_local_dir()?.join("vnox/updates");
+        let downloads_dir = paths::data_local_dir()?.join("vnox/updates");
         if cfg!(windows) {
             Some(Layout {
-                releases_dir: dirs::data_local_dir()?.join("vnox/releases"),
+                releases_dir: paths::data_local_dir()?.join("vnox/releases"),
                 launcher: std::env::current_exe().ok()?,
                 downloads_dir,
                 activation: Activation::StageForRestart,
             })
         } else {
-            let home = dirs::home_dir()?;
+            let home = paths::home_dir()?;
             Some(Layout {
                 releases_dir: home.join(".local/lib/vnox/releases"),
                 launcher: home.join(".local/bin/vnox-client"),

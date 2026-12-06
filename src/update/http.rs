@@ -111,6 +111,10 @@ impl Url {
 }
 
 fn tls_config() -> Result<Arc<rustls::ClientConfig>, UpdateError> {
+    #[allow(
+        deprecated,
+        reason = "preserve existing ring backend; review provider migration separately"
+    )]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let roots = rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
     let config = rustls::ClientConfig::builder_with_provider(provider)

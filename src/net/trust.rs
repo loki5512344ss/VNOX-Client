@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use crate::util::{encoding::hex, platform::paths};
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -233,7 +234,7 @@ fn now_secs() -> i64 {
 impl TrustStore {
     /// `<config dir>/vnox/known_servers.json`.
     pub fn default_path() -> Option<PathBuf> {
-        dirs::config_dir().map(|p| p.join("vnox").join("known_servers.json"))
+        paths::config_dir().map(|p| p.join("vnox").join("known_servers.json"))
     }
 
     /// Load the default store. A missing or unreadable file yields an empty store: the user
@@ -453,7 +454,7 @@ pub fn spki_der(cert_der: &[u8]) -> Result<&[u8]> {
 
 /// Lower-case hex SHA-256 over the certificate SPKI DER.
 pub fn spki_fingerprint(cert_der: &[u8]) -> Result<String> {
-    Ok(hex::encode(Sha256::digest(spki_der(cert_der)?)))
+    Ok(hex::encode(&Sha256::digest(spki_der(cert_der)?)))
 }
 
 #[cfg(test)]

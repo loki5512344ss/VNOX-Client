@@ -6,6 +6,7 @@ use std::{
     process::{Child, Command, Stdio},
     time::Duration,
 };
+use vnox_client::util::encoding::hex;
 use vnox_client::{
     identity,
     net::{self, NetCommand, NetEvent, NetHandle, TrustProblem, TrustStore},
@@ -31,8 +32,8 @@ fn admitted_peer(nickname: &str, issuer: &SigningKey) -> (NetHandle, String) {
     let mut transcript = b"VNOX-CENTRAL-ACCOUNT-v1\0".to_vec();
     transcript.extend_from_slice(&claims);
     let proof = serde_json::to_vec(&serde_json::json!({
-        "claims": hex::encode(claims),
-        "signature": hex::encode(issuer.sign(&transcript).to_bytes())
+        "claims": hex::encode(&claims),
+        "signature": hex::encode(&issuer.sign(&transcript).to_bytes())
     }))
     .unwrap();
     (
@@ -135,7 +136,7 @@ async fn native_network_connects_signed_v4_over_tls_and_exchanges_protobuf_chat(
     std::fs::create_dir_all(&directory).unwrap();
     let port = free_port();
     let issuer = SigningKey::generate(&mut rand::rng());
-    let issuer_key = hex::encode(issuer.verifying_key().to_bytes());
+    let issuer_key = hex::encode(&issuer.verifying_key().to_bytes());
     let config = format!(
         r#"
 [node]

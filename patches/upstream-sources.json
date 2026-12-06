@@ -1,35 +1,35 @@
 {
   "i-slint-backend-winit": {
-    "version": "1.18.1",
-    "source": "https://crates.io/api/v1/crates/i-slint-backend-winit/1.18.1/download",
-    "archive_sha256": "dae4fcf1b19e9cb109984d2af87d2b9485388c619265bff71dd523133888bee2",
+    "version": "1.19.1",
+    "source": "https://crates.io/api/v1/crates/i-slint-backend-winit/1.19.1/download",
+    "archive_sha256": "2d170c0918bd38f3afd3dcced2056f8741b8652867ab2554d58a47ad870eab09",
     "upstream_vcs": {
       "git": {
-        "sha1": "372cf0ee5577c3dfec309a45e7b778ba4e81b734"
+        "sha1": "5d235f5fbf237c74d18c1c6af4dd1821fe46acd0"
       },
       "path_in_vcs": "internal/backends/winit"
     }
   },
   "accesskit_unix": {
-    "version": "0.22.1",
-    "source": "https://crates.io/api/v1/crates/accesskit_unix/0.22.1/download",
-    "archive_sha256": "03e156ed3802e35eefe894ef2671bc6c889303d8a7e110b5e1b48f504b91362f",
+    "version": "0.24.2",
+    "source": "https://crates.io/api/v1/crates/accesskit_unix/0.24.2/download",
+    "archive_sha256": "f3306042385f495780540ed0689c8caf3b976b13a6caccda93be9b745417060e",
     "upstream_vcs": {
       "git": {
-        "sha1": "c88605b96d04431f9c3c792464a0f2f253480e94"
+        "sha1": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8"
       },
-      "path_in_vcs": "platforms/unix"
+      "path_in_vcs": "adapters/unix"
     }
   },
   "accesskit_atspi_common": {
-    "version": "0.19.1",
-    "source": "https://crates.io/api/v1/crates/accesskit_atspi_common/0.19.1/download",
-    "archive_sha256": "023da0e5097f46df7092d5280b02efb9bbf8d93298daeced42652463e357d636",
+    "version": "0.21.2",
+    "source": "https://crates.io/api/v1/crates/accesskit_atspi_common/0.21.2/download",
+    "archive_sha256": "49d8189d4f4ea662799d2ecfc5274643d6c00ae0537f3b117e59cb71674ebb0a",
     "upstream_vcs": {
       "git": {
-        "sha1": "c88605b96d04431f9c3c792464a0f2f253480e94"
+        "sha1": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8"
       },
-      "path_in_vcs": "platforms/atspi-common"
+      "path_in_vcs": "adapters/atspi-common"
     }
   },
   "atspi": {

@@ -2,6 +2,7 @@
 use super::state::ConnState;
 use crate::{AppState, net::NetCommand};
 use serde::{Deserialize, Serialize};
+use vnox_client::util::platform::paths;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -39,7 +40,7 @@ impl Preferences {
     }
 }
 fn path() -> std::path::PathBuf {
-    dirs::config_dir()
+    paths::config_dir()
         .unwrap_or_else(|| ".".into())
         .join("vnox/connection.json")
 }

@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use sha2::{Digest, Sha256};
 use slint::ComponentHandle;
+use vnox_client::util::{encoding::hex, platform::paths};
 
 use super::CropSource;
 use crate::AppState;
@@ -23,8 +24,8 @@ fn crop_context(state: &AppState) -> (String, Option<String>, u64) {
 
 fn avatar_path(identity: &str) -> PathBuf {
     // Scope local photos by account; never place untrusted identity text in a path.
-    let name = hex::encode(Sha256::digest(identity.as_bytes()));
-    dirs::config_dir()
+    let name = hex::encode(&Sha256::digest(identity.as_bytes()));
+    paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("vnox/avatars")
         .join(format!("{name}.png"))

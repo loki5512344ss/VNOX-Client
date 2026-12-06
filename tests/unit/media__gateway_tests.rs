@@ -4,6 +4,7 @@ use super::{
     broadcast::BroadcastManager,
     peer::{AudioTrack, Tracks},
 };
+use crate::util::encoding::hex;
 use crate::{
     identity,
     net::{self, NetCommand, NetEvent, NetHandle, TrustStore},
@@ -47,8 +48,8 @@ fn admitted_peer(
     let mut transcript = b"VNOX-CENTRAL-ACCOUNT-v1\0".to_vec();
     transcript.extend_from_slice(&claims);
     let proof = serde_json::to_vec(&serde_json::json!({
-        "claims": hex::encode(claims),
-        "signature": hex::encode(issuer.sign(&transcript).to_bytes())
+        "claims": hex::encode(&claims),
+        "signature": hex::encode(&issuer.sign(&transcript).to_bytes())
     }))?;
     let trust = TrustStore::in_memory();
     trust.pin(&net::trust::parse_address(address)?.key, fingerprint)?;
@@ -146,7 +147,7 @@ async fn gateway_authorizes_real_two_peer_video_and_application_audio() -> anyho
         .port();
     // Only this disposable gateway trusts this locally generated Central issuer.
     let issuer = SigningKey::generate(&mut rand::rng());
-    let issuer_key = hex::encode(issuer.verifying_key().to_bytes());
+    let issuer_key = hex::encode(&issuer.verifying_key().to_bytes());
     let config = format!(
         r#"
 [node]

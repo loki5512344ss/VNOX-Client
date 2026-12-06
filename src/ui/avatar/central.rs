@@ -77,6 +77,10 @@ async fn fetch(url: &str) -> anyhow::Result<(u32, u32, Vec<u8>)> {
         .get_or_init(|| tokio::sync::Semaphore::new(4))
         .acquire()
         .await?;
+    #[allow(
+        deprecated,
+        reason = "preserve existing ring backend; review provider migration separately"
+    )]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let client = reqwest::Client::builder()
         .user_agent("VNOX-Desktop/0.1")

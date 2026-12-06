@@ -2,6 +2,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
+use vnox_client::util::platform::paths;
 
 use super::{MAX_CSS_BYTES, ThemeSpec, parse_css};
 
@@ -24,7 +25,7 @@ impl Default for AppearancePreferences {
 }
 
 fn config_directory() -> PathBuf {
-    dirs::config_dir()
+    paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("vnox")
 }

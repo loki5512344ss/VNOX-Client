@@ -1,5 +1,8 @@
-
-use super::{PathBuf, Sha256, TrustKind, TrustStore, display_fingerprint, normalize_fingerprint, parse_address, spki_fingerprint};
+use super::{
+    PathBuf, Sha256, TrustKind, TrustStore, display_fingerprint, normalize_fingerprint,
+    parse_address, spki_fingerprint,
+};
+use crate::util::encoding::hex;
 
 fn temp_path() -> PathBuf {
     std::env::temp_dir()
@@ -57,7 +60,7 @@ fn spki_fingerprint_of_ed25519_certificate_is_hash_of_fixed_prefix_and_key() {
     spki.extend_from_slice(key.public_key_raw());
     assert_eq!(
         spki_fingerprint(cert.der().as_ref()).unwrap(),
-        hex::encode(Sha256::digest(&spki))
+        hex::encode(&Sha256::digest(&spki))
     );
     assert!(spki_fingerprint(b"junk").is_err());
 }
