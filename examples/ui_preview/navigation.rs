@@ -1,6 +1,8 @@
 //! Local UI interactions only; callbacks never invoke application services.
 use crate::{MainWindow, cli::Screen, fixtures, model};
 use slint::{ComponentHandle, Model};
+#[path = "bindings/messages.rs"]
+mod message_bindings;
 
 pub fn show(window: &MainWindow, screen: Screen) {
     if screen == Screen::Connect {
@@ -81,6 +83,7 @@ pub fn show(window: &MainWindow, screen: Screen) {
 }
 
 pub fn bind(window: &MainWindow) {
+    message_bindings::bind(window);
     let weak = window.as_weak();
     window
         .global::<crate::generated::SessionState>()
@@ -263,12 +266,17 @@ pub fn bind(window: &MainWindow) {
             if text.trim().is_empty() {
                 return;
             }
-            let mut messages: Vec<_> = w
-                .global::<crate::generated::ChatState>()
-                .get_messages()
-                .iter()
-                .collect();
+            let messages = w.global::<crate::generated::ChatState>().get_messages();
+            let Some(messages) = messages
+                .as_any()
+                .downcast_ref::<slint::VecModel<crate::MessageItem>>()
+            else {
+                return;
+            };
             messages.push(crate::MessageItem {
+                message_id: format!("preview-sent-{}", messages.row_count()).into(),
+                sender_id: "person-0".into(),
+                media_source: text.clone(),
                 content: text,
                 sender_name: "Alex Morgan".into(),
                 avatar_text: "AM".into(),
@@ -277,8 +285,6 @@ pub fn bind(window: &MainWindow) {
                 timestamp: "12:45".into(),
                 ..Default::default()
             });
-            w.global::<crate::generated::ChatState>()
-                .set_messages(model(messages));
             w.global::<crate::generated::ChatState>()
                 .set_input_text("".into());
         });

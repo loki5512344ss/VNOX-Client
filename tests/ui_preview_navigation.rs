@@ -208,3 +208,56 @@ fn leaving_voice_returns_to_a_text_channel() {
         "general"
     );
 }
+
+#[test]
+fn channel_preview_exposes_real_actions_and_ownership_menu() {
+    use slint::Model;
+    let window = window();
+    navigation::show(&window, cli::Screen::Chat);
+    let chat = window.global::<generated::ChatState>();
+    let own = chat.invoke_message_actions(true, false, false, true);
+    assert!(own.reply && own.react && own.edit && own.delete);
+    let other = chat.invoke_message_actions(false, false, false, true);
+    assert!(other.reply && other.react);
+    assert!(!other.edit && !other.delete);
+    let disabled = chat.invoke_message_actions(true, false, false, false);
+    assert!(!disabled.reply && !disabled.react && !disabled.edit && !disabled.delete);
+    let dm = chat.invoke_message_actions(true, true, false, true);
+    assert!(!dm.reply && !dm.react && !dm.edit && !dm.delete);
+    let actions =
+        ["reply", "react", "edit", "copy", "delete"].map(|action| generated::ManagementAction {
+            action: action.into(),
+            text: action.into(),
+            ..Default::default()
+        });
+    let menu = chat.invoke_message_menu_actions(model(actions.to_vec()));
+    let visible: Vec<String> = menu.iter().map(|item| item.action.to_string()).collect();
+    assert_eq!(visible, ["reply", "react", "edit", "copy", "delete"]);
+}
+
+#[test]
+fn sending_preview_message_preserves_model_identity_and_existing_rows() {
+    use slint::Model;
+    let window = window();
+    navigation::show(&window, cli::Screen::Chat);
+    let chat = window.global::<generated::ChatState>();
+    let before = chat.get_messages();
+    let original = before.row_data(0).unwrap();
+    let count = before.row_count();
+    chat.set_input_text("  Привет 👩🏽‍💻\n世界  ".into());
+    chat.invoke_send_message("general".into(), "  Привет 👩🏽‍💻\n世界  ".into());
+    let after = chat.get_messages();
+    assert!(
+        before == after,
+        "sending must preserve focused message selection"
+    );
+    assert_eq!(after.row_count(), count + 1);
+    let first = after.row_data(0).unwrap();
+    assert_eq!(first.message_id, original.message_id);
+    assert_eq!(first.content, original.content);
+    assert_eq!(first.media_source, original.media_source);
+    let sent = after.row_data(count).unwrap();
+    assert_eq!(sent.content, "  Привет 👩🏽‍💻\n世界  ");
+    assert_eq!(sent.media_source, "  Привет 👩🏽‍💻\n世界  ");
+    assert_eq!(chat.get_input_text(), "");
+}

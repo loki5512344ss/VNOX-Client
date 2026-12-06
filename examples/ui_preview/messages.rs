@@ -1,4 +1,4 @@
-//! Rich chat content built without file access, URLs are display-only text.
+//! Rich offline content: dates, grouped authors, Unicode and inert link chips.
 use crate::{MessageItem, ReactionItem};
 use slint::{Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, VecModel};
 use std::rc::Rc;
@@ -44,7 +44,7 @@ pub fn messages() -> Vec<MessageItem> {
         ("Sofia Anders", "SA"),
     ];
     let texts = [
-        "The new community space is ready. What do you think?",
+        "The new community space is ready. Привет 👩🏽‍💻 — 世界!",
         "Love the warm palette! Preview notes: https://example.com/design",
         "Shared file: community-guide.pdf · 2.4 MB · PDF document",
         "A little landscape study for the welcome screen.",
@@ -70,19 +70,30 @@ pub fn messages() -> Vec<MessageItem> {
         .into_iter()
         .enumerate()
         .map(|(index, text)| {
-            let (name, initials) = authors[index % authors.len()];
+            let author = if index == 2 { 1 } else { index % authors.len() };
+            let (name, initials) = authors[author];
             let mut message = MessageItem {
                 message_id: format!("message-{index}").into(),
-                sender_id: format!("person-{}", [1, 0, 2, 3][index % 4]).into(),
+                sender_id: format!("person-{}", [1, 0, 2, 3][author]).into(),
                 sender_name: name.into(),
                 avatar_text: initials.into(),
                 content: text.into(),
+                media_source: text.into(),
                 timestamp: format!("12:{:02}", 20 + index).into(),
-                is_own: index % 4 == 1,
-                show_author: true,
+                is_own: author == 1,
+                show_author: index != 2,
+                date_label: match index {
+                    0 => "06.12.2026".into(),
+                    5 => "07.12.2026".into(),
+                    _ => Default::default(),
+                },
                 edited: index == 1,
                 ..Default::default()
             };
+            if matches!(index, 1 | 15) {
+                message.links =
+                    Rc::new(VecModel::from(vec!["https://example.com/design".into()])).into();
+            }
             if matches!(index, 0 | 16) {
                 message.reply_to = "Maya Chen: A calmer home for our community".into();
                 message.reactions = reactions();
@@ -91,7 +102,6 @@ pub fn messages() -> Vec<MessageItem> {
                 message.media_image = image.clone();
                 message.media_ready = true;
                 message.media_ratio = 3.6;
-                message.media_source = "memory:landscape".into();
             }
             message
         })

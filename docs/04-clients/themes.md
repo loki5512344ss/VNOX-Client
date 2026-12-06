@@ -3,6 +3,9 @@
 Open **Settings → Appearance** to choose Light, Dark, Mega-dark or Custom. The
 same palette applies to chat, voice rooms, settings, dialogs and profile unlock.
 Text size ranges from 12 to 22 px; smaller metadata remains at least 11 px.
+Custom contains nine starting presets. Choosing one fills the editor and previews
+its palette; **Apply** saves it as a custom theme. Preferences saved with any of
+the twelve older built-in identifiers remain readable.
 
 ## Custom CSS format
 
@@ -43,6 +46,8 @@ Font size must be a finite number from `12px` to `22px`.
 | `--vnox-text-disabled` | Disabled/de-emphasized text |
 | `--vnox-danger` | Destructive actions and errors |
 | `--vnox-success` | Voice and success states |
+| `--vnox-warning` | Warning states (optional in older theme files) |
+| `--vnox-link` | Message link chips (optional in older theme files) |
 | `--vnox-font-size` | Base text size |
 
 ## Preview, save and files

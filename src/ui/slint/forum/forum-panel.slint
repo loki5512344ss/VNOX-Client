@@ -4,6 +4,7 @@ import { ActionButton } from "../common/atoms/buttons/action-button.slint";
 import { ThemeEditor } from "../common/atoms/input/theme-editor.slint";
 import { ThemeInput } from "../common/atoms/input/theme-input.slint";
 import { Theme } from "../common/theme/theme.slint";
+import { SelectableText } from "../common/atoms/input/selectable-text.slint";
 
 export component ForumPanel inherits Rectangle {
     background: Theme.bg-base;
@@ -81,20 +82,35 @@ export component ForumPanel inherits Rectangle {
             }
             if !ChatState.forum-creating && ChatState.forum-topic-open : VerticalLayout {
                 spacing: 14px;
-                Text { text: ChatState.forum-topic-title; color: Theme.text-primary; font-size: Theme.font-size + 5px; font-weight: 600; wrap: word-wrap; }
+                SelectableText {
+                    text: ChatState.forum-topic-title; text-size: Theme.font-size + 5px;
+                    prepare-copy(original, anchor, cursor) => { return ChatState.message-copy-text(original, anchor, cursor); }
+                    leave-text(value) => {
+                        reply-editor.focus();
+                        if value != "" && !ChatState.forum-busy { ChatState.forum-reply-draft += value; ChatState.forum-reply-edited(ChatState.forum-reply-draft); }
+                        if value != "" { reply-editor.focus-end(); }
+                    }
+                }
                 Flickable {
                     vertical-stretch: 1;
                     content-width: self.width;
                     VerticalLayout {
-                        alignment: start; spacing: 16px;
-                        for reply in ChatState.forum-replies : MessageRow { message: reply; actions-enabled: false; }
+                        alignment: start; spacing: 0px;
+                        for reply in ChatState.forum-replies : MessageRow {
+                            message: reply; actions-enabled: false; menu-bottom: root.absolute-position.y + root.height;
+                            leave-text(value) => {
+                                reply-editor.focus();
+                                if value != "" && !ChatState.forum-busy { ChatState.forum-reply-draft += value; ChatState.forum-reply-edited(ChatState.forum-reply-draft); }
+                                if value != "" { reply-editor.focus-end(); }
+                            }
+                        }
                     }
                 }
                 if ChatState.forum-more-replies : ActionButton { text: @tr("More replies"); clicked => { if !ChatState.forum-loading && !ChatState.forum-busy { ChatState.forum-load-more-replies(); } } }
                 Text { text: @tr("Your reply"); color: Theme.text-secondary; font-size: Theme.font-size - 2px; }
                 Rectangle {
                     height: 96px;
-                    ThemeEditor { text <=> ChatState.forum-reply-draft; monospace: false; read-only: ChatState.forum-busy; edited(value) => { ChatState.forum-reply-edited(value); } }
+                    reply-editor := ThemeEditor { text <=> ChatState.forum-reply-draft; monospace: false; read-only: ChatState.forum-busy; edited(value) => { ChatState.forum-reply-edited(value); } }
                 }
                 HorizontalLayout { alignment: end; ActionButton { text: ChatState.forum-busy ? @tr("Sending…") : @tr("Reply"); primary: true; clicked => { if !ChatState.forum-busy { ChatState.forum-submit-reply(); } } } }
             }

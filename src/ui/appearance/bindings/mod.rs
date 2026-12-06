@@ -9,6 +9,7 @@ use crate::ui::appearance::{AppearancePreferences, default_theme_path, parse_css
 use crate::ui::slint::MainWindow;
 
 mod palette;
+mod selection;
 pub use palette::{apply_main, apply_unlock};
 pub fn restore(window: &MainWindow, prefs: &AppearancePreferences) {
     if let Ok(spec) = prefs.resolve() {
@@ -105,9 +106,17 @@ fn preview(window: &MainWindow, css: &str) -> Result<(), String> {
 pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
     let prefs = state.borrow().ui.appearance.clone();
     restore(window, &prefs);
+    let editor_css = if !matches!(prefs.mode.as_str(), "light" | "dark" | "black" | "custom") {
+        prefs
+            .resolve()
+            .map(|spec| spec.to_css())
+            .unwrap_or_else(|_| prefs.custom_css.clone())
+    } else {
+        prefs.custom_css.clone()
+    };
     window
         .global::<crate::ui::slint::SettingsState>()
-        .set_theme_css(prefs.custom_css.as_str().into());
+        .set_theme_css(editor_css.as_str().into());
     window
         .global::<crate::ui::slint::SettingsState>()
         .set_theme_file_path(default_theme_path().to_string_lossy().as_ref().into());
@@ -118,26 +127,10 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
             .global::<crate::ui::slint::SettingsState>()
             .on_theme_selected(move |mode| {
                 if let Some(window) = weak.upgrade() {
-                    if mode == "custom" {
-                        window
-                            .global::<crate::ui::slint::SettingsState>()
-                            .set_theme_mode("custom".into());
-                        window
-                            .global::<crate::ui::slint::SettingsState>()
-                            .set_theme_error("".into());
-                        window
-                            .global::<crate::ui::slint::SettingsState>()
-                            .set_theme_status(
-                                crate::ui::i18n::text(
-                                    "Edit the CSS, then preview or apply your theme.",
-                                )
-                                .into(),
-                            );
-                    } else {
-                        let mut prefs = state.borrow().ui.appearance.clone();
-                        prefs.mode = mode.to_string();
-                        report(&window, commit(&window, &state, prefs, persist));
-                    }
+                    report(
+                        &window,
+                        selection::select(&window, &state, mode.as_str(), persist),
+                    );
                 }
             });
     }

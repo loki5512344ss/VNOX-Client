@@ -10,6 +10,7 @@ use slint::ComponentHandle;
 use std::{cell::RefCell, rc::Rc, time::Instant};
 use vnox_client::proto::types::NetCommand;
 pub fn wire(window: &MainWindow, state: &Rc<RefCell<crate::AppState>>) {
+    crate::ui::chat::models::wire(window);
     let weak = window.as_weak();
     let paste_state = state.clone();
     window

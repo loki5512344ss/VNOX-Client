@@ -616,5 +616,21 @@
   "image request rate limit reached": "Слишком много запросов изображений. Подожди немного.",
   "could not save image message": "Не удалось сохранить сообщение с изображением.",
   "image not found": "Изображение не найдено.",
-  "Could not process the image: {detail}": "Не удалось обработать изображение: {detail}"
+  "Could not process the image: {detail}": "Не удалось обработать изображение: {detail}",
+  "Copy text": "Копировать текст",
+  "Copy selected": "Копировать выделенное",
+  "Copy selected text": "Копировать выделенное",
+  "Select all": "Выделить всё",
+  "Copied": "Скопировано",
+  "Copy link": "Копировать ссылку",
+  "Open link": "Открыть ссылку",
+  "More actions": "Другие действия",
+  "Today": "Сегодня",
+  "Yesterday": "Вчера",
+  "Start from…": "Начать с…",
+  "Mega dark": "Мега-тёмная",
+  "Mega-dark": "Мега-тёмная",
+  "Message actions": "Действия с сообщением",
+  "Start from a preset": "Начать с пресета",
+  "Choose a starting palette, then edit and apply your custom theme.": "Выберите начальную палитру, затем измените и примените свою тему."
 }

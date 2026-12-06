@@ -26,11 +26,11 @@ impl Rgba {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct ThemeSpec {
-    pub colors: [Rgba; 15],
+    pub colors: [Rgba; 17],
     pub font_size: f32,
 }
 
-pub const COLOR_TOKENS: [&str; 15] = [
+pub const COLOR_TOKENS: [&str; 17] = [
     "--vnox-bg",
     "--vnox-surface",
     "--vnox-rail",
@@ -46,6 +46,8 @@ pub const COLOR_TOKENS: [&str; 15] = [
     "--vnox-text-disabled",
     "--vnox-danger",
     "--vnox-success",
+    "--vnox-warning",
+    "--vnox-link",
 ];
 
 /// Stable persisted identifiers: six dark presets followed by six light presets.
@@ -69,12 +71,12 @@ impl ThemeSpec {
         let values = match mode {
             "black" => [
                 "#090909", "#111111", "#000000", "#262626", "#181818", "#202020", "#303030",
-                "#9099a6", "#d5b58a", "#f8f6fa", "#e0dce5", "#ccc7d2", "#b9b2bf", "#ffb4b0",
+                "#6e7380", "#d5b58a", "#f2f0f5", "#d0ccd6", "#a29ea8", "#85818b", "#ffb4b0",
                 "#9ce3b7",
             ],
             "dark" => [
                 "#292b31", "#1d1f25", "#121419", "#373b45", "#30343e", "#323641", "#3b4251",
-                "#9099a6", "#d5b58a", "#f8f6fa", "#e0dce5", "#ccc7d2", "#b9b2bf", "#ffb4b0",
+                "#7d828c", "#d5b58a", "#f2f0f5", "#d4d0da", "#b2aeb9", "#8f8b96", "#ffb4b0",
                 "#9ce3b7",
             ],
             "midnight" => [
@@ -98,8 +100,8 @@ impl ThemeSpec {
                 "#9ce3b7",
             ],
             "light" => [
-                "#f5f4f2", "#eae8e5", "#dedbd6", "#e2ddd6", "#efede9", "#ffffff", "#d8d3cb",
-                "#737078", "#76532b", "#28252c", "#39353e", "#514c58", "#5d5663", "#a32436",
+                "#f5f4f2", "#eae8e5", "#dedbd6", "#e2ddd6", "#ffffff", "#ffffff", "#d8d3cb",
+                "#7a7580", "#76532b", "#28252c", "#45414b", "#5f5a66", "#6f6a75", "#a32436",
                 "#28613b",
             ],
             "mist" => [
@@ -129,12 +131,25 @@ impl ThemeSpec {
             ],
             _ => return Self::builtin("black"),
         };
+        let light = BUILTIN_THEME_IDS[6..].contains(&mode);
+        let statuses = if light {
+            ["#7a5200", "#2f5b9a"]
+        } else {
+            ["#f0c674", "#9fc5ff"]
+        };
         Self {
-            colors: values.map(|value| match css::parse_color(value) {
-                Ok(color) => color,
-                Err(error) => {
-                    tracing::error!(%error, value, "invalid built-in theme color");
-                    Rgba(0, 0, 0, 255)
+            colors: std::array::from_fn(|index| {
+                let value = if index < values.len() {
+                    values[index]
+                } else {
+                    statuses[index - values.len()]
+                };
+                match css::parse_color(value) {
+                    Ok(color) => color,
+                    Err(error) => {
+                        tracing::error!(%error, value, "invalid built-in theme color");
+                        Rgba(0, 0, 0, 255)
+                    }
                 }
             }),
             font_size: 16.0,

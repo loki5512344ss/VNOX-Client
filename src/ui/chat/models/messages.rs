@@ -47,7 +47,106 @@ pub(in crate::ui) fn same_message(a: &MessageItem, b: &MessageItem) -> bool {
         && (!a.has_avatar || a.avatar == b.avatar)
         && a.avatar_text == b.avatar_text
         && a.show_author == b.show_author
+        && a.date_label == b.date_label
+        && a.links.iter().eq(b.links.iter())
         && a.reactions.iter().eq(b.reactions.iter())
+}
+
+/// Extract unique HTTPS links; direct image previews already have their own presentation.
+pub(in crate::ui) fn links(content: &str) -> slint::ModelRc<SharedString> {
+    let preview = crate::ui::chat::media::images::image_url(content);
+    let mut links = Vec::new();
+    for token in content.split_whitespace() {
+        let mut token = token.trim_start_matches(|c| {
+            matches!(
+                c,
+                '<' | '>' | '"' | '\'' | '(' | ')' | '[' | ']' | ',' | ';'
+            )
+        });
+        loop {
+            token = token.trim_end_matches(['<', '>', '"', '\'', ',', ';']);
+            let opening = match token.as_bytes().last() {
+                Some(b')') => b'(',
+                Some(b']') => b'[',
+                _ => break,
+            };
+            let closing = if opening == b'(' { b')' } else { b']' };
+            let opens = token.bytes().filter(|&b| b == opening).count();
+            let closes = token.bytes().filter(|&b| b == closing).count();
+            if closes <= opens {
+                break;
+            }
+            token = &token[..token.len() - 1];
+        }
+        if let Ok(url) = reqwest::Url::parse(token)
+            && url.scheme() == "https"
+            && url.host_str().is_some()
+            && preview.as_deref() != Some(url.as_str())
+        {
+            let link = SharedString::from(token);
+            if !links.contains(&link) {
+                links.push(link);
+            }
+        }
+    }
+    Rc::new(VecModel::from(links)).into()
+}
+
+pub(in crate::ui) fn date_label(timestamp: i64) -> SharedString {
+    use chrono::TimeZone;
+    chrono::Local
+        .timestamp_millis_opt(timestamp)
+        .single()
+        .map(|date| date.format("%d.%m.%Y").to_string())
+        .unwrap_or_default()
+        .into()
+}
+
+/// Reconcile by message ID so new rows never recreate existing TextInputs.
+pub(in crate::ui) fn update_messages(
+    current: slint::ModelRc<MessageItem>,
+    items: Vec<MessageItem>,
+    set: impl FnOnce(slint::ModelRc<MessageItem>),
+) {
+    let Some(model) = current.as_any().downcast_ref::<VecModel<MessageItem>>() else {
+        set(Rc::new(VecModel::from(items)).into());
+        return;
+    };
+    for (row, mut item) in items.iter().cloned().enumerate() {
+        if let Some(old) = model.row_data(row) {
+            if old.message_id != item.message_id {
+                if let Some(found) = (row + 1..model.row_count()).find(|&i| {
+                    model
+                        .row_data(i)
+                        .is_some_and(|m| m.message_id == item.message_id)
+                }) {
+                    for _ in row..found {
+                        model.remove(row);
+                    }
+                } else {
+                    model.insert(row, item);
+                    continue;
+                }
+            }
+            if let Some(old) = model.row_data(row) {
+                if same_message(&old, &item) {
+                    continue;
+                }
+                if old.media_source == item.media_source {
+                    item.media_image = old.media_image;
+                    item.media_ready = old.media_ready;
+                    item.media_ratio = old.media_ratio;
+                    item.media_status = old.media_status;
+                }
+                model.set_row_data(row, item);
+            }
+        } else {
+            model.push(item);
+        }
+    }
+    while model.row_count() > items.len() {
+        model.remove(model.row_count() - 1);
+    }
 }
 
 pub(in crate::ui) fn set_messages(
@@ -72,13 +171,29 @@ pub(in crate::ui) fn set_messages(
                 > 0,
             avatar_text: initials(state.nick_for(&m.sender_id)),
             show_author: index == 0
-                || msgs[index - 1].sender_id != m.sender_id
+                || super::super::behavior::starts_group(
+                    &msgs[index - 1].sender_id,
+                    &m.sender_id,
+                    msgs[index - 1].timestamp,
+                    m.timestamp,
+                    crate::ui::platform::timestamps::same_day_at(
+                        msgs[index - 1].timestamp,
+                        m.timestamp,
+                        &chrono::Local,
+                    ),
+                    m.reply_to.is_some(),
+                ),
+            date_label: if index == 0
                 || !crate::ui::platform::timestamps::same_day_at(
                     msgs[index - 1].timestamp,
                     m.timestamp,
                     &chrono::Local,
-                )
-                || m.timestamp.saturating_sub(msgs[index - 1].timestamp) > 300_000,
+                ) {
+                date_label(m.timestamp)
+            } else {
+                Default::default()
+            },
+            links: links(&m.content),
             message_id: SharedString::from(m.message_id.as_str()),
             sender_id: SharedString::from(m.sender_id.as_str()),
             sender_name: SharedString::from(state.nick_for(&m.sender_id)),
@@ -119,16 +234,11 @@ pub(in crate::ui) fn set_messages(
     let current = window
         .global::<crate::ui::slint::ChatState>()
         .get_messages();
-    if current.row_count() != items.len()
-        || !current
-            .iter()
-            .zip(items.iter())
-            .all(|(a, b)| same_message(&a, b))
-    {
+    update_messages(current, items, |model| {
         window
             .global::<crate::ui::slint::ChatState>()
-            .set_messages(Rc::new(VecModel::from(items)).into());
-    }
+            .set_messages(model);
+    });
 }
 
 #[cfg(test)]

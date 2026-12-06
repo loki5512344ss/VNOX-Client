@@ -414,23 +414,39 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         .set_row_data(0, original_row);
     sync();
 
-    // Hovering a message reveals the action bar with reply, edit, delete and reactions.
+    // Hovering reveals reactions, reply, edit and the menu; delete belongs to the menu.
     window.window().dispatch_event(WindowEvent::PointerMoved {
         position: slint::LogicalPosition::new(700.0, 120.0),
     });
     render(&window, &surface, "native-chat-hover");
+    // At 1280x800 the 32px date divider puts the bar at y=88..126 (see native-chat-hover).
     // The bar must stay reachable and react to the first click on its buttons.
     window.window().dispatch_event(WindowEvent::PointerMoved {
-        position: slint::LogicalPosition::new(973.0, 72.0),
+        position: slint::LogicalPosition::new(966.0, 106.0),
     });
-    click(&window, 973.0, 72.0);
+    click(&window, 966.0, 106.0);
     assert_eq!(
         state.borrow().ui.replying_to_message.as_deref(),
         Some("fixture-message"),
         "reply in the message action bar"
     );
     state.borrow_mut().ui.replying_to_message = None;
-    click(&window, 941.0, 72.0);
+    // The actual popup gives keyboard focus to its first supported action, Reply.
+    click(&window, 1035.0, 106.0);
+    render(&window, &surface, "native-chat-message-menu");
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: "\n".into() });
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text: "\n".into() });
+    assert_eq!(
+        state.borrow().ui.replying_to_message.as_deref(),
+        Some("fixture-message"),
+        "reply through the message menu keyboard interaction"
+    );
+    state.borrow_mut().ui.replying_to_message = None;
+    click(&window, 934.0, 106.0);
     render(&window, &surface, "native-chat-reaction-picker");
     assert!(
         window
@@ -441,7 +457,7 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         "the picker must list the bundled emoji"
     );
     // Choosing an emoji closes the picker, so the next click lands on the page again.
-    click(&window, 752.0, 197.0);
+    click(&window, 752.0, 229.0);
 
     // Regression for the "works from the second click" defect: a button must react to its very
     // first click, even though nothing inside the window has focus yet. The settings button of
@@ -629,7 +645,7 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         .invoke_close_settings();
     sync();
 
-    // Built-ins affect actual native settings and persist in controller state.
+    // Primary cards persist immediately; secondary presets seed a custom preview until Apply.
     window
         .global::<crate::ui::slint::SettingsState>()
         .invoke_open_settings();
@@ -638,10 +654,20 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         .global::<crate::ui::slint::SettingsState>()
         .set_active_tab("appearance".into());
     for mode in ui::appearance::BUILTIN_THEME_IDS {
+        let previous_mode = state.borrow().ui.appearance.mode.clone();
         window
             .global::<crate::ui::slint::SettingsState>()
             .invoke_theme_selected(mode.into());
-        assert_eq!(state.borrow().ui.appearance.mode, mode);
+        if matches!(mode, "black" | "dark" | "light") {
+            assert_eq!(state.borrow().ui.appearance.mode, mode);
+        } else {
+            let settings = window.global::<crate::ui::slint::SettingsState>();
+            assert_eq!(state.borrow().ui.appearance.mode, previous_mode);
+            assert_eq!(settings.get_theme_mode(), "custom");
+            assert!(settings.get_theme_preview());
+            settings.invoke_apply_theme(settings.get_theme_css());
+            assert_eq!(state.borrow().ui.appearance.mode, "custom");
+        }
         let expected = ui::appearance::ThemeSpec::builtin(mode).colors[0].color();
         assert_eq!(window.global::<ui::slint::Theme>().get_bg_base(), expected);
         render(&window, &surface, &format!("settings-{mode}"));
@@ -918,6 +944,9 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
             window
                 .global::<crate::ui::slint::SettingsState>()
                 .invoke_apply_theme(forest.into());
+        } else if !matches!(mode, "black" | "dark" | "light") {
+            let settings = window.global::<crate::ui::slint::SettingsState>();
+            settings.invoke_apply_theme(settings.get_theme_css());
         }
         window
             .global::<crate::ui::slint::NavState>()

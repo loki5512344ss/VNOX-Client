@@ -97,8 +97,20 @@ pub fn sync(window: &MainWindow, ui: &UiState, own_user_id: &str) {
     let posts: Vec<MessageItem> = forum
         .posts
         .iter()
-        .filter_map(|post| {
+        .enumerate()
+        .filter_map(|(index, post)| {
             post.message.as_ref().map(|message| {
+                let previous = forum.posts[..index]
+                    .iter()
+                    .rev()
+                    .find_map(|p| p.message.as_ref());
+                let same_day = previous.is_some_and(|p| {
+                    crate::ui::platform::timestamps::same_day_at(
+                        p.timestamp,
+                        message.timestamp,
+                        &chrono::Local,
+                    )
+                });
                 let avatar = ui
                     .avatar_path_for(&message.sender_id, own_user_id)
                     .as_deref()
@@ -111,9 +123,28 @@ pub fn sync(window: &MainWindow, ui: &UiState, own_user_id: &str) {
                     sender_name: name.as_str().into(),
                     timestamp: crate::ui::platform::timestamps::format_at(message.timestamp, &now)
                         .into(),
-                    content: message.content.as_str().into(),
+                    content: if message.content.starts_with("vnox-attachment:") {
+                        Default::default()
+                    } else {
+                        message.content.as_str().into()
+                    },
                     media_source: message.content.as_str().into(),
-                    show_author: true,
+                    show_author: previous.is_none_or(|p| {
+                        crate::ui::chat::behavior::starts_group(
+                            &p.sender_id,
+                            &message.sender_id,
+                            p.timestamp,
+                            message.timestamp,
+                            same_day,
+                            message.reply_to.is_some(),
+                        )
+                    }),
+                    date_label: if same_day {
+                        Default::default()
+                    } else {
+                        crate::ui::chat::models::messages::date_label(message.timestamp)
+                    },
+                    links: crate::ui::chat::models::messages::links(&message.content),
                     is_own: message.sender_id == own_user_id,
                     avatar_text: crate::ui::app::bridge::model::initials(&name),
                     has_avatar: avatar.size().width > 0,
@@ -137,14 +168,9 @@ pub fn sync(window: &MainWindow, ui: &UiState, own_user_id: &str) {
     let current = window
         .global::<crate::ui::slint::ChatState>()
         .get_forum_replies();
-    if current.row_count() != posts.len()
-        || !current
-            .iter()
-            .zip(posts.iter())
-            .all(|(a, b)| crate::ui::chat::models::messages::same_message(&a, b))
-    {
+    crate::ui::chat::models::messages::update_messages(current, posts, |model| {
         window
             .global::<crate::ui::slint::ChatState>()
-            .set_forum_replies(ModelRc::new(VecModel::from(posts)));
-    }
+            .set_forum_replies(model);
+    });
 }

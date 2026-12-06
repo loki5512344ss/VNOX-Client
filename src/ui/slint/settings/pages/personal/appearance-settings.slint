@@ -21,7 +21,7 @@ component ThemeChoice inherits Rectangle {
     min-width: 0px;
     preferred-width: 0px;
     horizontal-stretch: 1;
-    border-radius: 9px;
+    border-radius: 12px;
     border-width: keyboard.has-focus || root.selected ? 2px : 1px;
     border-color: root.selected || keyboard.has-focus ? Theme.accent : Theme.border;
     background: pointer.has-hover ? Theme.bg-hover : Theme.bg-surface;
@@ -29,11 +29,11 @@ component ThemeChoice inherits Rectangle {
     accessible-checked: root.selected;
     accessible-label: root.label;
     VerticalLayout {
-        padding: 8px; spacing: 10px;
+        padding: 8px; spacing: 12px;
         mini := Rectangle {
             height: 108px;
             background: root.preview-background;
-            border-radius: 5px;
+            border-radius: 8px;
             border-width: 1px;
             border-color: root.preview-ink.with-alpha(0.1);
             clip: true;
@@ -78,7 +78,7 @@ component ThemeChoice inherits Rectangle {
             }
         }
         HorizontalLayout {
-            Text { text: root.label; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 3px, 11px); font-weight: 500; overflow: elide; horizontal-stretch: 1; }
+            Text { text: root.label; color: Theme.text-primary; font-size: Math.max(Theme.font-size * 0.875, 11px); font-weight: 600; overflow: elide; horizontal-stretch: 1; }
             Rectangle { width: 16px; Symbol { visible: root.selected; kind: "check"; ink: Theme.accent; width: 16px; height: 16px; y: (parent.height - self.height) / 2; } }
         }
     }
@@ -87,67 +87,46 @@ component ThemeChoice inherits Rectangle {
 }
 
 export component AppearanceSettings inherits Rectangle {
-    private property <string> observed-theme-mode: SettingsState.theme-mode;
-    private property <bool> selected-theme-is-light: SettingsState.theme-mode == "light" || SettingsState.theme-mode == "mist" || SettingsState.theme-mode == "glacier" || SettingsState.theme-mode == "sage" || SettingsState.theme-mode == "rose" || SettingsState.theme-mode == "sand";
-    private property <bool> light-group: root.selected-theme-is-light;
-    // Browsing a group does not apply a theme. Restores/reset still reveal the saved selection.
-    changed observed-theme-mode => {
-        if SettingsState.theme-mode != "custom" { root.light-group = root.selected-theme-is-light; }
-    }
+    private property <bool> custom-group: SettingsState.theme-mode != "light" && SettingsState.theme-mode != "dark" && SettingsState.theme-mode != "black";
     VerticalLayout {
         x: 0px;
         width: Math.min(root.width, 1080px);
         spacing: 0; alignment: start;
-        Text { text: @tr("Language"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Language"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.25); font-weight: 600; }
         Text { text: @tr("Choose your language. Changes apply immediately."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
-        Rectangle { height: 10px; }
+        Rectangle { height: 8px; }
         HorizontalLayout {
-            spacing: 9px;
+            spacing: 8px;
             ActionButton { text: @tr("System default"); active: SettingsState.language-choice == "system"; clicked => { SettingsState.language-selected("system"); } }
             ActionButton { text: "Русский"; active: SettingsState.language-choice == "ru"; clicked => { SettingsState.language-selected("ru"); } }
             ActionButton { text: "English"; active: SettingsState.language-choice == "en"; clicked => { SettingsState.language-selected("en"); } }
             Rectangle { horizontal-stretch: 1; }
         }
         Rectangle { height: 24px; }
-        Text { text: @tr("App theme"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("App theme"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.25); font-weight: 600; }
         Text { text: @tr("One theme for chat, rooms and settings. Change it at any time."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
-        Rectangle { height: 20px; }
+        Rectangle { height: 16px; }
         HorizontalLayout {
-            spacing: 9px;
-            ActionButton { text: @tr("Dark themes"); icon: root.light-group ? "circle" : "check"; labeled: true; active: !root.light-group; clicked => { root.light-group = false; } }
-            ActionButton { text: @tr("Light themes"); icon: root.light-group ? "check" : "circle"; labeled: true; active: root.light-group; clicked => { root.light-group = true; } }
-            Rectangle { horizontal-stretch: 1; }
-            ActionButton { text: @tr("Custom"); icon: "palette"; labeled: true; active: SettingsState.theme-mode == "custom"; clicked => { SettingsState.theme-selected("custom"); } }
+            spacing: 12px;
+            ThemeChoice { label: @tr("Light"); selected: SettingsState.theme-mode == "light"; preview-background: #f5f4f2; preview-sidebar: #eae8e5; preview-rail: #dedbd6; preview-selected: #d8d3cb; preview-input: #ffffff; preview-ink: #28252c; preview-accent: #76532b; clicked => { SettingsState.theme-selected("light"); } }
+            ThemeChoice { label: @tr("Dark"); selected: SettingsState.theme-mode == "dark"; preview-background: #292b31; preview-sidebar: #1d1f25; preview-rail: #121419; preview-selected: #3b4251; preview-input: #323641; preview-ink: #f2f0f5; preview-accent: #d5b58a; clicked => { SettingsState.theme-selected("dark"); } }
+            ThemeChoice { label: @tr("Mega-dark"); selected: SettingsState.theme-mode == "black"; preview-background: #090909; preview-sidebar: #111111; preview-rail: #000000; preview-selected: #303030; preview-input: #202020; preview-ink: #f2f0f5; preview-accent: #d5b58a; clicked => { SettingsState.theme-selected("black"); } }
+            ThemeChoice { label: @tr("Custom"); selected: root.custom-group; preview-background: Theme.bg-base; preview-sidebar: Theme.bg-surface; preview-rail: Theme.bg-rail; preview-selected: Theme.selected; preview-input: Theme.bg-interactive; preview-ink: Theme.text-primary; preview-accent: Theme.accent; clicked => { SettingsState.theme-selected("custom"); } }
         }
         Rectangle { height: 12px; }
-        Rectangle {
-            height: 332px;
-            if !root.light-group : VerticalLayout {
-                x: 0px; y: 0px;
-                width: Math.min(parent.width, 1080px);
-                height: parent.height;
+        if root.custom-group : VerticalLayout {
+                Text { text: @tr("Start from a preset"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; }
+                Text { text: @tr("Choose a starting palette, then edit and apply your custom theme."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125); wrap: word-wrap; }
                 spacing: 12px;
                 HorizontalLayout {
                     spacing: 12px;
-                    ThemeChoice { label: @tr("Extra dark"); selected: SettingsState.theme-mode == "black"; preview-background: #090909; preview-sidebar: #111111; preview-rail: #000000; preview-selected: #303030; preview-input: #202020; preview-ink: #f8f6fa; preview-accent: #d5b58a; clicked => { SettingsState.theme-selected("black"); } }
-                    ThemeChoice { label: @tr("Graphite"); selected: SettingsState.theme-mode == "dark"; preview-background: #292b31; preview-sidebar: #1d1f25; preview-rail: #121419; preview-selected: #3b4251; preview-input: #323641; preview-ink: #f8f6fa; preview-accent: #d5b58a; clicked => { SettingsState.theme-selected("dark"); } }
                     ThemeChoice { label: @tr("Midnight"); selected: SettingsState.theme-mode == "midnight"; preview-background: #151f32; preview-sidebar: #10192a; preview-rail: #0b1220; preview-selected: #30425c; preview-input: #25334b; preview-ink: #f8f6fa; preview-accent: #9fc5ff; clicked => { SettingsState.theme-selected("midnight"); } }
-                }
-                HorizontalLayout {
-                    spacing: 12px;
                     ThemeChoice { label: @tr("Pine"); selected: SettingsState.theme-mode == "pine"; preview-background: #172b26; preview-sidebar: #11231e; preview-rail: #0b1915; preview-selected: #304b40; preview-input: #253c34; preview-ink: #f8f6fa; preview-accent: #91d6af; clicked => { SettingsState.theme-selected("pine"); } }
                     ThemeChoice { label: @tr("Aubergine"); selected: SettingsState.theme-mode == "aubergine"; preview-background: #2a2031; preview-sidebar: #211827; preview-rail: #170f1c; preview-selected: #493650; preview-input: #3b2d45; preview-ink: #f8f6fa; preview-accent: #dfb0eb; clicked => { SettingsState.theme-selected("aubergine"); } }
-                    ThemeChoice { label: @tr("Espresso"); selected: SettingsState.theme-mode == "espresso"; preview-background: #2d241f; preview-sidebar: #241c17; preview-rail: #1b140f; preview-selected: #4b3b30; preview-input: #3e3129; preview-ink: #f8f6fa; preview-accent: #e8bd8d; clicked => { SettingsState.theme-selected("espresso"); } }
                 }
-            }
-            if root.light-group : VerticalLayout {
-                x: 0px; y: 0px;
-                width: Math.min(parent.width, 1080px);
-                height: parent.height;
-                spacing: 12px;
                 HorizontalLayout {
                     spacing: 12px;
-                    ThemeChoice { label: @tr("Porcelain"); selected: SettingsState.theme-mode == "light"; preview-background: #f5f4f2; preview-sidebar: #eae8e5; preview-rail: #dedbd6; preview-selected: #d8d3cb; preview-input: #ffffff; preview-ink: #28252c; preview-accent: #76532b; clicked => { SettingsState.theme-selected("light"); } }
+                    ThemeChoice { label: @tr("Espresso"); selected: SettingsState.theme-mode == "espresso"; preview-background: #2d241f; preview-sidebar: #241c17; preview-rail: #1b140f; preview-selected: #4b3b30; preview-input: #3e3129; preview-ink: #f8f6fa; preview-accent: #e8bd8d; clicked => { SettingsState.theme-selected("espresso"); } }
                     ThemeChoice { label: @tr("Mist"); selected: SettingsState.theme-mode == "mist"; preview-background: #f2f3f7; preview-sidebar: #e7e9f0; preview-rail: #dadee9; preview-selected: #cfd5e5; preview-input: #ffffff; preview-ink: #28252c; preview-accent: #43578c; clicked => { SettingsState.theme-selected("mist"); } }
                     ThemeChoice { label: @tr("Glacier"); selected: SettingsState.theme-mode == "glacier"; preview-background: #eff6fa; preview-sidebar: #e0edf4; preview-rail: #d1e3ee; preview-selected: #c8e0ec; preview-input: #ffffff; preview-ink: #28252c; preview-accent: #23617e; clicked => { SettingsState.theme-selected("glacier"); } }
                 }
@@ -157,31 +136,30 @@ export component AppearanceSettings inherits Rectangle {
                     ThemeChoice { label: @tr("Rose"); selected: SettingsState.theme-mode == "rose"; preview-background: #faf2f4; preview-sidebar: #f0e3e8; preview-rail: #e7d4dc; preview-selected: #e3ccd6; preview-input: #ffffff; preview-ink: #28252c; preview-accent: #873e5a; clicked => { SettingsState.theme-selected("rose"); } }
                     ThemeChoice { label: @tr("Sand"); selected: SettingsState.theme-mode == "sand"; preview-background: #faf5e9; preview-sidebar: #f0e7d3; preview-rail: #e6d9bd; preview-selected: #dfd0ae; preview-input: #ffffff; preview-ink: #28252c; preview-accent: #705018; clicked => { SettingsState.theme-selected("sand"); } }
                 }
-            }
         }
-        Rectangle { height: 29px; }
+        Rectangle { height: 24px; }
         Rectangle { height: 1px; background: Theme.border; }
         Rectangle { height: 24px; }
         HorizontalLayout {
-            Text { text: @tr("Text size"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: @tr("Text size"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; horizontal-stretch: 1; }
             Text { text: Math.round(SettingsState.text-size) + " px"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
         }
-        Rectangle { height: 9px; }
+        Rectangle { height: 8px; }
         AudioSlider { minimum: 12; maximum: 22; value <=> SettingsState.text-size; changed(value) => { SettingsState.text-size-changed(value); } }
         Text { text: @tr("Adjust text size throughout the app."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
-        Rectangle { height: 29px; }
-        if SettingsState.theme-mode == "custom" : VerticalLayout {
+        Rectangle { height: 24px; }
+        if root.custom-group : VerticalLayout {
             spacing: 12px; alignment: start;
             Rectangle { height: 1px; background: Theme.border; }
             Rectangle { height: 8px; }
             HorizontalLayout {
-                Text { text: @tr("Theme editor"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; horizontal-stretch: 1; }
+                Text { text: @tr("Theme editor"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.25); font-weight: 600; horizontal-stretch: 1; }
                 if SettingsState.theme-preview : Text { text: @tr("Preview"); color: Theme.accent; font-size: Math.max(Theme.font-size - 3px, 11px); }
             }
             Text { text: @tr("CSS variables in :root control colours and text size. CSS selectors, layout rules and external resources are not supported."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
             ThemeEditor { text <=> SettingsState.theme-css; height: 220px; }
             HorizontalLayout {
-                spacing: 9px;
+                spacing: 8px;
                 ActionButton { text: @tr("Preview"); clicked => { SettingsState.preview-theme(SettingsState.theme-css); } }
                 ActionButton { text: @tr("Apply"); active: true; clicked => { SettingsState.apply-theme(SettingsState.theme-css); } }
                 Rectangle { horizontal-stretch: 1; }
@@ -191,11 +169,11 @@ export component AppearanceSettings inherits Rectangle {
             Rectangle { height: 8px; }
             Rectangle { height: 1px; background: Theme.border; }
             Rectangle { height: 8px; }
-            Text { text: @tr("Theme file"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; }
+            Text { text: @tr("Theme file"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; }
             Text { text: @tr("Enter a local .css path to import or export a theme."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
             ThemeInput { text <=> SettingsState.theme-file-path; placeholder-text: @tr("For example: /home/user/themes/my-vnox.css"); accepted => { SettingsState.import-theme(SettingsState.theme-file-path); } }
             HorizontalLayout {
-                spacing: 9px;
+                spacing: 8px;
                 ActionButton { text: @tr("Import"); clicked => { SettingsState.import-theme(SettingsState.theme-file-path); } }
                 ActionButton { text: @tr("Export"); clicked => { SettingsState.export-theme(SettingsState.theme-file-path); } }
                 Rectangle { horizontal-stretch: 1; }
@@ -203,6 +181,6 @@ export component AppearanceSettings inherits Rectangle {
         }
         if SettingsState.theme-error != "" : Text { text: SettingsState.theme-error; color: Theme.danger; font-size: Math.max(Theme.font-size - 2px, 11px); wrap: word-wrap; }
         if SettingsState.theme-status != "" : Text { text: SettingsState.theme-status; color: Theme.success; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
-        Rectangle { height: 26px; }
+        Rectangle { height: 24px; }
     }
 }

@@ -5,6 +5,11 @@ export component ThemeEditor inherits Rectangle {
     in property <bool> read-only: false;
     in property <bool> monospace: true;
     callback edited(string);
+    public function focus-end() {
+        editor.focus();
+        editor.select-all();
+        editor.set-selection-offsets(editor.cursor-position-byte-offset, editor.cursor-position-byte-offset);
+    }
     min-height: 80px;
     preferred-height: 220px;
     background: Theme.bg-interactive;

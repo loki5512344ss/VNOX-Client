@@ -1,6 +1,10 @@
-import { MessageItem, MemberItem, ForumTopicItem } from "../common/types/structs.slint";
+import { MessageItem, MemberItem, ForumTopicItem, MessageActions, ManagementAction } from "../common/types/structs.slint";
 
 export global ChatState {
+    callback open-message-link(string);
+    callback message-copy-text(string, int, int) -> string;
+    pure callback message-actions(bool, bool, bool, bool) -> MessageActions;
+    pure callback message-menu-actions([ManagementAction]) -> [ManagementAction];
     in-out property <[MessageItem]> messages;
     in-out property <[MemberItem]> members;
     in-out property <string> input-text;

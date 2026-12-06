@@ -134,6 +134,9 @@ msgstr "Проверить обновления"
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Выбери экран или окно в системном диалоге…"
 
+msgid "Choose a starting palette, then edit and apply your custom theme."
+msgstr "Выберите начальную палитру, затем измените и примените свою тему."
+
 msgid "Choose an image and crop it for your avatar."
 msgstr "Выбери изображение и обрежь его под аватар."
 
@@ -176,8 +179,20 @@ msgstr "Подключение к трансляции…"
 msgid "Connecting…"
 msgstr "Подключение…"
 
+msgid "Copied"
+msgstr "Скопировано"
+
 msgid "Copy and hide"
 msgstr "Скопировать и скрыть"
+
+msgid "Copy link"
+msgstr "Копировать ссылку"
+
+msgid "Copy selected"
+msgstr "Копировать выделенное"
+
+msgid "Copy text"
+msgstr "Копировать текст"
 
 msgid "Copy this content into a file and keep it separately from this device."
 msgstr "Скопируй содержимое в файл и сохрани отдельно от устройства."
@@ -218,8 +233,8 @@ msgstr "Пока хранится только на этом устройств�
 msgid "Custom"
 msgstr "Своя тема"
 
-msgid "Dark themes"
-msgstr "Тёмные темы"
+msgid "Dark"
+msgstr "Тёмная"
 
 msgid "Deafen"
 msgstr "Выключить звук"
@@ -299,9 +314,6 @@ msgstr "Экспортировать"
 msgid "Export keys"
 msgstr "Экспортировать ключи"
 
-msgid "Extra dark"
-msgstr "Мега-тёмная"
-
 msgid "Fingerprint (SHA-256)"
 msgstr "Отпечаток (SHA-256)"
 
@@ -334,9 +346,6 @@ msgstr "Обновления GitHub"
 
 msgid "Glacier"
 msgstr "Ледник"
-
-msgid "Graphite"
-msgstr "Графит"
 
 msgid "Headphones or speakers"
 msgstr "Наушники или колонки"
@@ -428,8 +437,8 @@ msgstr "Покинуть комнату"
 msgid "Less bandwidth"
 msgstr "Меньше трафика"
 
-msgid "Light themes"
-msgstr "Светлые темы"
+msgid "Light"
+msgstr "Светлая"
 
 msgid "Like"
 msgstr "Нравится"
@@ -449,6 +458,9 @@ msgstr "Голос должен звучать так, как тебе удоб�
 msgid "Master switch, also covers connection and error tones"
 msgstr "Общий переключатель, включая сигналы связи и ошибок"
 
+msgid "Mega-dark"
+msgstr "Мега-тёмная"
+
 msgid "Members"
 msgstr "Участники"
 
@@ -457,6 +469,9 @@ msgstr "Упоминания"
 
 msgid "Message"
 msgstr "Сообщение"
+
+msgid "Message actions"
+msgstr "Действия с сообщением"
 
 msgid "Messages"
 msgstr "Сообщения"
@@ -587,6 +602,9 @@ msgstr "Открыть"
 msgid "Open a friend's profile to send a message."
 msgstr "Открой профиль друга, чтобы написать ему."
 
+msgid "Open link"
+msgstr "Открыть ссылку"
+
 msgid "Open microphone"
 msgstr "Открытый микрофон"
 
@@ -619,9 +637,6 @@ msgstr "Воспроизводить звуки"
 
 msgid "Playback volume for voice rooms."
 msgstr "Общий уровень воспроизведения голосовых комнат."
-
-msgid "Porcelain"
-msgstr "Фарфор"
 
 msgid "Preview"
 msgstr "Предпросмотр"
@@ -770,6 +785,9 @@ msgstr "Поиск эмодзи"
 msgid "Security and backup"
 msgstr "Защита и резервная копия"
 
+msgid "Select all"
+msgstr "Выделить всё"
+
 msgid "Send"
 msgstr "Отправить"
 
@@ -838,6 +856,9 @@ msgstr "Говорит"
 
 msgid "Start broadcast"
 msgstr "Начать трансляцию"
+
+msgid "Start from a preset"
+msgstr "Начать с пресета"
 
 msgid "Starting broadcast…"
 msgstr "Запуск трансляции…"

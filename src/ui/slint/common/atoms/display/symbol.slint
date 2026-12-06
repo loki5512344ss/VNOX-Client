@@ -6,6 +6,9 @@ export component Symbol inherits Image {
     colorize: root.ink;
     image-fit: contain;
     source: kind == "mic" ? @image-url("../../../assets/icons/mic.svg") :
+        kind == "clipboard" ? @image-url("../../../assets/icons/clipboard.svg") :
+        kind == "more-horizontal" ? @image-url("../../../assets/icons/more-horizontal.svg") :
+        kind == "external-link" ? @image-url("../../../assets/icons/external-link.svg") :
         kind == "mic-off" ? @image-url("../../../assets/icons/mic-off.svg") :
         kind == "headphones" ? @image-url("../../../assets/icons/headphones.svg") :
         kind == "headphone-off" ? @image-url("../../../assets/icons/headphone-off.svg") :

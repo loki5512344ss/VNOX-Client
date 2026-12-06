@@ -4,8 +4,10 @@ export struct MessageItem {
     message_id: string, sender_id: string, sender_name: string,
     media_source: string, content: string, timestamp: string, is_own: bool, edited: bool, reply_to: string, avatar_text: string, show_author: bool,
     reactions: [ReactionItem],
+    links: [string], date_label: string,
     media_image: image, media_ready: bool, media_status: string, media_ratio: float,
 }
+export struct MessageActions { copy_text: bool, copy_selected: bool, reply: bool, react: bool, edit: bool, delete: bool }
 export struct DmConversationItem {
     dm_id: string, other_user_id: string, other_nickname: string,
     e2ee_enabled: bool, messages: [MessageItem],

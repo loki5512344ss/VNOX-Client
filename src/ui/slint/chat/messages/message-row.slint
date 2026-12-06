@@ -4,6 +4,10 @@ import { Symbol } from "../../common/atoms/display/symbol.slint";
 import { AvatarView } from "../../common/avatar/avatar-view.slint";
 import { Theme } from "../../common/theme/theme.slint";
 import { ReactionItem, MessageItem } from "../../common/types/structs.slint";
+import { ChatState } from "../chat-state.slint";
+import { SelectableText } from "../../common/atoms/input/selectable-text.slint";
+import { ContextMenu } from "../../common/atoms/overlay/context-menu.slint";
+import { TipBubble } from "../../common/atoms/display/tip-bubble.slint";
 
 component QuickReaction inherits Rectangle {
     in property <image> glyph;
@@ -20,6 +24,7 @@ component QuickReaction inherits Rectangle {
 
 component ReactionChip inherits Rectangle {
     in property <ReactionItem> reaction;
+    in property <bool> enabled: true;
     callback clicked();
     height: 24px;
     width: content.preferred-width + 16px;
@@ -35,33 +40,67 @@ component ReactionChip inherits Rectangle {
         if !root.reaction.has_image : Text { text: root.reaction.emoji; vertical-alignment: center; font-size: Math.max(11px, Theme.font-size * 0.8125); color: Theme.text-primary; }
         Text { text: root.reaction.count; vertical-alignment: center; color: root.reaction.mine ? Theme.accent : Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); font-weight: 600; }
     }
-    touch := TouchArea { clicked => { root.clicked(); } }
+    touch := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
 }
 
 export component MessageRow inherits Rectangle {
     in property <MessageItem> message;
     in property <bool> actions-enabled: true;
+    in property <bool> is-dm: false;
+    in property <length> menu-bottom: root.absolute-position.y + root.height;
+    private property <bool> menu-open: message-menu.is-open;
+    private property <length> menu-x: 0px;
+    private property <length> menu-y: 0px;
+    private property <bool> copied: false;
+    private property <bool> text-selected: message-text.has-selection;
+    private property <bool> text-focused: message-text.has-focus;
+    private property <bool> can-mutate: ChatState.message-actions(root.message.is_own, root.is-dm, root.text-selected, root.actions-enabled).react;
+    private property <string> first-link: root.message.links.length > 0 ? root.message.links[0] : "";
+    callback leave-text(string);
     in property <image> own-avatar;
     in property <bool> has-own-avatar;
     callback react(string, string);
     callback reply-to-msg(string);
     callback edit-msg(string);
     callback delete-msg(string);
-    min-height: row-content.min-height;
-    preferred-height: row-content.preferred-height;
+    min-height: row-content.min-height + (root.message.date_label != "" ? 32px : 0px);
+    preferred-height: row-content.preferred-height + (root.message.date_label != "" ? 32px : 0px);
     vertical-stretch: 0;
-    background: row-touch.has-hover || row-focus.has-focus ? Theme.bg-hover : transparent;
-    row-focus := FocusScope { focus-on-click: false; }
+    background: row-touch.has-hover || row-focus.has-focus || root.text-focused ? Theme.bg-hover : transparent;
+    public function show-menu() { message-menu.show(); }
+    row-focus := FocusScope { focus-on-click: false; key-pressed(event) => {
+        if event.text == Key.Menu || (event.modifiers.shift && event.text == Key.F10) { root.show-menu(); return accept; }
+        return reject;
+    } }
+    if root.message.date_label != "" : HorizontalLayout {
+        x: 0px; y: 0px; width: root.width;
+        height: 32px; padding-left: 16px; padding-right: 16px; spacing: 12px;
+        Rectangle { height: 1px; background: Theme.line-soft; y: 16px; horizontal-stretch: 1; }
+        Text { text: root.message.date_label; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); font-weight: 600; vertical-alignment: center; }
+        Rectangle { height: 1px; background: Theme.line-soft; y: 16px; horizontal-stretch: 1; }
+    }
     // Content and action bar are children of the hover area: a sibling area would lose hover as
     // soon as the pointer reaches a button or reaction chip.
     row-touch := TouchArea {
+        y: root.message.date_label != "" ? 32px : 0px;
+        height: root.height - self.y;
+        pointer-event(event) => {
+            if event.button == PointerEventButton.right && event.kind == PointerEventKind.up {
+                root.menu-x = self.mouse-x; root.menu-y = self.mouse-y + self.y; root.show-menu();
+            }
+        }
         row-content := HorizontalLayout {
-            padding-left: 22px; padding-right: 22px;
-            padding-top: root.message.show_author ? 9px : 2px; padding-bottom: root.message.show_author ? 9px : 2px; spacing: 13px;
-            AvatarView {
-                width: 34px; height: root.message.show_author ? 34px : 0px; visible: root.message.show_author;
+            padding-left: 16px; padding-right: 16px;
+            padding-top: root.message.show_author ? 16px : 2px; padding-bottom: 2px; spacing: 12px;
+            Rectangle {
+                width: 36px;
+                AvatarView {
+                x: 0px; y: 0px;
+                width: 36px; height: 36px; visible: root.message.show_author;
                 source: root.message.avatar; has-source: root.message.has_avatar;
                 initials: root.message.avatar_text; mask: root.background;
+                }
+                if !root.message.show_author && (row-touch.has-hover || root.text-focused) : Text { x: 0px; y: 0px; text: root.message.timestamp; color: Theme.text-muted; font-size: 11px; overflow: elide; width: parent.width; }
             }
             VerticalLayout {
                 spacing: 4px;
@@ -76,7 +115,22 @@ export component MessageRow inherits Rectangle {
                     Text { text: root.message.timestamp + (root.message.edited ? @tr(" · edited") : ""); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); vertical-alignment: center; }
                     Rectangle { horizontal-stretch: 1; }
                 }
-                Text { text: root.message.content; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); wrap: word-wrap; }
+                message-text := SelectableText {
+                    text: root.message.content;
+                    original: root.message.media_source != "" ? root.message.media_source : root.message.content;
+                    prepare-copy(original, anchor, cursor) => { return ChatState.message-copy-text(original, anchor, cursor); }
+                    context-menu => { root.show-menu(); }
+                    leave-text(value) => { root.leave-text(value); }
+                    copied => { root.copied = true; }
+                }
+                for link in root.message.links : Rectangle {
+                    height: 32px; background: link-touch.has-hover ? Theme.bg-hover : transparent;
+                    border-radius: 6px; accessible-role: button; accessible-label: link;
+                    Text { text: link; color: Theme.link; font-size: Math.max(11px, Theme.font-size * 0.8125); overflow: elide; width: parent.width - 16px; x: 8px; vertical-alignment: center; height: parent.height; }
+                    link-touch := TouchArea { clicked => { ChatState.open-message-link(link); } }
+                    FocusScope { key-pressed(event) => { if event.text == "\n" || event.text == " " { ChatState.open-message-link(link); return accept; } return reject; } }
+                    Tooltip { TipBubble { text: link; } }
+                }
                 if root.message.media_ready : Rectangle {
                     min-width: 0px; preferred-width: 300px; horizontal-stretch: 1;
                     height: Math.min(320px, 300px / Math.max(0.1, root.message.media_ratio));
@@ -95,26 +149,63 @@ export component MessageRow inherits Rectangle {
                     spacing: 6px; alignment: start; padding-top: 2px;
                     for reaction in root.message.reactions: ReactionChip {
                         reaction: reaction;
+                        enabled: root.can-mutate;
                         clicked => { root.react(root.message.message_id, reaction.emoji); }
                     }
                 }
             }
         }
-        if root.actions-enabled && (row-touch.has-hover || row-focus.has-focus) : Rectangle {
+        if row-touch.has-hover || row-focus.has-focus || root.text-focused || root.menu-open : Rectangle {
             x: parent.width - self.width - 16px; y: 0px;
             width: bar.preferred-width; height: 38px;
             background: Theme.bg-surface; border-radius: 8px;
             border-width: 1px; border-color: Theme.line;
             bar := HorizontalLayout {
                 padding: 2px; spacing: 2px;
-                QuickReaction { label: @tr("Like"); glyph: @image-url("../../assets/emoji/1f44d.png"); clicked => { root.react(root.message.message_id, "👍"); } }
-                QuickReaction { label: @tr("Heart"); glyph: @image-url("../../assets/emoji/2764-fe0f.png"); clicked => { root.react(root.message.message_id, "❤️"); } }
-                QuickReaction { label: @tr("Laugh"); glyph: @image-url("../../assets/emoji/1f602.png"); clicked => { root.react(root.message.message_id, "😂"); } }
-                Rectangle { width: 1px; background: Theme.line; }
-                ActionButton { text: @tr("Add reaction"); icon: "smile-plus"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { reaction-popup.show(); } }
-                ActionButton { text: @tr("Reply"); icon: "reply"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.reply-to-msg(root.message.message_id); } }
-                if root.message.is_own : ActionButton { text: @tr("Edit"); icon: "pencil"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.edit-msg(root.message.message_id); } }
-                if root.message.is_own : ActionButton { text: @tr("Delete"); icon: "trash-2"; danger: true; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.delete-msg(root.message.message_id); } }
+                if root.can-mutate : QuickReaction { label: @tr("Like"); glyph: @image-url("../../assets/emoji/1f44d.png"); clicked => { root.react(root.message.message_id, "👍"); } }
+                if root.can-mutate : QuickReaction { label: @tr("Heart"); glyph: @image-url("../../assets/emoji/2764-fe0f.png"); clicked => { root.react(root.message.message_id, "❤️"); } }
+                if root.can-mutate : QuickReaction { label: @tr("Laugh"); glyph: @image-url("../../assets/emoji/1f602.png"); clicked => { root.react(root.message.message_id, "😂"); } }
+                if root.can-mutate : ActionButton { text: @tr("Add reaction"); icon: "smile-plus"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { reaction-popup.show(); } }
+                if root.can-mutate : ActionButton { text: @tr("Reply"); icon: "reply"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.reply-to-msg(root.message.message_id); } }
+                if root.can-mutate && root.message.is_own : ActionButton { text: @tr("Edit"); icon: "pencil"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.edit-msg(root.message.message_id); } }
+                if !root.can-mutate : ActionButton { text: @tr("Copy text"); icon: "clipboard"; quiet: true; clicked => { message-text.copy-all(); root.copied = true; } }
+                ActionButton { text: @tr("Message actions"); icon: "more-horizontal"; quiet: true; clicked => { root.menu-x = root.width - 256px; root.menu-y = 38px; root.show-menu(); } }
+            }
+        }
+    }
+    if root.copied : Text { text: @tr("Copied"); color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); x: 64px; y: root.height - self.height; }
+    Timer { running: root.copied; interval: 1600ms; triggered => { root.copied = false; } }
+    message-menu := PopupWindow {
+        close-policy: PopupClosePolicy.close-on-click-outside;
+        width: Math.max(280px, 280px * Theme.scale); height: menu.height;
+        x: Math.clamp(root.menu-x, 0px, Math.max(0px, root.width - self.width));
+        y: Math.clamp(root.menu-y, 8px - root.absolute-position.y, root.menu-bottom - root.absolute-position.y - self.height - 8px);
+        menu := ContextMenu {
+            private property <bool> selected-text: root.text-selected;
+            private property <bool> mutable: root.can-mutate;
+            actions: ChatState.message-menu-actions([
+                { text: ChatState.message-actions(root.message.is_own, root.is-dm, self.selected-text, root.actions-enabled).reply ? @tr("Reply") : "", icon: "reply", action: "reply", danger: false },
+                { text: self.mutable ? @tr("Add reaction") : "", icon: "smile-plus", action: "react", danger: false },
+                { text: self.mutable && root.message.is_own ? @tr("Edit") : "", icon: "pencil", action: "edit", danger: false },
+                { text: @tr("Copy text"), icon: "clipboard", action: "copy", danger: false },
+                { text: self.selected-text ? @tr("Copy selected") : "", icon: "clipboard", action: "selection", danger: false },
+                { text: root.first-link != "" ? @tr("Copy link") : "", icon: "clipboard", action: "link-copy", danger: false },
+                { text: root.first-link != "" ? @tr("Open link") : "", icon: "external-link", action: "link-open", danger: false },
+                { text: @tr("Select all"), icon: "clipboard", action: "select", danger: false },
+                { text: self.mutable && root.message.is_own ? @tr("Delete") : "", icon: "trash-2", action: "delete", danger: true }
+            ]);
+            dismissed => { message-menu.close(); }
+            chosen(action) => {
+                message-menu.close();
+                if action == "copy" { message-text.copy-all(); root.copied = true; }
+                if action == "selection" { message-text.copy-selected(); root.copied = true; }
+                if action == "select" { message-text.select-all(); }
+                if action == "link-copy" { message-text.copy-value(root.first-link); }
+                if action == "link-open" { ChatState.open-message-link(root.first-link); }
+                if action == "reply" { root.reply-to-msg(root.message.message_id); }
+                if action == "react" { reaction-popup.show(); }
+                if action == "edit" { root.edit-msg(root.message.message_id); }
+                if action == "delete" { root.delete-msg(root.message.message_id); }
             }
         }
     }

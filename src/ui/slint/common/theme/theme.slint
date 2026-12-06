@@ -6,21 +6,25 @@ export global Theme {
     in-out property <color> bg-elevated: #181818;
     in-out property <color> bg-interactive: #202020;
     in-out property <color> selected: #303030;
-    in-out property <color> border: #9099a6;
+    in-out property <color> border: #6e7380;
     in-out property <color> accent: #d5b58a;
-    in-out property <color> text-primary: #f8f6fa;
-    in-out property <color> text-secondary: #e0dce5;
-    in-out property <color> text-muted: #ccc7d2;
-    in-out property <color> text-disabled: #b9b2bf;
+    in-out property <color> text-primary: #f2f0f5;
+    in-out property <color> text-secondary: #d0ccd6;
+    in-out property <color> text-muted: #a29ea8;
+    in-out property <color> text-disabled: #85818b;
     in-out property <color> danger: #ffb4b0;
     in-out property <color> success: #9ce3b7;
+    in-out property <color> warning: #f0c674;
+    in-out property <color> link: #9fc5ff;
+    out property <color> selection: selected;
+    out property <color> mention-bg: accent.with-alpha(0.1);
     in-out property <length> font-size: 16px;
     out property <float> scale: font-size / 16px;
     in-out property <color> on-accent: #231e19;
     in-out property <color> avatar-bg: #2f2b26;
     in-out property <color> voice-bg: #222b25;
     in-out property <color> overlay: #00000091;
-    in-out property <length> radius: 7px;
+    in-out property <length> radius: 6px;
     // Neutral separator/border derived from the text colour, so it follows every theme (dark and
     // light) without a hue cast. Alpha 0.5 keeps it at >= 3:1 against the surface backgrounds.
     out property <color> line: text-primary.with-alpha(0.5);

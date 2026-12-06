@@ -32,10 +32,19 @@ macro_rules! apply_palette {
         theme.set_text_disabled(c[12].color());
         theme.set_danger(c[13].color());
         theme.set_success(c[14].color());
+        theme.set_warning(c[15].color());
+        theme.set_link(c[16].color());
         theme.set_font_size(spec.font_size);
         theme.set_avatar_bg(mix(c[4], c[8]).color());
         theme.set_voice_bg(mix(c[1], c[14]).color());
-        theme.set_overlay(Rgba(0, 0, 0, if spec.is_light() { 80 } else { 145 }).color());
+        theme.set_overlay(
+            if spec.is_light() {
+                Rgba(40, 37, 44, 102)
+            } else {
+                Rgba(0, 0, 0, 145)
+            }
+            .color(),
+        );
         theme.set_on_accent(
             if spec.is_light() {
                 Rgba(255, 255, 255, 255)

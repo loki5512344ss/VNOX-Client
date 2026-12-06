@@ -66,6 +66,9 @@ export component ChatPanel inherits Rectangle {
                             own-avatar: SessionState.own-avatar;
                             has-own-avatar: SessionState.has-avatar;
                             actions-enabled: !ChatState.is-dm;
+                            is-dm: ChatState.is-dm;
+                            menu-bottom: root.absolute-position.y + root.height;
+                            leave-text(value) => { editor.focus(); if value != "" { ChatState.input-text += value; ChatState.input-edited(ChatState.input-text); } }
                             react(id, emoji) => { ChatState.react(id, emoji); }
                             reply-to-msg(id) => { ChatState.reply-to-msg(id); }
                             edit-msg(id) => { ChatState.edit-msg(id); }

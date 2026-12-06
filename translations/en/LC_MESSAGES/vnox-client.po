@@ -133,6 +133,9 @@ msgstr "Check for updates"
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Choose a screen or window in the system dialog…"
 
+msgid "Choose a starting palette, then edit and apply your custom theme."
+msgstr "Choose a starting palette, then edit and apply your custom theme."
+
 msgid "Choose an image and crop it for your avatar."
 msgstr "Choose an image and crop it for your avatar."
 
@@ -175,8 +178,20 @@ msgstr "Connecting to broadcast…"
 msgid "Connecting…"
 msgstr "Connecting…"
 
+msgid "Copied"
+msgstr "Copied"
+
 msgid "Copy and hide"
 msgstr "Copy and hide"
+
+msgid "Copy link"
+msgstr "Copy link"
+
+msgid "Copy selected"
+msgstr "Copy selected"
+
+msgid "Copy text"
+msgstr "Copy text"
 
 msgid "Copy this content into a file and keep it separately from this device."
 msgstr "Copy this content into a file and keep it separately from this device."
@@ -217,8 +232,8 @@ msgstr "Currently stored only on this device."
 msgid "Custom"
 msgstr "Custom"
 
-msgid "Dark themes"
-msgstr "Dark themes"
+msgid "Dark"
+msgstr "Dark"
 
 msgid "Deafen"
 msgstr "Deafen"
@@ -298,9 +313,6 @@ msgstr "Export"
 msgid "Export keys"
 msgstr "Export keys"
 
-msgid "Extra dark"
-msgstr "Extra dark"
-
 msgid "Fingerprint (SHA-256)"
 msgstr "Fingerprint (SHA-256)"
 
@@ -333,9 +345,6 @@ msgstr "GitHub updates"
 
 msgid "Glacier"
 msgstr "Glacier"
-
-msgid "Graphite"
-msgstr "Graphite"
 
 msgid "Headphones or speakers"
 msgstr "Headphones or speakers"
@@ -427,8 +436,8 @@ msgstr "Leave room"
 msgid "Less bandwidth"
 msgstr "Less bandwidth"
 
-msgid "Light themes"
-msgstr "Light themes"
+msgid "Light"
+msgstr "Light"
 
 msgid "Like"
 msgstr "Like"
@@ -448,6 +457,9 @@ msgstr "Make yourself heard, your way."
 msgid "Master switch, also covers connection and error tones"
 msgstr "Master switch, also covers connection and error tones"
 
+msgid "Mega-dark"
+msgstr "Mega-dark"
+
 msgid "Members"
 msgstr "Members"
 
@@ -456,6 +468,9 @@ msgstr "Mentions"
 
 msgid "Message"
 msgstr "Message"
+
+msgid "Message actions"
+msgstr "Message actions"
 
 msgid "Messages"
 msgstr "Messages"
@@ -586,6 +601,9 @@ msgstr "Open"
 msgid "Open a friend's profile to send a message."
 msgstr "Open a friend's profile to send a message."
 
+msgid "Open link"
+msgstr "Open link"
+
 msgid "Open microphone"
 msgstr "Open microphone"
 
@@ -618,9 +636,6 @@ msgstr "Play sounds"
 
 msgid "Playback volume for voice rooms."
 msgstr "Playback volume for voice rooms."
-
-msgid "Porcelain"
-msgstr "Porcelain"
 
 msgid "Preview"
 msgstr "Preview"
@@ -769,6 +784,9 @@ msgstr "Search emoji"
 msgid "Security and backup"
 msgstr "Security and backup"
 
+msgid "Select all"
+msgstr "Select all"
+
 msgid "Send"
 msgstr "Send"
 
@@ -837,6 +855,9 @@ msgstr "Speaking"
 
 msgid "Start broadcast"
 msgstr "Start broadcast"
+
+msgid "Start from a preset"
+msgstr "Start from a preset"
 
 msgid "Starting broadcast…"
 msgstr "Starting broadcast…"

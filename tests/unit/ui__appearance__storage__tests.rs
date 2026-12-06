@@ -1,6 +1,55 @@
 use super::{AppearancePreferences, ThemeSpec, export_css, import_css, parse_css};
 
 #[test]
+fn legacy_preset_files_keep_their_saved_choice_and_text_size() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("appearance.json");
+    // Literal persisted IDs, deliberately independent of the redesigned card catalog.
+    for id in [
+        "black",
+        "dark",
+        "midnight",
+        "pine",
+        "aubergine",
+        "espresso",
+        "light",
+        "mist",
+        "glacier",
+        "sage",
+        "rose",
+        "sand",
+    ] {
+        std::fs::write(&path, format!(r#"{{"mode":"{id}","font_size":18.0}}"#)).unwrap();
+        let loaded = AppearancePreferences::load_from(&path).unwrap();
+        assert_eq!(loaded.mode, id);
+        assert_eq!(loaded.font_size, 18.0);
+        let resolved = loaded.resolve().unwrap();
+        let mut expected = ThemeSpec::builtin(id);
+        expected.font_size = 18.0;
+        assert_eq!(resolved, expected, "legacy preset {id}");
+    }
+}
+
+#[test]
+fn legacy_custom_css_without_new_tokens_loads_without_rewriting() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("appearance.json");
+    let css = ":root { --vnox-bg: #123456; --vnox-accent: #abcdef; --vnox-text: #fedcba; }";
+    let json = serde_json::json!({"mode": "custom", "custom_css": css, "font_size": 20.0});
+    let bytes = serde_json::to_vec(&json).unwrap();
+    std::fs::write(&path, &bytes).unwrap();
+    let loaded = AppearancePreferences::load_from(&path).unwrap();
+    assert_eq!(loaded.mode, "custom");
+    assert_eq!(loaded.custom_css, css);
+    let resolved = loaded.resolve().unwrap();
+    assert_eq!(resolved.colors[0], super::super::Rgba(18, 52, 86, 255));
+    assert_eq!(resolved.colors[8], super::super::Rgba(171, 205, 239, 255));
+    assert_eq!(resolved.colors[9], super::super::Rgba(254, 220, 186, 255));
+    assert_eq!(resolved.font_size, 20.0);
+    assert_eq!(std::fs::read(&path).unwrap(), bytes);
+}
+
+#[test]
 fn new_profiles_default_to_extra_dark_and_explicit_choices_survive() {
     assert_eq!(AppearancePreferences::default().mode, "black");
     assert_eq!(
