@@ -1,3 +1,4 @@
+use slint::ComponentHandle;
 #[allow(clippy::unwrap_used, clippy::panic, clippy::todo)]
 mod generated {
     slint::include_modules!();
@@ -37,19 +38,45 @@ fn window() -> MainWindow {
     }
     PLATFORM.with(|_| {});
     let window = MainWindow::new().expect("create headless preview window");
-    window.set_bookmarks(model(fixtures::bookmarks()));
-    window.set_guilds(model(fixtures::guilds(0)));
-    window.set_channels(model(fixtures::channels()));
-    window.set_dm_conversations(model(fixtures::dms()));
-    window.set_messages(model(fixtures::messages()));
-    window.set_members(model(fixtures::members()));
-    window.set_friends(model(fixtures::friends()));
-    window.set_voice_members(model(fixtures::voice_members()));
-    window.set_forum_topics(model(fixtures::topics()));
-    window.set_active_channel_id("general".into());
-    window.set_active_channel_name("general".into());
-    window.set_voice_channel_name("Lounge".into());
-    window.set_forum_channel_name("ideas-and-feedback".into());
+    window
+        .global::<generated::SessionState>()
+        .set_bookmarks(model(fixtures::bookmarks()));
+    window
+        .global::<generated::NavState>()
+        .set_guilds(model(fixtures::guilds(0)));
+    window
+        .global::<generated::NavState>()
+        .set_channels(model(fixtures::channels()));
+    window
+        .global::<generated::HomeState>()
+        .set_dm_conversations(model(fixtures::dms()));
+    window
+        .global::<generated::ChatState>()
+        .set_messages(model(fixtures::messages()));
+    window
+        .global::<generated::ChatState>()
+        .set_members(model(fixtures::members()));
+    window
+        .global::<generated::HomeState>()
+        .set_friends(model(fixtures::friends()));
+    window
+        .global::<generated::VoiceState>()
+        .set_voice_members(model(fixtures::voice_members()));
+    window
+        .global::<generated::ChatState>()
+        .set_forum_topics(model(fixtures::topics()));
+    window
+        .global::<generated::NavState>()
+        .set_active_channel_id("general".into());
+    window
+        .global::<generated::NavState>()
+        .set_active_channel_name("general".into());
+    window
+        .global::<generated::VoiceState>()
+        .set_voice_channel_name("Lounge".into());
+    window
+        .global::<generated::ChatState>()
+        .set_forum_channel_name("ideas-and-feedback".into());
     navigation::bind(&window);
     window
 }
@@ -58,11 +85,20 @@ fn window() -> MainWindow {
 fn friends_tabs_change_the_visible_selection() {
     let window = window();
     navigation::show(&window, cli::Screen::Home);
-    window.set_friends_active_tab("all".into());
+    window
+        .global::<generated::HomeState>()
+        .set_friends_active_tab("all".into());
     for tab in ["online", "pending", "blocked", "all"] {
-        window.invoke_friends_tab_changed(tab.into());
-        assert_eq!(window.get_friends_active_tab(), tab);
-        assert!(window.get_show_friends());
+        window
+            .global::<generated::HomeState>()
+            .invoke_friends_tab_changed(tab.into());
+        assert_eq!(
+            window
+                .global::<generated::HomeState>()
+                .get_friends_active_tab(),
+            tab
+        );
+        assert!(window.global::<generated::NavState>().get_show_friends());
     }
 }
 
@@ -73,9 +109,19 @@ fn cli_forum_selects_its_channel_instead_of_general() {
         .expect("valid screen")
         .expect("screen requested");
     navigation::show(&window, screen);
-    assert!(window.get_show_forum());
-    assert_eq!(window.get_active_channel_id(), "forum");
-    assert_eq!(window.get_active_channel_name(), "ideas-and-feedback");
+    assert!(window.global::<generated::NavState>().get_show_forum());
+    assert_eq!(
+        window
+            .global::<generated::NavState>()
+            .get_active_channel_id(),
+        "forum"
+    );
+    assert_eq!(
+        window
+            .global::<generated::NavState>()
+            .get_active_channel_name(),
+        "ideas-and-feedback"
+    );
 }
 
 #[test]
@@ -85,29 +131,80 @@ fn cli_voice_selects_its_room_instead_of_general() {
         .expect("valid screen")
         .expect("screen requested");
     navigation::show(&window, screen);
-    assert!(window.get_show_voice());
-    assert!(window.get_voice_connected());
-    assert_eq!(window.get_active_channel_id(), "lounge");
-    assert_eq!(window.get_active_channel_name(), "Lounge");
+    assert!(window.global::<generated::NavState>().get_show_voice());
+    assert!(
+        window
+            .global::<generated::VoiceState>()
+            .get_voice_connected()
+    );
+    assert_eq!(
+        window
+            .global::<generated::NavState>()
+            .get_active_channel_id(),
+        "lounge"
+    );
+    assert_eq!(
+        window
+            .global::<generated::NavState>()
+            .get_active_channel_name(),
+        "Lounge"
+    );
 }
 
 #[test]
 fn reopening_voice_preserves_the_selected_room() {
     let window = window();
-    window.invoke_channel_selected("workshop".into());
-    window.invoke_show_voice_view();
-    assert_eq!(window.get_active_channel_id(), "workshop");
-    assert_eq!(window.get_active_channel_name(), "Workshop");
-    assert_eq!(window.get_voice_channel_name(), "Workshop");
+    window
+        .global::<generated::NavState>()
+        .invoke_channel_selected("workshop".into());
+    window
+        .global::<generated::NavState>()
+        .invoke_show_voice_view();
+    assert_eq!(
+        window
+            .global::<generated::NavState>()
+            .get_active_channel_id(),
+        "workshop"
+    );
+    assert_eq!(
+        window
+            .global::<generated::NavState>()
+            .get_active_channel_name(),
+        "Workshop"
+    );
+    assert_eq!(
+        window
+            .global::<generated::VoiceState>()
+            .get_voice_channel_name(),
+        "Workshop"
+    );
 }
 
 #[test]
 fn leaving_voice_returns_to_a_text_channel() {
     let window = window();
-    window.invoke_channel_selected("workshop".into());
-    window.invoke_leave_voice();
-    assert!(window.get_show_chat());
-    assert!(!window.get_voice_connected());
-    assert_eq!(window.get_active_channel_id(), "general");
-    assert_eq!(window.get_active_channel_name(), "general");
+    window
+        .global::<generated::NavState>()
+        .invoke_channel_selected("workshop".into());
+    window
+        .global::<generated::VoiceState>()
+        .invoke_leave_voice();
+    assert!(window.global::<generated::NavState>().get_show_chat());
+    assert!(
+        !window
+            .global::<generated::VoiceState>()
+            .get_voice_connected()
+    );
+    assert_eq!(
+        window
+            .global::<generated::NavState>()
+            .get_active_channel_id(),
+        "general"
+    );
+    assert_eq!(
+        window
+            .global::<generated::NavState>()
+            .get_active_channel_name(),
+        "general"
+    );
 }

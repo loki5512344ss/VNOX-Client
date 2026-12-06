@@ -1,4 +1,8 @@
-use super::{ConnState, Dialog, Duration, Instant, NetCommand, NetEvent, UiState, create_in, open, open_menu, prepare, prepare_for_session, receive, tick};
+use super::menu::{create_in, open_menu};
+use super::{
+    ConnState, Dialog, Duration, Instant, NetCommand, NetEvent, UiState, open, prepare,
+    prepare_for_session, receive, tick,
+};
 
 fn admin() -> UiState {
     UiState {

@@ -1,4 +1,3 @@
-
 use super::{BUILTIN_THEME_IDS, Rgba, ThemeSpec};
 
 // WCAG 2.2 relative luminance in sRGB, not a brightness approximation.
@@ -50,7 +49,8 @@ fn every_builtin_keeps_text_status_selection_and_focus_readable() {
 
 #[test]
 fn theme_previews_use_the_actual_builtin_palette() {
-    let source = include_str!("../../src/ui/slint/settings/appearance.slint");
+    let source =
+        include_str!("../../src/ui/slint/settings/pages/personal/appearance-settings.slint");
     for id in BUILTIN_THEME_IDS {
         let card = source
             .lines()

@@ -1,5 +1,4 @@
-
-use super::{UiState};
+use super::UiState;
 
 #[test]
 fn channel_and_dm_drafts_are_isolated_even_when_ids_match() {

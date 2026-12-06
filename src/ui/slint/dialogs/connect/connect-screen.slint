@@ -1,0 +1,152 @@
+import { SessionState } from "../../app/session-state.slint";
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { Symbol } from "../../common/atoms/display/symbol.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { SettingsState } from "../../settings/settings-state.slint";
+
+export component ConnectScreen inherits Rectangle {
+    // Account controls live in the header row so they share one aligned grid with the settings button.
+    // 0 none, 1 first use, 2 certificate fingerprint changed, 3 server identity changed
+    background: Theme.bg-base;
+    VerticalLayout {
+        padding: 32px; spacing: 22px;
+        HorizontalLayout {
+            spacing: 10px;
+            Image { source: @image-url("../../assets/vnox-mark.svg"); width: 32px; height: 32px; image-fit: contain; }
+            Text { text: "Vnox"; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.1875); font-weight: 700; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            HorizontalLayout {
+                spacing: 8px; alignment: end;
+                if SessionState.account-name != "" : Text { text: SessionState.account-name; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); overflow: elide; vertical-alignment: center; max-width: 240px; }
+                ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; quiet: true; width: 32px; height: 32px; clicked => { SessionState.account-sign-out(); } }
+                ActionButton { text: @tr("Settings"); icon: "settings"; quiet: true; width: 32px; height: 32px; clicked => { SettingsState.open-settings(); } }
+            }
+        }
+        Rectangle { vertical-stretch: 1; }
+        HorizontalLayout {
+            Rectangle { horizontal-stretch: 1; }
+            Rectangle {
+                width: 540px;
+                height: card.preferred-height;
+                background: Theme.bg-surface; border-radius: 14px;
+                card := VerticalLayout {
+                    padding: 28px; spacing: 15px; alignment: start;
+                    Text { text: @tr("Connect to a server"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.5); font-weight: 600; }
+                    Text { text: @tr("Enter your server address or choose a saved server."); color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); wrap: word-wrap; }
+                    Text { text: @tr("Server address"); color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                    HorizontalLayout {
+                        spacing: 9px;
+                        Rectangle {
+                            height: 40px; background: Theme.bg-interactive; border-radius: 7px;
+                            border-width: 1px; border-color: Theme.border;
+                            HorizontalLayout {
+                                padding: 10px;
+                                TextInput {
+                                    text <=> SessionState.address-input;
+                                    single-line: true; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875);
+                                    edited => { SessionState.address-edited(self.text); }
+                                    accepted => { if !SessionState.connecting { SessionState.connect(SessionState.address-input); } }
+                                }
+                            }
+                        }
+                        if !SessionState.connecting : ActionButton { text: @tr("Connect"); primary: true; text-size: 14px; height: 40px; clicked => { SessionState.connect(SessionState.address-input); } }
+                        if SessionState.connecting : ActionButton { text: @tr("Cancel"); height: 40px; clicked => { SessionState.disconnect(); } }
+                    }
+                    Rectangle {
+                        height: 30px;
+                        accessible-role: checkbox; accessible-checked: SessionState.auto-reconnect; accessible-label: @tr("Reconnect automatically");
+                        HorizontalLayout {
+                        spacing: 9px;
+                        Rectangle {
+                            width: 20px;
+                            Rectangle {
+                                width: 18px; height: 18px; y: (parent.height - self.height) / 2;
+                                border-radius: 5px;
+                                background: SessionState.auto-reconnect ? Theme.accent : Theme.bg-interactive;
+                                border-width: 1px; border-color: SessionState.auto-reconnect ? Theme.accent : Theme.text-disabled;
+                                Symbol { visible: SessionState.auto-reconnect; kind: "check"; ink: Theme.on-accent; width: 14px; height: 14px; x: 2px; y: 2px; }
+                            }
+                        }
+                        Text { text: @tr("Reconnect automatically"); color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); vertical-alignment: center; }
+                        Rectangle { horizontal-stretch: 1; }
+                        }
+                        // The whole row is one control, as users expect from a checkbox.
+                        TouchArea { clicked => { SessionState.auto-reconnect = !SessionState.auto-reconnect; SessionState.auto-reconnect-changed(SessionState.auto-reconnect); } }
+                    }
+                    if SessionState.connecting : Text { text: @tr("Connecting…"); color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.8125); }
+                    if SessionState.status-text != "" : Text { text: SessionState.status-text; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); wrap: word-wrap; }
+                    Rectangle { height: 1px; background: Theme.border; }
+                    HorizontalLayout {
+                        Text { text: @tr("Saved servers"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; }
+                        Rectangle { horizontal-stretch: 1; }
+                        ActionButton { text: @tr("Save address"); icon: "plus"; labeled: true; quiet: true; clicked => { SessionState.add-bookmark(SessionState.address-input); } }
+                    }
+                    if SessionState.bookmarks.length == 0 : VerticalLayout {
+                        padding-top: 8px; padding-bottom: 8px; spacing: 4px; alignment: center;
+                        Text { text: @tr("No saved servers yet."); color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; horizontal-alignment: center; }
+                        Text { text: @tr("Type an address above and choose Save address to keep it here for next time."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; wrap: word-wrap; }
+                    }
+                    for server in SessionState.bookmarks: HorizontalLayout {
+                        height: 48px; spacing: 8px;
+                        VerticalLayout {
+                            spacing: 2px; horizontal-stretch: 1;
+                            Text { text: server.name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); overflow: elide; }
+                            Text { text: server.address; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
+                        }
+                        VerticalLayout { alignment: center; ActionButton { text: @tr("Join"); quiet: true; clicked => { if !SessionState.connecting { SessionState.connect(server.address); } } } }
+                        VerticalLayout { alignment: center; ActionButton { text: @tr("Remove saved server"); icon: "x"; width: 28px; quiet: true; clicked => { SessionState.remove-bookmark(server.address); } } }
+                    }
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Rectangle { vertical-stretch: 1; }
+        Text { text: @tr("Your server. Your community."); color: Theme.text-disabled; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; }
+    }
+    if SessionState.trust-kind != 0 : Rectangle {
+        background: Theme.overlay;
+        TouchArea { }
+        HorizontalLayout {
+            Rectangle { horizontal-stretch: 1; }
+            VerticalLayout {
+                Rectangle { vertical-stretch: 1; }
+                Rectangle {
+                    width: 560px;
+                    height: trust-card.preferred-height;
+                    background: Theme.bg-surface; border-radius: 14px;
+                    border-width: 1px; border-color: SessionState.trust-kind == 1 ? Theme.border : Theme.danger;
+                    trust-card := VerticalLayout {
+                        padding: 26px; spacing: 12px; alignment: start;
+                        Text {
+                            text: SessionState.trust-kind == 1 ? @tr("Trust this server?") : SessionState.trust-kind == 2 ? @tr("Server fingerprint changed") : @tr("Server identity changed");
+                            color: SessionState.trust-kind == 1 ? Theme.text-primary : Theme.danger;
+                            font-size: Math.max(11px, Theme.font-size * 1.375); font-weight: 600; wrap: word-wrap;
+                        }
+                        Text {
+                            text: SessionState.trust-kind == 1
+                                ? @tr("This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match.")
+                                : SessionState.trust-kind == 2
+                                ? @tr("The certificate of this server is different from the one you trusted before. This can mean an attack on your connection, or the owner reinstalled the server. The connection was blocked and nothing was sent. Ask the owner whether the change is expected.")
+                                : @tr("The server proved a different identity key than the one you trusted before. The connection was blocked and nothing was sent. Ask the owner whether the change is expected.");
+                            color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); wrap: word-wrap;
+                        }
+                        Text { text: @tr("Server address"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                        Text { text: SessionState.trust-address; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); wrap: word-wrap; }
+                        if SessionState.trust-kind != 1 : Text { text: @tr("Previously trusted fingerprint"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                        if SessionState.trust-kind != 1 : Text { text: SessionState.trust-expected; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; }
+                        Text { text: SessionState.trust-kind == 1 ? @tr("Fingerprint (SHA-256)") : @tr("Received fingerprint"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                        Text { text: SessionState.trust-received; color: SessionState.trust-kind == 1 ? Theme.accent : Theme.danger; font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; }
+                        HorizontalLayout {
+                            spacing: 9px; alignment: end;
+                            if SessionState.trust-kind != 1 : ActionButton { text: @tr("Forget this server"); danger: true; clicked => { SessionState.trust-forget(); } }
+                            ActionButton { text: SessionState.trust-kind == 1 ? @tr("Cancel") : @tr("Close"); clicked => { SessionState.trust-dismiss(); } }
+                            if SessionState.trust-kind == 1 : ActionButton { text: @tr("Trust and connect"); primary: true; clicked => { SessionState.trust-accept(); } }
+                        }
+                    }
+                }
+                Rectangle { vertical-stretch: 1; }
+            }
+            Rectangle { horizontal-stretch: 1; }
+        }
+    }
+}

@@ -1,0 +1,52 @@
+import { Symbol } from "../display/symbol.slint";
+import { TipBubble } from "../display/tip-bubble.slint";
+import { Theme } from "../../theme/theme.slint";
+
+export component ActionButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> active: false;
+    in property <bool> danger: false;
+    in property <bool> quiet: false;
+    // Filled with the accent colour for the main action of a view.
+    in property <bool> primary: false;
+    // Shows the icon together with the text instead of using the text as a tooltip only.
+    in property <bool> labeled: false;
+    in property <length> text-size: 13px;
+    // Bubble text. Icon-only buttons show their label here by default.
+    in property <string> tooltip: icon != "" && !labeled ? text : "";
+    callback clicked();
+    callback right-clicked();
+    min-width: Theme.hit-size;
+    horizontal-stretch: 0;
+    preferred-width: icon == "" ? label.preferred-width + 22px : labeled ? label.preferred-width + 48px : Theme.hit-size;
+    height: Theme.hit-size;
+    border-radius: 6px;
+    background: primary ? (touch.has-hover ? Theme.accent.brighter(8%) : Theme.accent) : active ? Theme.selected : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
+    border-width: keyboard.has-focus || !quiet ? 1px : 0px;
+    border-color: keyboard.has-focus ? Theme.accent : Theme.line;
+    accessible-role: button;
+    accessible-label: text;
+    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary; width: Theme.icon-size; height: Theme.icon-size; x: root.labeled ? 12px : (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    label := Text {
+        visible: root.icon == "" || root.labeled;
+        x: root.labeled ? 36px : 0px;
+        width: root.labeled ? parent.width - 46px : parent.width;
+        height: parent.height;
+        text: root.text;
+        color: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary;
+        font-size: Math.max(11px, root.text-size * Theme.scale);
+        horizontal-alignment: root.labeled ? left : center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } pointer-event(event) => { if event.button == PointerEventButton.right && event.kind == PointerEventKind.up { root.right-clicked(); } } }
+    keyboard := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+    if root.tooltip != "" : Tooltip { TipBubble { text: root.tooltip; } }
+}

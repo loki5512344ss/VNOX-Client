@@ -1,0 +1,23 @@
+import { SessionState } from "../../app/session-state.slint";
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { SettingsState } from "../../settings/settings-state.slint";
+
+export component AccountAuth inherits Rectangle {
+    background: Theme.bg-base;
+    VerticalLayout {
+        padding: 40px; spacing: 18px; alignment: center;
+        Text { text: "VNOX"; font-size: 40px; font-weight: 700; color: Theme.text-primary; horizontal-alignment: center; }
+        Text { text: @tr("Sign in to Central"); font-size: 26px; font-weight: 600; color: Theme.text-primary; horizontal-alignment: center; }
+        Text { text: @tr("A Central account is required to connect to servers. Your private identity key stays on this device."); color: Theme.text-secondary; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; }
+        if SessionState.account-status != "" : Text { text: SessionState.account-status; color: Theme.text-primary; font-size: 14px; horizontal-alignment: center; wrap: word-wrap; }
+        if SessionState.account-public-key != "" : Text { text: SessionState.account-public-key; color: Theme.accent; font-family: "monospace"; font-size: 13px; horizontal-alignment: center; wrap: char-wrap; }
+        HorizontalLayout {
+            alignment: center; spacing: 12px;
+            if !SessionState.account-signing-in : ActionButton { text: @tr("Sign in through browser"); primary: true; clicked => { SessionState.account-sign-in(); } }
+            if SessionState.account-signing-in && SessionState.account-public-key != "" : ActionButton { text: @tr("Open sign-in page"); primary: true; clicked => { SessionState.account-open-browser(); } }
+            if SessionState.account-signing-in : ActionButton { text: @tr("Cancel"); clicked => { SessionState.account-cancel(); } }
+            ActionButton { text: @tr("Settings"); icon: "settings"; labeled: true; clicked => { SettingsState.open-settings(); } }
+        }
+    }
+}

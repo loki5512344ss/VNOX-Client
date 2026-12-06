@@ -1,0 +1,93 @@
+import { SessionState } from "session-state.slint";
+import { ChatPanel } from "../chat/chat-panel.slint";
+import { ChatState } from "../chat/chat-state.slint";
+import { ActionButton } from "../common/atoms/buttons/action-button.slint";
+import { ManagementMenu } from "../common/atoms/overlay/management-menu.slint";
+import { AvatarCropper } from "../common/avatar/avatar-cropper.slint";
+import { Theme } from "../common/theme/theme.slint";
+import { AccountAuth } from "../dialogs/auth/account-auth.slint";
+import { ConnectScreen } from "../dialogs/connect/connect-screen.slint";
+import { ChannelAdminDialog } from "../dialogs/server/channel-admin-dialog.slint";
+import { ServerSettingsDialog } from "../dialogs/server/server-settings-dialog.slint";
+import { ForumPanel } from "../forum/forum-panel.slint";
+import { FriendsPanel } from "../home/friends/friends-panel.slint";
+import { NavState } from "../nav/nav-state.slint";
+import { Sidebar } from "../nav/sidebar/sidebar.slint";
+import { SettingsState } from "../settings/settings-state.slint";
+import { SettingsWindow } from "../settings/settings-window.slint";
+import { VoicePanel } from "../voice/room/voice-panel.slint";
+
+export component MainWindow inherits Window {
+    // 0 none, 1 first use, 2 certificate fingerprint changed, 3 server identity changed
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    min-width: 920px;
+    min-height: 640px;
+    title: "Vnox";
+    icon: @image-url("../assets/vnox-mark.svg");
+    background: Theme.bg-base;
+
+    if !SessionState.account-authenticated : AccountAuth {
+    }
+    if SessionState.node-name == "" && SessionState.account-authenticated : ConnectScreen {
+    }
+    if SessionState.node-name != "" && SessionState.account-authenticated : HorizontalLayout {
+        sidebar := Sidebar {
+        }
+        VerticalLayout {
+            spacing: 0;
+            if SessionState.status-text != "" : Rectangle {
+                height: 42px; background: Theme.bg-elevated;
+                HorizontalLayout {
+                    padding-left: 16px; padding-right: 10px; spacing: 12px;
+                    Text { text: SessionState.status-text; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
+                    VerticalLayout { alignment: center; ActionButton { text: @tr("Dismiss"); icon: "x"; width: 28px; quiet: true; clicked => { SessionState.dismiss-status(); } } }
+                }
+            }
+        if NavState.show-forum : ForumPanel {
+        }
+        if NavState.show-chat && !NavState.show-forum : ChatPanel {
+            window-width: root.width;
+        }
+        if NavState.show-friends : FriendsPanel {
+        }
+        if NavState.show-voice : VoicePanel {
+        }
+
+        }
+    }
+    if SettingsState.settings-open : SettingsWindow {
+            }
+
+    if ChatState.pending-delete-id != "" : Rectangle {
+        background: Theme.overlay;
+        TouchArea { }
+        Rectangle {
+            width: 420px; height: 170px;
+            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            background: Theme.bg-surface; border-radius: 10px;
+            VerticalLayout {
+                padding: 22px; spacing: 12px;
+                Text { text: @tr("Delete message?"); font-size: Math.max(11px, Theme.font-size * 1.1875); color: Theme.text-primary; }
+                Text { text: @tr("This cannot be undone."); font-size: Math.max(11px, Theme.font-size * 0.8125); color: Theme.text-muted; }
+                HorizontalLayout {
+                    ActionButton { text: @tr("Cancel"); clicked => { ChatState.pending-delete-id = ""; } }
+                    ActionButton { text: @tr("Delete"); danger: true; clicked => { ChatState.delete-msg(ChatState.pending-delete-id); ChatState.pending-delete-id = ""; } }
+                }
+            }
+        }
+    }
+    if SessionState.avatar-crop-open : AvatarCropper {
+    }
+    if NavState.server-settings-open && NavState.node-admin && SessionState.account-authenticated : ServerSettingsDialog {
+        width:parent.width;height:parent.height;
+    }
+    if NavState.channel-admin-open && NavState.node-admin && SessionState.account-authenticated : ChannelAdminDialog {
+        width: parent.width; height: parent.height;
+    }
+
+    if NavState.management-menu-open :ManagementMenu {
+        width:parent.width;height:parent.height;
+    }
+
+}

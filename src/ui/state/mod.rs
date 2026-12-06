@@ -1,12 +1,10 @@
-mod default;
 mod models;
-mod navigation;
+mod parts;
 mod types;
-mod voice;
 
 pub use models::{Channel, ChatMessage, DmConversation, FriendState, GuildState, NodeBookmark};
+pub use parts::VoiceStatus;
 pub use types::{ConnState, TrustPrompt, TrustPromptKind, UiState, VoiceUiState};
-pub use voice::VoiceStatus;
 
 use models::bookmark_label_from_address;
 
@@ -66,12 +64,8 @@ impl UiState {
     }
 }
 #[cfg(test)]
-mod account_presence_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__state__mod__account_presence_tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__state__mod__account_presence_tests.rs"]
+mod account_presence_tests;
 
 impl UiState {
     pub fn avatar_path_for(&self, device: &str, own_device: &str) -> Option<String> {
@@ -93,12 +87,8 @@ impl UiState {
 }
 
 #[cfg(test)]
-mod avatar_profile_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__state__mod__avatar_profile_tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__state__mod__avatar_profile_tests.rs"]
+mod avatar_profile_tests;
 
 impl UiState {
     /// Update account-backed own labels and avatar lookup without changing device identity.
@@ -122,12 +112,8 @@ impl UiState {
     }
 }
 #[cfg(test)]
-mod refreshed_profile_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__state__mod__refreshed_profile_tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__state__mod__refreshed_profile_tests.rs"]
+mod refreshed_profile_tests;
 
 impl UiState {
     /// Apply signed gateway metadata without changing any channel/device subscription.
@@ -155,9 +141,5 @@ impl UiState {
 }
 
 #[cfg(test)]
-mod live_profile_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__state__mod__live_profile_tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__state__mod__live_profile_tests.rs"]
+mod live_profile_tests;

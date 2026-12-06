@@ -40,7 +40,7 @@ fn late_connected_cannot_attach_old_session_to_new_gateway_drafts() {
     .unwrap();
     let before = ui.olm_saved_drafts.clone();
     let gateway = "one.example:7600";
-    if crate::ui::connection::accepts_connected(&ui, gateway, true) {
+    if crate::ui::dialogs::connect::accepts_connected(&ui, gateway, true) {
         reset_olm_connection(&mut ui, true);
         ui.conn = ConnState::Connected {
             session_id: "late-old".into(),
@@ -58,7 +58,7 @@ fn late_connected_cannot_attach_old_session_to_new_gateway_drafts() {
     assert!(ui.dm_conversations.is_empty());
     assert!(ui.chat_input.is_empty());
     assert_eq!(ui.olm_saved_drafts, before);
-    assert!(crate::ui::connection::accepts_connected(
+    assert!(crate::ui::dialogs::connect::accepts_connected(
         &ui,
         "two.example:7600",
         true

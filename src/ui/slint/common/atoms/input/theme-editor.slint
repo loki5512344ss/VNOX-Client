@@ -1,0 +1,30 @@
+import { Theme } from "../../theme/theme.slint";
+
+export component ThemeEditor inherits Rectangle {
+    in-out property <string> text;
+    in property <bool> read-only: false;
+    in property <bool> monospace: true;
+    callback edited(string);
+    min-height: 80px;
+    preferred-height: 220px;
+    background: Theme.bg-interactive;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: editor.has-focus ? Theme.accent : Theme.border;
+    Flickable {
+        x: 12px; y: 10px;
+        width: parent.width - 24px; height: parent.height - 20px;
+        content-width: self.width;
+        content-height: Math.max(self.height, editor.preferred-height);
+        editor := TextInput {
+            width: parent.width; height: Math.max(parent.height, self.preferred-height);
+            text <=> root.text; read-only: root.read-only; single-line: false;
+            color: Theme.text-primary; font-size: Math.max(12px, Theme.font-size - 3px);
+            font-family: root.monospace ? "monospace" : "sans-serif";
+            selection-background-color: Theme.selected; selection-foreground-color: Theme.text-primary;
+            wrap: word-wrap;
+            edited => { root.edited(self.text); }
+        }
+    }
+    forward-focus: editor;
+}

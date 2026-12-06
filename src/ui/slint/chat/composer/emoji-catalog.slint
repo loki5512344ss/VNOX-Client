@@ -1,0 +1,6 @@
+import { EmojiItem } from "../../common/types/structs.slint";
+
+export global EmojiCatalog {
+    in-out property <[EmojiItem]> shown;
+    callback query(int, string);
+}

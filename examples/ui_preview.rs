@@ -30,44 +30,118 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     vnox_client::fonts::initialize()?;
     let window = MainWindow::new()?;
-    window.set_account_authenticated(true);
-    window.set_account_name("alex.preview".into());
-    window.set_profile_display_name("Alex Morgan".into());
-    window.set_profile_initials("AM".into());
-    window.set_username("Alex Morgan".into());
-    window.set_own_initials("AM".into());
-    window.set_user_status("Exploring the offline preview".into());
-    window.set_identity_pubkey("preview-only • no real identity loaded".into());
-    window.set_bookmarks(model(fixtures::bookmarks()));
-    window.set_guilds(model(fixtures::guilds(0)));
-    window.set_channels(model(fixtures::channels()));
-    window.set_dm_conversations(model(fixtures::dms()));
-    window.set_messages(model(fixtures::messages()));
-    window.set_members(model(fixtures::members()));
-    window.set_friends(model(fixtures::friends()));
-    window.set_friends_active_tab("all".into());
-    window.set_friends_online_count(5);
-    window.set_voice_members(model(fixtures::voice_members()));
-    window.set_forum_topics(model(fixtures::topics()));
-    window.set_forum_replies(model(fixtures::messages().into_iter().take(3).collect()));
-    window.set_forum_supported(true);
-    window.set_forum_channel_name("ideas-and-feedback".into());
-    window.set_voice_channel_name("Lounge".into());
-    window.set_activity_banner("Maya is speaking • mock voice session".into());
-    window.set_mic_enabled(true);
-    window.set_input_devices(model(vec!["Preview microphone (simulated)".into()]));
-    window.set_output_devices(model(vec!["Preview headphones (simulated)".into()]));
-    window.set_voice_input_device("Preview microphone (simulated)".into());
-    window.set_voice_output_device("Preview headphones (simulated)".into());
-    window.set_noise_suppress_available(true);
-    window.set_noise_suppress(true);
-    window.set_volume(78.0);
-    window.set_voice_bitrate(64.0);
-    window.set_active_tab("audio".into());
-    window.set_address_input("community.example:7600".into());
-    window.set_active_channel_name("general".into());
-    window.set_active_channel_id("general".into());
-    window.set_active_guild_idx(0);
+    window
+        .global::<generated::SessionState>()
+        .set_account_authenticated(true);
+    window
+        .global::<generated::SessionState>()
+        .set_account_name("alex.preview".into());
+    window
+        .global::<generated::SessionState>()
+        .set_profile_display_name("Alex Morgan".into());
+    window
+        .global::<generated::SessionState>()
+        .set_profile_initials("AM".into());
+    window
+        .global::<generated::SessionState>()
+        .set_username("Alex Morgan".into());
+    window
+        .global::<generated::SessionState>()
+        .set_own_initials("AM".into());
+    window
+        .global::<generated::SessionState>()
+        .set_user_status("Exploring the offline preview".into());
+    window
+        .global::<generated::SettingsState>()
+        .set_identity_pubkey("preview-only • no real identity loaded".into());
+    window
+        .global::<generated::SessionState>()
+        .set_bookmarks(model(fixtures::bookmarks()));
+    window
+        .global::<generated::NavState>()
+        .set_guilds(model(fixtures::guilds(0)));
+    window
+        .global::<generated::NavState>()
+        .set_channels(model(fixtures::channels()));
+    window
+        .global::<generated::HomeState>()
+        .set_dm_conversations(model(fixtures::dms()));
+    window
+        .global::<generated::ChatState>()
+        .set_messages(model(fixtures::messages()));
+    window
+        .global::<generated::ChatState>()
+        .set_members(model(fixtures::members()));
+    window
+        .global::<generated::HomeState>()
+        .set_friends(model(fixtures::friends()));
+    window
+        .global::<generated::HomeState>()
+        .set_friends_active_tab("all".into());
+    window
+        .global::<generated::HomeState>()
+        .set_friends_online_count(5);
+    window
+        .global::<generated::VoiceState>()
+        .set_voice_members(model(fixtures::voice_members()));
+    window
+        .global::<generated::ChatState>()
+        .set_forum_topics(model(fixtures::topics()));
+    window
+        .global::<generated::ChatState>()
+        .set_forum_replies(model(fixtures::messages().into_iter().take(3).collect()));
+    window
+        .global::<generated::ChatState>()
+        .set_forum_supported(true);
+    window
+        .global::<generated::ChatState>()
+        .set_forum_channel_name("ideas-and-feedback".into());
+    window
+        .global::<generated::VoiceState>()
+        .set_voice_channel_name("Lounge".into());
+    window
+        .global::<generated::VoiceState>()
+        .set_activity_banner("Maya is speaking • mock voice session".into());
+    window
+        .global::<generated::VoiceState>()
+        .set_mic_enabled(true);
+    window
+        .global::<generated::SettingsState>()
+        .set_input_devices(model(vec!["Preview microphone (simulated)".into()]));
+    window
+        .global::<generated::SettingsState>()
+        .set_output_devices(model(vec!["Preview headphones (simulated)".into()]));
+    window
+        .global::<generated::SettingsState>()
+        .set_voice_input_device("Preview microphone (simulated)".into());
+    window
+        .global::<generated::SettingsState>()
+        .set_voice_output_device("Preview headphones (simulated)".into());
+    window
+        .global::<generated::SettingsState>()
+        .set_noise_suppress_available(true);
+    window
+        .global::<generated::SettingsState>()
+        .set_noise_suppress(true);
+    window.global::<generated::SettingsState>().set_volume(78.0);
+    window
+        .global::<generated::SettingsState>()
+        .set_voice_bitrate(64.0);
+    window
+        .global::<generated::SettingsState>()
+        .set_active_tab("audio".into());
+    window
+        .global::<generated::SessionState>()
+        .set_address_input("community.example:7600".into());
+    window
+        .global::<generated::NavState>()
+        .set_active_channel_name("general".into());
+    window
+        .global::<generated::NavState>()
+        .set_active_channel_id("general".into());
+    window
+        .global::<generated::NavState>()
+        .set_active_guild_idx(0);
     navigation::show(&window, screen);
     navigation::bind(&window);
     window.run()?;

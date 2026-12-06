@@ -1,4 +1,3 @@
-
 use super::{AppearancePreferences, ThemeSpec, export_css, import_css, parse_css};
 
 #[test]

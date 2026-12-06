@@ -1,0 +1,26 @@
+export struct ReactionItem { emoji: string, image: image, has_image: bool, count: int, mine: bool }
+export struct MessageItem {
+    avatar: image, has_avatar: bool,
+    message_id: string, sender_id: string, sender_name: string,
+    media_source: string, content: string, timestamp: string, is_own: bool, edited: bool, reply_to: string, avatar_text: string, show_author: bool,
+    reactions: [ReactionItem],
+    media_image: image, media_ready: bool, media_status: string, media_ratio: float,
+}
+export struct DmConversationItem {
+    dm_id: string, other_user_id: string, other_nickname: string,
+    e2ee_enabled: bool, messages: [MessageItem],
+}
+export struct MemberItem { avatar: image, has_avatar: bool, user_id: string, nickname: string, status: string, presence: string, avatar_text: string, is_own: bool }
+export struct ForumTopicItem {
+    id: string, title: string, author: string, updated: string,
+    excerpt: string, replies: int,
+}
+export struct BookmarkItem { name: string, address: string }
+export struct WebhookRow { id: string, name: string, detail: string, paused: bool }
+export struct VoiceMemberItem { avatar: image, has_avatar: bool, user_id: string, nickname: string, speaking: bool, avatar_text: string, is_own: bool }
+export struct FriendItem { user_id: string, nickname: string, status: string, status_label: string, avatar_text: string }
+export struct EmojiItem { glyph: string, image: image, name: string }
+export struct ChannelItem { channel_id: string, name: string, kind: string, is-global: bool, parent-id: string, indented: bool, collapsed: bool }
+export struct GuildItem { guild_id: string, name: string, short_name: string, selected: bool }
+export struct DmItem { dm_id: string, name: string, unread: int }
+export struct ManagementAction { text: string, icon: string, action: string, danger: bool }

@@ -1,0 +1,35 @@
+export global Theme {
+    in-out property <color> bg-base: #090909;
+    in-out property <color> bg-surface: #111111;
+    in-out property <color> bg-rail: #000000;
+    in-out property <color> bg-hover: #262626;
+    in-out property <color> bg-elevated: #181818;
+    in-out property <color> bg-interactive: #202020;
+    in-out property <color> selected: #303030;
+    in-out property <color> border: #9099a6;
+    in-out property <color> accent: #d5b58a;
+    in-out property <color> text-primary: #f8f6fa;
+    in-out property <color> text-secondary: #e0dce5;
+    in-out property <color> text-muted: #ccc7d2;
+    in-out property <color> text-disabled: #b9b2bf;
+    in-out property <color> danger: #ffb4b0;
+    in-out property <color> success: #9ce3b7;
+    in-out property <length> font-size: 16px;
+    out property <float> scale: font-size / 16px;
+    in-out property <color> on-accent: #231e19;
+    in-out property <color> avatar-bg: #2f2b26;
+    in-out property <color> voice-bg: #222b25;
+    in-out property <color> overlay: #00000091;
+    in-out property <length> radius: 7px;
+    // Neutral separator/border derived from the text colour, so it follows every theme (dark and
+    // light) without a hue cast. Alpha 0.5 keeps it at >= 3:1 against the surface backgrounds.
+    out property <color> line: text-primary.with-alpha(0.5);
+    // Softer neutral for decorative edges (still visible, not a meaningful boundary).
+    out property <color> line-soft: text-primary.with-alpha(0.22);
+    // Avatar circle fill: accent wash that stands out from every surface; initials use text-primary.
+    out property <color> avatar-fill: accent.with-alpha(0.34);
+    out property <color> avatar-ring: accent.with-alpha(0.85);
+    // One icon size and one minimum hit area for all toolbar/icon buttons.
+    out property <length> icon-size: 20px;
+    out property <length> hit-size: 32px;
+}

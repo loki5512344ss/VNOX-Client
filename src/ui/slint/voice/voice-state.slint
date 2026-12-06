@@ -1,0 +1,17 @@
+import { VoiceMemberItem } from "../common/types/structs.slint";
+
+export global VoiceState {
+    in-out property <bool> voice-connected;
+    in-out property <bool> voice-joining;
+    in-out property <[VoiceMemberItem]> voice-members;
+    in-out property <bool> mic-enabled;
+    in-out property <bool> deafened;
+    in-out property <string> voice-channel-name;
+    in-out property <string> activity-banner;
+    in-out property <bool> local-speaking;
+    callback ptt-held(bool);
+    callback open-screen-share();
+    callback toggle-mic();
+    callback toggle-deafen();
+    callback leave-voice();
+}

@@ -197,9 +197,5 @@ fn to_ui_image(image: &DynamicImage) -> slint::Image {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__avatar__crop__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__avatar__crop__tests.rs"]
+mod tests;

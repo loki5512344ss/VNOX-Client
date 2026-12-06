@@ -157,9 +157,5 @@ impl ThemeSpec {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__appearance__mod__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__appearance__mod__tests.rs"]
+mod tests;

@@ -1,0 +1,42 @@
+import { Symbol } from "../display/symbol.slint";
+import { Theme } from "../../theme/theme.slint";
+import { NavState } from "../../../nav/nav-state.slint";
+
+export component ManagementMenu inherits Rectangle {
+    private property <int> selected: 0;
+    TouchArea { clicked => {NavState.management-menu-close();} pointer-event(event) => {if event.button == PointerEventButton.right && event.kind == PointerEventKind.up {NavState.management-menu-close();}} }
+    keyboard := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if event.text == Key.Tab { NavState.management-menu-close(); return reject; }
+            if event.text == Key.Escape { NavState.management-menu-close(); return accept; }
+            if event.text == Key.DownArrow { root.selected = Math.min(root.selected + 1, NavState.management-actions.length - 1); return accept; }
+            if event.text == Key.UpArrow { root.selected = Math.max(root.selected - 1, 0); return accept; }
+            if event.text == Key.Home { root.selected = 0; return accept; }
+            if event.text == Key.End { root.selected = NavState.management-actions.length - 1; return accept; }
+            if event.text == "\n" || event.text == " " { if NavState.management-actions.length > 0 { NavState.management-menu-chosen(NavState.management-actions[root.selected].action); } return accept; }
+            return reject;
+        }
+        Rectangle {
+            width: 264px; height: NavState.management-actions.length * 38px + 12px;
+            x: Math.clamp(NavState.management-menu-x * 1px, 8px, root.width - self.width - 8px);
+            y: Math.clamp(NavState.management-menu-y * 1px, 8px, root.height - self.height - 8px);
+            background: Theme.bg-elevated; border-radius: 8px; border-width: 1px; border-color: Theme.line;
+            TouchArea { }
+            VerticalLayout {
+                padding: 6px; spacing: 2px;
+                for action[index] in NavState.management-actions : Rectangle {
+                    height: 36px; border-radius: 5px;
+                    background: pointer.has-hover || index == root.selected ? Theme.selected : transparent;
+                    accessible-role: button; accessible-label: action.text;
+                    HorizontalLayout {
+                        padding-left: 10px; padding-right: 10px; spacing: 10px;
+                        Symbol { kind: action.icon; ink: action.danger ? Theme.danger : Theme.text-secondary; width: 18px; height: 18px; y: (parent.height - self.height) / 2; }
+                        Text { text: action.text; color: action.danger ? Theme.danger : Theme.text-primary; font-size: Math.max(12px, Theme.font-size - 2px); overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                    }
+                    pointer := TouchArea { moved => { root.selected = index; } clicked => { NavState.management-menu-chosen(action.action); } }
+                }
+            }
+        }
+    }
+}

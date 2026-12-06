@@ -1,4 +1,3 @@
-
 use super::{AudioPreferences, resolve_mode};
 
 fn parse(text: &str) -> AudioPreferences {

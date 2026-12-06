@@ -1,0 +1,27 @@
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { Theme } from "../../common/theme/theme.slint";
+
+export component ScreenViewerWindow inherits Window {
+    title: @tr("Broadcast");
+    preferred-width: 1100px; preferred-height: 720px; min-width: 640px; min-height: 420px;
+    background: Theme.bg-rail;
+    in-out property <image> frame;
+    in-out property <bool> has-frame;
+    in-out property <bool> audio-enabled: true;
+    in-out property <string> publisher;
+    callback stop-viewing();
+    callback audio-changed();
+    VerticalLayout {
+        padding: 16px; spacing: 12px;
+        HorizontalLayout {
+            Text { text: root.publisher; color: Theme.text-primary; font-size: 16px; vertical-alignment: center; horizontal-stretch: 1; }
+            ActionButton { text: root.audio-enabled ? @tr("Mute broadcast") : @tr("Unmute broadcast"); active: !root.audio-enabled; clicked => { root.audio-enabled = !root.audio-enabled; root.audio-changed(); } }
+            ActionButton { text: @tr("Stop watching"); clicked => { root.stop-viewing(); } }
+        }
+        Rectangle {
+            background: #000000; vertical-stretch: 1; border-radius: 8px;
+            Image { source: root.frame; visible: root.has-frame; image-fit: contain; }
+            if !root.has-frame : Text { text: @tr("Connecting to broadcast…"); color: Theme.text-muted; horizontal-alignment: center; vertical-alignment: center; }
+        }
+    }
+}

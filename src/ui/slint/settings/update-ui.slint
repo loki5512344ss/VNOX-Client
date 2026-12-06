@@ -1,0 +1,16 @@
+export global UpdateUi {
+    in-out property <string> installed-version;
+    in-out property <string> lnex-version;
+    in-out property <string> state-text;
+    in-out property <string> central-text;
+    in-out property <bool> auto-update: true;
+    in-out property <bool> busy;
+    in-out property <bool> can-download;
+    in-out property <bool> can-install;
+    in-out property <bool> can-rollback;
+    callback check();
+    callback download();
+    callback install();
+    callback rollback();
+    callback auto-update-changed(bool);
+}

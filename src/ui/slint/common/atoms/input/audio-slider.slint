@@ -1,0 +1,28 @@
+import { Theme } from "../../theme/theme.slint";
+
+export component AudioSlider inherits Rectangle {
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in-out property <float> value;
+    callback changed(float);
+    height: 26px;
+    border-width: keyboard.has-focus ? 1px : 0px;
+    border-color: Theme.accent; border-radius: 5px;
+    Rectangle { x: 8px; y: 11px; width: parent.width - 16px; height: 4px; background: Theme.bg-rail; border-radius: 2px; }
+    Rectangle { x: 8px; y: 11px; width: (parent.width - 16px) * (root.value - root.minimum) / (root.maximum - root.minimum); height: 4px; background: Theme.accent; border-radius: 2px; }
+    Rectangle { x: 1px + (parent.width - 16px) * (root.value - root.minimum) / (root.maximum - root.minimum); y: 5px; width: 16px; height: 16px; border-radius: 8px; background: Theme.text-primary; border-width: 3px; border-color: Theme.accent; }
+    touch := TouchArea {
+        pointer-event(event) => {
+            if event.button == PointerEventButton.left && event.kind == PointerEventKind.down { keyboard.focus(); root.update-value(root.minimum + Math.clamp((self.mouse-x - 8px) / (root.width - 16px), 0, 1) * (root.maximum - root.minimum)); }
+        }
+        moved => { if self.pressed { root.update-value(root.minimum + Math.clamp((self.mouse-x - 8px) / (root.width - 16px), 0, 1) * (root.maximum - root.minimum)); } }
+    }
+    keyboard := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow || event.text == Key.RightArrow { root.update-value(root.value + (event.text == Key.RightArrow ? 1 : -1)); return accept; }
+            return reject;
+        }
+    }
+    function update-value(value: float) { root.value = Math.clamp(value, root.minimum, root.maximum); root.changed(root.value); }
+}

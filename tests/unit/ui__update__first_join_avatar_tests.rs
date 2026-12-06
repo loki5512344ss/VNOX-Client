@@ -1,4 +1,3 @@
-
 use super::{NetEvent, UiState, chat_handle};
 
 fn net_handle() -> crate::net::NetHandle {

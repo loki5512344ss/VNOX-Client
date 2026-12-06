@@ -1,0 +1,41 @@
+import { Symbol } from "../../display/symbol.slint";
+import { DeviceList } from "device-list.slint";
+import { Theme } from "../../../theme/theme.slint";
+
+export component DeviceSelect inherits Rectangle {
+    in property <[string]> model;
+    in-out property <int> current-index;
+    callback selected(string);
+    height: 34px;
+    max-width: 560px;
+    horizontal-stretch: 0;
+    background: Theme.bg-interactive;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: keyboard.has-focus ? Theme.accent : Theme.border;
+    accessible-role: combobox;
+    HorizontalLayout {
+        padding-left: 11px; padding-right: 11px;
+        Text { text: root.model[root.current-index]; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.8125); vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        Rectangle { width: 16px; Symbol { kind: "chevron-down"; ink: Theme.text-muted; width: 16px; height: 16px; y: (parent.height - self.height) / 2; } }
+    }
+    TouchArea { clicked => { keyboard.focus(); popup.show(); } }
+    keyboard := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" { popup.show(); return accept; }
+            if event.text == Key.DownArrow || event.text == Key.UpArrow {
+                root.current-index = Math.clamp(root.current-index + (event.text == Key.DownArrow ? 1 : -1), 0, root.model.length - 1);
+                root.selected(root.model[root.current-index]);
+                return accept;
+            }
+            return reject;
+        }
+    }
+    popup := PopupWindow {
+        x: 0px; y: root.height + 3px;
+        width: root.width;
+        height: Math.min(root.model.length * 36px + 12px, 264px);
+        DeviceList { model: root.model; current-index: root.current-index; chosen(index) => { root.current-index = index; root.selected(root.model[index]); popup.close(); } }
+    }
+}

@@ -1,0 +1,32 @@
+import { Theme } from "../../../theme/theme.slint";
+
+export component DeviceList inherits Rectangle {
+    in property <[string]> model;
+    in property <int> current-index;
+    in property <string> heading;
+    callback chosen(int);
+    background: Theme.bg-surface;
+    border-radius: 8px;
+    border-width: 1px; border-color: Theme.border;
+    VerticalLayout {
+        padding: 8px; spacing: 6px;
+        if root.heading != "" : Text { text: root.heading; height: 28px; color: Theme.text-primary; font-size: 14px; font-weight: 600; vertical-alignment: center; }
+        Flickable {
+            content-width: self.width;
+            VerticalLayout {
+                spacing: 3px;
+                for item[index] in root.model: Rectangle {
+                    height: 36px; border-radius: 5px;
+                    background: index == root.current-index ? Theme.selected : touch.has-hover ? Theme.bg-hover : transparent;
+                    accessible-role: button; accessible-label: item;
+                    HorizontalLayout {
+                        padding-left: 10px; padding-right: 10px; spacing: 10px;
+                        Text { text: item; horizontal-stretch: 1; overflow: elide; color: Theme.text-primary; font-size: 13px; vertical-alignment: center; }
+                        Rectangle { width: 16px; VerticalLayout { alignment: center; Rectangle { height: 16px; border-radius: 8px; border-width: 1px; border-color: index == root.current-index ? Theme.accent : Theme.text-muted; background: index == root.current-index ? Theme.accent : transparent; } } }
+                    }
+                    touch := TouchArea { clicked => { root.chosen(index); } }
+                }
+            }
+        }
+    }
+}

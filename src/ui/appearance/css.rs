@@ -137,9 +137,5 @@ pub fn parse_css(css: &str) -> Result<ThemeSpec, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__appearance__css__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__appearance__css__tests.rs"]
+mod tests;

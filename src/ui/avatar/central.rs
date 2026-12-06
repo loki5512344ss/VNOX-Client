@@ -118,9 +118,5 @@ async fn fetch(url: &str) -> anyhow::Result<(u32, u32, Vec<u8>)> {
     .await?
 }
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__avatar__central__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__avatar__central__tests.rs"]
+mod tests;

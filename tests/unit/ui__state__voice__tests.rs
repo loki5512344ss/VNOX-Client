@@ -1,4 +1,3 @@
-
 use super::{ConnState, UiState, VoiceStatus, VoiceUiState};
 
 #[test]

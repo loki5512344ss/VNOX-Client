@@ -1,4 +1,3 @@
-
 use super::{ChatMessage, NetCommand, UiState, reaction_command};
 
 fn message_with(reactions: &[(&str, &[&str])]) -> ChatMessage {

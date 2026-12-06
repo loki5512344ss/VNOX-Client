@@ -1,0 +1,32 @@
+import { Theme } from "../../theme/theme.slint";
+
+export component ThemeInput inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder-text;
+    in property <InputType> input-type: InputType.text;
+    in property <bool> read-only: false;
+    callback accepted();
+    callback edited(string);
+    height: 38px;
+    background: Theme.bg-interactive;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: editor.has-focus ? Theme.accent : Theme.border;
+    Text {
+        x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
+        visible: root.text == "" && !editor.has-focus;
+        text: root.placeholder-text; color: Theme.text-muted;
+        font-size: Math.max(12px, Theme.font-size - 2px); vertical-alignment: center; overflow: elide;
+    }
+    editor := TextInput {
+        x: 12px; y: (parent.height - self.height) / 2;
+        width: parent.width - 24px; height: self.preferred-height;
+        text <=> root.text; input-type: root.input-type; read-only: root.read-only;
+        single-line: true; color: Theme.text-primary;
+        selection-background-color: Theme.selected; selection-foreground-color: Theme.text-primary;
+        font-size: Math.max(12px, Theme.font-size - 2px);
+        accepted => { root.accepted(); }
+        edited => { root.edited(self.text); }
+    }
+    forward-focus: editor;
+}

@@ -1,0 +1,189 @@
+import { SessionState } from "../../app/session-state.slint";
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { Symbol } from "../../common/atoms/display/symbol.slint";
+import { AudioDeviceButton } from "../../common/atoms/input/devices/audio-device-button.slint";
+import { AvatarView } from "../../common/avatar/avatar-view.slint";
+import { PresenceDot } from "../../common/avatar/presence-dot.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { HomeState } from "../../home/home-state.slint";
+import { NavState } from "../nav-state.slint";
+import { SettingsState } from "../../settings/settings-state.slint";
+import { VoiceState } from "../../voice/voice-state.slint";
+
+component NavRow inherits Rectangle {
+    in property <string> label;
+    in property <string> symbol: "hash";
+    in property <bool> selected;
+    in property <int> unread;
+    callback clicked();
+    in property <bool> manageable: false;
+    in property <bool> category: false;
+    in property <bool> collapsed: false;
+    in property <bool> indented: false;
+    callback context-menu(float,float);
+    callback add-child();
+    private property <bool> context-click: false;
+    callback rename();
+    callback remove();
+    height: root.visible ? 36px : 0px;
+    border-radius: 6px;
+    background: selected ? Theme.selected : touch.has-hover ? Theme.bg-hover : transparent;
+    border-width: keyboard.has-focus ? 1px : 0px;
+    border-color: Theme.accent;
+    accessible-role: button;
+    accessible-label: label;
+    touch := TouchArea {
+        clicked => { if !root.context-click {keyboard.focus(); root.clicked();} }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down {root.context-click = event.button == PointerEventButton.right;}
+            if event.button == PointerEventButton.right && event.kind == PointerEventKind.up {
+                keyboard.focus(); root.context-menu((self.absolute-position.x+self.mouse-x)/1px,(self.absolute-position.y+self.mouse-y)/1px);
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: root.indented ? 24px : 10px; padding-right: 10px; spacing: 10px;
+        Symbol { kind: root.category ? (root.collapsed ? "plus" : "minus") : root.symbol; ink: root.selected ? Theme.text-primary : Theme.text-muted; width: 17px; height: 17px; y: (parent.height - self.height) / 2; }
+        Text { text: root.label; font-weight: root.category ? 600 : 400; color: root.selected || root.unread > 0 ? Theme.text-primary : Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.875); horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
+        if root.manageable && root.category :ActionButton{text:@tr("Create channel");icon:"plus";quiet:true;width:26px;height:26px;clicked=>{root.add-child();}}
+        if root.manageable : ActionButton { text: @tr("Rename channel"); icon: "pencil"; quiet: true; width: 26px; height: 26px; clicked => { root.rename(); } }
+        if root.manageable : ActionButton { text: @tr("Delete channel"); icon: "trash-2"; quiet: true; width: 26px; height: 26px; danger: true; clicked => { root.remove(); } }
+        if root.unread > 0 : Text { text: root.unread; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.75); vertical-alignment: center; font-weight: 600; }
+    }
+
+    keyboard := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.F10 && event.modifiers.shift {root.context-menu(root.absolute-position.x/1px,(root.absolute-position.y+root.height)/1px);return accept;}
+            if event.text == " " || event.text == "\n" { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    width: 332px;
+    background: Theme.bg-surface;
+    HorizontalLayout {
+        spacing: 0;
+        Rectangle {
+            width: 64px;
+            background: Theme.bg-rail;
+            VerticalLayout {
+                padding: 9px; spacing: 11px;
+                ActionButton { text: @tr("Direct messages"); icon: "house"; height: 44px; active: NavState.show-dms; clicked => { NavState.show-friends-view(); } }
+                Rectangle { height: 1px; background: Theme.line; }
+                ActionButton { text: "V"; height: 44px; text-size: 19px; active: !NavState.show-dms && NavState.active-guild-idx < 0; clicked => { NavState.guild-selected(-1); } }
+                for guild[index] in NavState.guilds: ActionButton {
+                    height: 44px;
+                    text: guild.short_name;
+                    active: guild.selected && !NavState.show-dms;
+                    clicked => { NavState.guild-selected(index); }
+                }
+                Rectangle { vertical-stretch: 1; }
+                ActionButton { text: @tr("Settings"); icon: "settings"; quiet: true; clicked => { SettingsState.open-settings(); } }
+            }
+        }
+        Rectangle { width: 1px; background: Theme.line; }
+        Rectangle {
+            horizontal-stretch: 1;
+            VerticalLayout {
+                spacing: 0;
+                Rectangle {
+                    height: 56px;
+                    border-width: 0px;
+                    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+                    HorizontalLayout {
+                        padding-left: 17px; padding-right: 10px; spacing: 8px;
+                        if !NavState.show-dms && NavState.active-guild-idx < 0 :Rectangle {
+                            horizontal-stretch:1;background:heading-pointer.has-hover?Theme.bg-hover:transparent;
+                            border-radius:5px;border-width:heading-keyboard.has-focus?1px:0px;border-color:Theme.accent;
+                            accessible-role:button;accessible-label:@tr("Server menu");
+                            HorizontalLayout{spacing:8px;
+                                Text{text:SessionState.node-name;color:Theme.text-primary;font-size:Theme.font-size;font-weight:600;overflow:elide;horizontal-stretch:1;vertical-alignment:center;}
+                                Symbol{kind:"chevron-down";width:16px;height:16px;y:(parent.height - self.height)/2;ink:Theme.text-secondary;}
+                            }
+                            heading-pointer:=TouchArea{clicked=>{heading-keyboard.focus();NavState.open-node-menu(self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px);}}
+                            heading-keyboard:=FocusScope{key-pressed(event)=>{if event.text==" "||event.text=="\n"||event.text==Key.DownArrow{NavState.open-node-menu(root.absolute-position.x/1px+80,(root.absolute-position.y+56px)/1px);return accept;}return reject;}}
+                        }
+                        if NavState.show-dms || NavState.active-guild-idx >= 0 :Text {text:NavState.show-dms?@tr("Direct messages"):NavState.active-guild-idx<NavState.guilds.length?NavState.guilds[NavState.active-guild-idx].name:"";color:Theme.text-primary;font-size:Theme.font-size;font-weight:600;overflow:elide;horizontal-stretch:1;vertical-alignment:center;}
+                        VerticalLayout { alignment: center; ActionButton { text: @tr("Disconnect from server"); icon: "log-out"; width: 32px; quiet: true; clicked => { SessionState.disconnect(); } } }
+                    }
+                }
+                Flickable {
+                    content-width: self.width;
+                    TouchArea{enabled:NavState.node-admin&&!NavState.show-dms&&NavState.active-guild-idx<0;pointer-event(event)=>{if event.button==PointerEventButton.right&&event.kind==PointerEventKind.up{NavState.open-channel-menu("",(self.absolute-position.x+self.mouse-x)/1px,(self.absolute-position.y+self.mouse-y)/1px);}}}
+                    VerticalLayout {
+                        padding: 10px; spacing: 3px;
+                        if NavState.show-dms : NavRow { label: @tr("Friends"); symbol: "at-sign"; clicked => { NavState.show-friends-view(); } }
+                        if NavState.show-dms : Text { text: @tr("Direct messages"); color: Theme.text-secondary; font-size: Math.max(12px, Theme.font-size * 0.8125); font-weight: 700; height: 32px; vertical-alignment: bottom; }
+                        if NavState.show-dms && HomeState.dm-conversations.length == 0 : Text { text: @tr("Open a friend's profile to send a message."); wrap: word-wrap; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
+                        for dm in HomeState.dm-conversations: NavRow {
+                            visible: NavState.show-dms;
+                            label: dm.name; symbol: "at-sign"; unread: dm.unread;
+                            selected: HomeState.active-dm-id == dm.dm_id;
+                            clicked => { HomeState.dm-selected(dm.dm_id); }
+                        }
+                        if !NavState.show-dms : HorizontalLayout {
+                            height:32px;
+                            Text{text:@tr("Channels");color:Theme.text-secondary;font-size:Math.max(12px,Theme.font-size*0.8125);font-weight:700;vertical-alignment:bottom;horizontal-stretch:1;}
+                            if NavState.node-admin && NavState.active-guild-idx < 0 :ActionButton{text:@tr("Create channel");icon:"plus";quiet:true;width:Theme.hit-size;clicked=>{NavState.open-channel-menu("",self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px);}}
+                        }
+                        for ch in NavState.channels:NavRow {
+                            visible:!NavState.show-dms;
+                            label:ch.name;category:ch.kind=="category";collapsed:ch.collapsed;indented:ch.indented;
+                            symbol:ch.kind=="voice"?"volume-2":ch.kind=="forum"?"messages-square":"hash";
+                            manageable:ch.is-global && NavState.node-admin && NavState.active-guild-idx < 0;
+                            selected:ch.kind=="voice"?VoiceState.voice-connected&&VoiceState.voice-channel-name==ch.name:NavState.active-channel-id==ch.channel_id;
+                            clicked=>{if ch.kind=="category"{NavState.toggle-category(ch.channel_id);}else{NavState.channel-selected(ch.channel_id);}}
+                            context-menu(x,y)=>{if NavState.node-admin&&NavState.active-guild-idx<0{NavState.open-channel-menu(ch.channel_id,x,y);}}
+                            add-child=>{NavState.open-channel-menu(ch.channel_id,self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px);}
+                            rename=>{NavState.rename-global-channel(ch.channel_id);}remove=>{NavState.delete-global-channel(ch.channel_id);}
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                }
+                if VoiceState.voice-connected : Rectangle {
+                    height: 88px;
+                    background: Theme.voice-bg;
+                    border-radius: 8px;
+                    border-width: 1px; border-color: Theme.success.with-alpha(0.65);
+                    VerticalLayout {
+                        padding: 10px; spacing: 5px;
+                        HorizontalLayout {
+                            spacing: 7px;
+                            Rectangle { width: 8px; VerticalLayout { alignment: center; Rectangle { height: 8px; border-radius: 4px; background: Theme.success; } } }
+                            Text { text: @tr("Voice connected"); color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; vertical-alignment: center; }
+                        }
+                        Text { text: VoiceState.voice-channel-name; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            ActionButton { text: @tr("Open"); primary: true; clicked => { NavState.show-voice-view(); } }
+                            ActionButton { text: @tr("Leave"); icon: "phone-off"; labeled: true; danger: true; clicked => { VoiceState.leave-voice(); } }
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 66px;
+                    background: Theme.bg-elevated;
+                    HorizontalLayout {
+                        padding: 9px; spacing: 5px;
+                        Rectangle {
+                            width: 34px;
+                            AvatarView { width: 32px; height: 32px; y: (parent.height - self.height) / 2; source: SessionState.own-avatar; has-source: SessionState.has-avatar; initials: SessionState.own-initials; speaking: VoiceState.local-speaking; mask: Theme.bg-elevated; }
+                            PresenceDot { x: 21px; y: parent.height / 2 + 6px; presence: "online"; ring: Theme.bg-elevated; }
+                        }
+                        VerticalLayout {
+                            spacing: 1px; horizontal-stretch: 1; alignment: center;
+                            Text { text: SessionState.username; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.8125); font-weight: 600; overflow: elide; }
+                            Text { text: SessionState.user-status; color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
+                        }
+                        VerticalLayout { alignment: center; AudioDeviceButton { text: VoiceState.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); icon: VoiceState.mic-enabled ? "mic" : "mic-off"; danger: !VoiceState.mic-enabled; model: SettingsState.input-devices; current-index: SettingsState.input-device-index; heading: @tr("Microphone"); clicked => { VoiceState.toggle-mic(); } refresh => { SettingsState.refresh-audio-devices(); } chosen(index) => { SettingsState.device-selected(index, SettingsState.output-device-index); } } }
+                        VerticalLayout { alignment: center; AudioDeviceButton { text: VoiceState.deafened ? @tr("Undeafen") : @tr("Deafen"); icon: VoiceState.deafened ? "headphone-off" : "headphones"; danger: VoiceState.deafened; model: SettingsState.output-devices; current-index: SettingsState.output-device-index; heading: @tr("Headphones or speakers"); clicked => { VoiceState.toggle-deafen(); } refresh => { SettingsState.refresh-audio-devices(); } chosen(index) => { SettingsState.device-selected(SettingsState.input-device-index, index); } } }
+                        VerticalLayout { alignment: center; ActionButton { text: @tr("Settings"); icon: "settings"; width: Theme.hit-size; quiet: true; clicked => { SettingsState.open-settings(); } } }
+                    }
+                }
+            }
+        }
+    }
+}

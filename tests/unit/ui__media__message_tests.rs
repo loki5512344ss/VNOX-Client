@@ -1,4 +1,4 @@
-use super::{media_message};
+use super::media_message;
 
 use crate::ui::i18n::{Language, Message, format_in};
 fn render(language: Language, error: &str) -> String {

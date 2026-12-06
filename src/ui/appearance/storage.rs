@@ -137,9 +137,5 @@ pub fn export_css(path: &Path, theme: &ThemeSpec) -> Result<(), String> {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__appearance__storage__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__appearance__storage__tests.rs"]
+mod tests;

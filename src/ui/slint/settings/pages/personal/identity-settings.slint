@@ -1,0 +1,139 @@
+import { SessionState } from "../../../app/session-state.slint";
+import { ActionButton } from "../../../common/atoms/buttons/action-button.slint";
+import { ThemeEditor } from "../../../common/atoms/input/theme-editor.slint";
+import { ThemeInput } from "../../../common/atoms/input/theme-input.slint";
+import { AvatarView } from "../../../common/avatar/avatar-view.slint";
+import { Theme } from "../../../common/theme/theme.slint";
+import { SettingsState } from "../../settings-state.slint";
+
+export component IdentitySettings inherits Rectangle {
+    private property <bool> confirm-remove;
+    VerticalLayout {
+        spacing: 0; alignment: start;
+        if SessionState.account-authenticated : VerticalLayout {
+            spacing: 9px; alignment: start;
+            Text { text: @tr("Display name"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+            HorizontalLayout {
+                spacing: 9px;
+                ThemeInput { text <=> SessionState.profile-display-name; placeholder-text: @tr("Your display name"); horizontal-stretch: 1; }
+            ActionButton { text: SessionState.profile-saving ? @tr("Saving...") : @tr("Save"); clicked => { SessionState.save-profile-name(SessionState.profile-display-name); } }
+            }
+            Text { text: @tr("Saved to Central and synced with connected members."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); wrap: word-wrap; }
+            if SessionState.profile-error != "" : Text { text: SessionState.profile-error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap; }
+            Rectangle { height: 16px; }
+        }
+        Text { text: @tr("Profile photo"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Choose an image and crop it for your avatar."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 18px; }
+        HorizontalLayout {
+            spacing: 20px;
+            AvatarView { width: 82px; height: 82px; source: SessionState.own-avatar; has-source: SessionState.has-avatar; initials: SessionState.profile-initials; mask: Theme.bg-base; }
+            VerticalLayout {
+                spacing: 9px; alignment: center;
+                HorizontalLayout {
+                    spacing: 9px;
+                    ActionButton { text: SessionState.avatar-saving ? @tr("Saving...") : SessionState.has-avatar ? @tr("Change photo") : @tr("Choose photo"); clicked => { SessionState.choose-avatar(); } }
+                    if SessionState.has-avatar : ActionButton { text: @tr("Delete"); quiet: true; danger: true; clicked => { SessionState.remove-avatar(); } }
+                    Rectangle { horizontal-stretch: 1; }
+                }
+                Text { text: SessionState.account-authenticated ? @tr("Synced with your Central account and other devices.") : @tr("Currently stored only on this device."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); wrap: word-wrap; }
+            }
+        }
+        if SessionState.avatar-error != "" : Text { text: SessionState.avatar-error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap; }
+        Rectangle { height: 26px; }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 24px; }
+        Text { text: @tr("Your key"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Your public key identifies this device. Your Central account keeps your name and photo in sync."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 16px; }
+        ThemeEditor { text: SettingsState.identity-pubkey; read-only: true; height: 78px; }
+        Rectangle { height: 28px; }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 24px; }
+        HorizontalLayout {
+            Text { text: @tr("Device security"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: SettingsState.vault-enabled ? @tr("Passphrase protected") : @tr("No passphrase"); color: SettingsState.vault-enabled ? Theme.success : Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); vertical-alignment: center; }
+        }
+        Rectangle { height: 6px; }
+        Text { text: SettingsState.vault-enabled ? @tr("Vnox will ask for your passphrase to unlock your keys on startup.") : @tr("Add a passphrase to encrypt your saved secret key."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 15px; }
+        HorizontalLayout {
+            spacing: 9px;
+            ActionButton {
+                text: SettingsState.vault-enabled ? @tr("Change passphrase") : @tr("Add passphrase");
+                clicked => { SettingsState.passphrase-modal-open = !SettingsState.passphrase-modal-open; SettingsState.export-modal-open = false; SettingsState.import-modal-open = false; }
+            }
+            if SettingsState.vault-enabled : ActionButton { text: @tr("Remove passphrase"); danger: true; quiet: true; clicked => { root.confirm-remove = true; } }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        if root.confirm-remove : VerticalLayout {
+            spacing: 10px; alignment: start;
+            Text { text: @tr("Your key will be stored without encryption. Remove the passphrase?"); color: Theme.danger; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 9px;
+                ActionButton { text: @tr("Cancel"); quiet: true; clicked => { root.confirm-remove = false; } }
+                ActionButton { text: @tr("Remove passphrase"); danger: true; clicked => { SettingsState.remove-passphrase(); root.confirm-remove = false; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+        if SettingsState.passphrase-modal-open : VerticalLayout {
+            spacing: 10px; alignment: start;
+            Rectangle { height: 8px; }
+            ThemeInput { input-type: InputType.password; text <=> SettingsState.passphrase-input; placeholder-text: @tr("New passphrase · at least 8 characters"); }
+            ThemeInput { input-type: InputType.password; text <=> SettingsState.passphrase-confirm; placeholder-text: @tr("Repeat passphrase"); accepted => { SettingsState.set-passphrase(SettingsState.passphrase-input, SettingsState.passphrase-confirm); } }
+            if SettingsState.passphrase-error != "" : Text { text: SettingsState.passphrase-error; color: Theme.danger; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 9px;
+                ActionButton { text: @tr("Save passphrase"); active: true; clicked => { SettingsState.set-passphrase(SettingsState.passphrase-input, SettingsState.passphrase-confirm); } }
+                ActionButton { text: @tr("Collapse"); quiet: true; clicked => { SettingsState.passphrase-modal-open = false; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+        Rectangle { height: 28px; }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 24px; }
+        Text { text: @tr("Backup"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Keep your keys in a safe place to restore your profile on another device."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 15px; }
+        HorizontalLayout {
+            spacing: 9px;
+            ActionButton { text: @tr("Export keys"); clicked => { SettingsState.export-modal-open = !SettingsState.export-modal-open; SettingsState.passphrase-modal-open = false; SettingsState.import-modal-open = false; } }
+            ActionButton { text: @tr("Import"); quiet: true; clicked => { SettingsState.import-modal-open = !SettingsState.import-modal-open; SettingsState.passphrase-modal-open = false; SettingsState.export-modal-open = false; } }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        if SettingsState.export-modal-open : VerticalLayout {
+            spacing: 10px; alignment: start;
+            Rectangle { height: 8px; }
+            Text { text: @tr("The backup passphrase is optional. Without it, your backup contains an unprotected secret key."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+            ThemeInput { input-type: InputType.password; text <=> SettingsState.export-pass-input; placeholder-text: @tr("Backup passphrase · optional"); }
+            ThemeInput { input-type: InputType.password; text <=> SettingsState.export-pass-confirm; placeholder-text: @tr("Repeat backup passphrase"); }
+            if SettingsState.export-error != "" : Text { text: SettingsState.export-error; color: Theme.danger; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 9px;
+                ActionButton { text: @tr("Create backup"); active: true; clicked => { SettingsState.export-keyfile(SettingsState.export-pass-input, SettingsState.export-pass-confirm); } }
+                ActionButton { text: @tr("Collapse"); quiet: true; clicked => { SettingsState.export-modal-open = false; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            if SettingsState.export-output != "" : VerticalLayout {
+                spacing: 8px;
+                Text { text: @tr("Copy this content into a file and keep it separately from this device."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+                ThemeEditor { text: SettingsState.export-output; read-only: true; height: 180px; }
+            }
+        }
+        if SettingsState.import-modal-open : VerticalLayout {
+            spacing: 10px; alignment: start;
+            Rectangle { height: 8px; }
+            Text { text: @tr("Importing replaces your saved profile. Back up your current keys first."); color: Theme.danger; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+            ThemeEditor { text <=> SettingsState.import-keyfile-input; height: 150px; }
+            ThemeInput { input-type: InputType.password; text <=> SettingsState.import-pass-input; placeholder-text: @tr("Backup passphrase, if set"); }
+            if SettingsState.import-error != "" : Text { text: SettingsState.import-error; color: Theme.danger; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+            HorizontalLayout {
+                spacing: 9px;
+                ActionButton { text: @tr("Import and replace"); danger: true; clicked => { SettingsState.import-keyfile(SettingsState.import-keyfile-input, SettingsState.import-pass-input); } }
+                ActionButton { text: @tr("Collapse"); quiet: true; clicked => { SettingsState.import-modal-open = false; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+        Rectangle { height: 28px; }
+    }
+}

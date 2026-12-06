@@ -1,5 +1,6 @@
+use crate::ui::nav::events::channel_state_confirms_join;
 
-use super::{NetEvent, UiState, channel_state_confirms_join, process_net_event};
+use super::{NetEvent, UiState, process_net_event};
 
 fn voice_ack(channel: &str) -> NetEvent {
     NetEvent::ChannelState {

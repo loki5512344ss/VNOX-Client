@@ -1,0 +1,46 @@
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { DeviceSelect } from "../../common/atoms/input/devices/device-select.slint";
+import { ThemeInput } from "../../common/atoms/input/theme-input.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { NavState } from "../../nav/nav-state.slint";
+
+export component ChannelAdminDialog inherits Rectangle {
+    background: Theme.overlay;
+    TouchArea { }
+    keyboard := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {
+            if event.text == Key.Escape { NavState.channel-admin-cancel(); return accept; }
+            return reject;
+        }
+        Rectangle {
+            width: Math.min(440px, root.width - 32px); height: Math.min(NavState.channel-admin-operation == "create" && NavState.channel-admin-kind != "category" ? 430px : 360px, root.height - 32px);
+            x: (root.width - self.width) / 2; y: (root.height - self.height) / 2;
+            background: Theme.bg-surface; border-radius: 12px; border-width: 1px; border-color: Theme.border;
+            VerticalLayout {
+                padding: 22px; spacing: 14px;
+                Text { text: NavState.channel-admin-operation == "delete" ? @tr("Delete channel?") : NavState.channel-admin-operation == "rename" ? @tr("Rename channel") : NavState.channel-admin-kind == "voice" ? @tr("Create voice room") : NavState.channel-admin-kind == "category" ? @tr("Create category") : NavState.channel-admin-kind == "forum" ? @tr("Create forum") : @tr("Create text channel"); color: Theme.text-primary; font-size: Theme.font-size + 4px; font-weight: 600; wrap: word-wrap; }
+                if NavState.channel-admin-operation == "delete" : Text { text: @tr("Delete “{}”? This removes the channel for everyone on this server.", NavState.channel-admin-name); color: Theme.text-secondary; wrap: word-wrap; font-size: Theme.font-size - 1px; }
+                if NavState.channel-admin-operation != "delete" : VerticalLayout {
+                    height: Theme.font-size + 55px;
+                    spacing: 7px; alignment: start;
+                    Text { text: @tr("Channel name"); color: Theme.text-secondary; font-size: Theme.font-size - 2px; }
+                    ThemeInput { init => { self.focus(); } read-only: NavState.channel-admin-busy; text <=> NavState.channel-admin-name; placeholder-text: @tr("Channel name"); edited(value) => { NavState.channel-admin-name-edited(value); } accepted => { if !NavState.channel-admin-busy { NavState.channel-admin-submit(); } } }
+                }
+                if NavState.channel-admin-operation == "create" && NavState.channel-admin-kind != "category" :VerticalLayout {
+                    height:Theme.font-size + 53px;spacing:7px;alignment:start;
+                    Text{text:@tr("Category");color:Theme.text-secondary;font-size:Theme.font-size - 2px;}
+                    if !NavState.channel-admin-busy :DeviceSelect{model:NavState.channel-admin-parent-names;current-index <=>NavState.channel-admin-parent-index;selected(value)=>{NavState.channel-admin-parent-selected(NavState.channel-admin-parent-index);}}
+                    if NavState.channel-admin-busy :Text{text:NavState.channel-admin-parent-names[NavState.channel-admin-parent-index];color:Theme.text-primary;font-size:Theme.font-size - 2px;}
+                }
+                Text { text: NavState.channel-admin-busy ? @tr("Waiting for the server…") : NavState.channel-admin-error; color: NavState.channel-admin-error != "" ? Theme.danger : Theme.text-muted; wrap: word-wrap; font-size: Math.max(11px, Theme.font-size - 3px); vertical-stretch: 1; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    ActionButton { text: NavState.channel-admin-busy ? @tr("Close") : @tr("Cancel"); clicked => { NavState.channel-admin-cancel(); } }
+                    Rectangle { horizontal-stretch: 1; }
+                    if !NavState.channel-admin-busy : ActionButton { text: NavState.channel-admin-operation == "delete" ? @tr("Delete channel") : NavState.channel-admin-operation == "rename" ? @tr("Save name") : @tr("Create channel"); icon: NavState.channel-admin-operation == "delete" ? "trash-2" : "check"; labeled: true; danger: NavState.channel-admin-operation == "delete"; primary: NavState.channel-admin-operation != "delete"; clicked => { NavState.channel-admin-submit(); } }
+                }
+            }
+        }
+    }
+}

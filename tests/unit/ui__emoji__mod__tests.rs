@@ -1,4 +1,3 @@
-
 use super::{decode, entries, images, normalize, search};
 
 #[test]

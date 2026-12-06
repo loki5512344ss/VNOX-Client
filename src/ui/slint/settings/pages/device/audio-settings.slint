@@ -1,0 +1,95 @@
+import { ActionButton } from "../../../common/atoms/buttons/action-button.slint";
+import { AudioSlider } from "../../../common/atoms/input/audio-slider.slint";
+import { DeviceSelect } from "../../../common/atoms/input/devices/device-select.slint";
+import { Theme } from "../../../common/theme/theme.slint";
+import { SettingsState } from "../../settings-state.slint";
+
+export component AudioSettings inherits Rectangle {
+    VerticalLayout {
+        spacing: 0;
+        alignment: start;
+        Text { text: @tr("Devices"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Choose your microphone and audio output."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 24px; }
+        Text { text: @tr("Microphone"); color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
+        Rectangle { height: 9px; }
+        if SettingsState.input-devices.length > 0 : DeviceSelect {
+            model: SettingsState.input-devices;
+            current-index <=> SettingsState.input-device-index;
+            selected(value) => { SettingsState.audio-settings-changed(SettingsState.input-device-index, SettingsState.output-device-index, SettingsState.voice-bitrate, SettingsState.vad-mode, SettingsState.volume); }
+        }
+        if SettingsState.input-devices.length == 0 : Rectangle {
+            height: 40px; background: Theme.bg-interactive; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border;
+            Text { x: 14px; width: parent.width - 28px; height: parent.height; text: @tr("No devices found - using default device"); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 2px, 11px); vertical-alignment: center; overflow: elide; }
+        }
+        Rectangle { height: 19px; }
+        Text { text: @tr("Headphones or speakers"); color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); }
+        Rectangle { height: 9px; }
+        if SettingsState.output-devices.length > 0 : DeviceSelect {
+            model: SettingsState.output-devices;
+            current-index <=> SettingsState.output-device-index;
+            selected(value) => { SettingsState.audio-settings-changed(SettingsState.input-device-index, SettingsState.output-device-index, SettingsState.voice-bitrate, SettingsState.vad-mode, SettingsState.volume); }
+        }
+        if SettingsState.output-devices.length == 0 : Rectangle {
+            height: 40px; background: Theme.bg-interactive; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border;
+            Text { x: 14px; width: parent.width - 28px; height: parent.height; text: @tr("No devices found - using default device"); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 2px, 11px); vertical-alignment: center; overflow: elide; }
+        }
+        Rectangle { height: 29px; }
+        Text { text: @tr("Microphone test"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."); color: Theme.text-secondary; font-size: 13px; wrap: word-wrap; }
+        Rectangle { height: 12px; }
+        ActionButton { text: SettingsState.mic-test-running ? @tr("Stop microphone test") : @tr("Test microphone"); icon: "mic"; labeled: true; primary: !SettingsState.mic-test-running; danger: SettingsState.mic-test-running; clicked => { SettingsState.toggle-microphone-test(); } }
+        Rectangle { height: 10px; }
+        Rectangle {
+            height: 10px; background: Theme.bg-rail; border-radius: 5px;
+            Rectangle { width: parent.width * Math.clamp(SettingsState.mic-test-level, 0, 1); height: parent.height; background: Theme.success; border-radius: 5px; }
+        }
+        if SettingsState.mic-test-error != "" : Text { text: @tr("Microphone test failed: {}", SettingsState.mic-test-error); color: Theme.danger; font-size: 13px; wrap: word-wrap; }
+        Rectangle { height: 22px; }
+        Text { text: @tr("Noise suppression"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; }
+        Text { text: @tr("RNNoise reduces steady background noise. Compare it with the microphone test."); color: Theme.text-secondary; font-size: 13px; wrap: word-wrap; }
+        Rectangle { height: 8px; }
+        if SettingsState.noise-suppress-available : DeviceSelect {
+            model: [@tr("Off"), "RNNoise"];
+            current-index: SettingsState.noise-suppress ? 1 : 0;
+            selected(value) => { SettingsState.noise-suppress = self.current-index == 1; SettingsState.noise-suppression-changed(SettingsState.noise-suppress); }
+        }
+        if !SettingsState.noise-suppress-available : Text { text: @tr("Noise suppression is not included in this build."); color: Theme.text-muted; font-size: 13px; wrap: word-wrap; }
+        Rectangle { height: 26px; }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 26px; }
+        HorizontalLayout {
+            spacing: 20px;
+            Text { text: @tr("Volume"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: Math.round(SettingsState.volume) + "%"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
+        }
+        Text { text: @tr("Playback volume for voice rooms."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 10px; }
+        AudioSlider { minimum: 0; maximum: 100; value <=> SettingsState.volume; changed(value) => { SettingsState.audio-settings-changed(SettingsState.input-device-index, SettingsState.output-device-index, SettingsState.voice-bitrate, SettingsState.vad-mode, SettingsState.volume); } }
+        Rectangle { height: 25px; }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 26px; }
+        Text { text: @tr("Voice input"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Choose when others can hear you."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 18px; }
+        DeviceSelect {
+            model: [@tr("Push to talk"), @tr("Voice activation"), @tr("Open microphone")];
+            current-index <=> SettingsState.vad-mode;
+            selected(value) => { SettingsState.audio-settings-changed(SettingsState.input-device-index, SettingsState.output-device-index, SettingsState.voice-bitrate, SettingsState.vad-mode, SettingsState.volume); }
+        }
+        Rectangle { height: 10px; }
+        Text {
+            text: SettingsState.vad-mode == 0 ? @tr("Hold the talk button in a voice room. Release it to stop transmitting.") : SettingsState.vad-mode == 1 ? @tr("Your microphone transmits when speech is detected.") : @tr("Audio transmits continuously while the microphone is enabled.");
+            color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap;
+        }
+        Rectangle { height: 24px; }
+        HorizontalLayout {
+            Text { text: @tr("Voice quality"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: @tr("{} kbps", Math.round(SettingsState.voice-bitrate)); color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
+        }
+        Rectangle { height: 9px; }
+        AudioSlider { minimum: 8; maximum: 128; value <=> SettingsState.voice-bitrate; changed(value) => { SettingsState.audio-settings-changed(SettingsState.input-device-index, SettingsState.output-device-index, SettingsState.voice-bitrate, SettingsState.vad-mode, SettingsState.volume); } }
+        Text { text: @tr("Less bandwidth"); color: Theme.text-disabled; font-size: Math.max(Theme.font-size - 4px, 11px); }
+        Rectangle { height: 26px; }
+    }
+}

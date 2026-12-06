@@ -1,4 +1,6 @@
-use super::{AppState, ConnState, MainWindow, Rc, RefCell, UiState, identity, net, ui, wire_signals};
+use super::{
+    AppState, ConnState, MainWindow, Rc, RefCell, UiState, identity, net, ui, wire_signals,
+};
 
 // Headless checks for native editor/state bindings and renderable shell geometry.
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
@@ -6,10 +8,17 @@ use slint::platform::{Platform, PlatformError, PointerEventButton, WindowAdapter
 use slint::{Model, PhysicalSize, Rgb8Pixel, SharedPixelBuffer};
 use std::io::Write;
 
-struct HeadlessPlatform(Rc<MinimalSoftwareWindow>);
+struct HeadlessPlatform {
+    first_surface: Rc<MinimalSoftwareWindow>,
+    first_adapter_requested: std::cell::Cell<bool>,
+}
 impl Platform for HeadlessPlatform {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
-        Ok(self.0.clone())
+        if self.first_adapter_requested.replace(true) {
+            Ok(MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer))
+        } else {
+            Ok(self.first_surface.clone())
+        }
     }
 }
 
@@ -58,10 +67,208 @@ fn click(window: &MainWindow, x: f32, y: f32) {
         });
 }
 
+/// Different component roots own independent instances of the same Theme global.
+/// Only the two main Theme fields touched here are restored before the smoke test continues.
+fn assert_theme_globals_are_independent(main: &MainWindow) {
+    use ui::slint::{ScreenShareWindow, ScreenViewerWindow, Theme, UnlockWindow, WebhookWindow};
+
+    let other_main = MainWindow::new().unwrap();
+    // SessionState properties belong to their component root.
+    {
+        let own = main.global::<ui::slint::SessionState>();
+        let other = other_main.global::<ui::slint::SessionState>();
+        let saved = own.get_account_name();
+        let other_saved = other.get_account_name();
+        own.set_account_name("first root".into());
+        assert_eq!(other.get_account_name(), other_saved);
+        other.set_account_name("second root".into());
+        assert_eq!(own.get_account_name(), "first root");
+        assert_eq!(other.get_account_name(), "second root");
+        own.set_account_name(saved);
+        other.set_account_name(other_saved);
+    }
+    // NavState properties belong to their component root.
+    {
+        let own = main.global::<ui::slint::NavState>();
+        let other = other_main.global::<ui::slint::NavState>();
+        let saved = own.get_active_channel_id();
+        let other_saved = other.get_active_channel_id();
+        own.set_active_channel_id("first root".into());
+        assert_eq!(other.get_active_channel_id(), other_saved);
+        other.set_active_channel_id("second root".into());
+        assert_eq!(own.get_active_channel_id(), "first root");
+        assert_eq!(other.get_active_channel_id(), "second root");
+        own.set_active_channel_id(saved);
+        other.set_active_channel_id(other_saved);
+    }
+    // ChatState properties belong to their component root.
+    {
+        let own = main.global::<ui::slint::ChatState>();
+        let other = other_main.global::<ui::slint::ChatState>();
+        let saved = own.get_input_text();
+        let other_saved = other.get_input_text();
+        own.set_input_text("first root".into());
+        assert_eq!(other.get_input_text(), other_saved);
+        other.set_input_text("second root".into());
+        assert_eq!(own.get_input_text(), "first root");
+        assert_eq!(other.get_input_text(), "second root");
+        own.set_input_text(saved);
+        other.set_input_text(other_saved);
+    }
+    // HomeState properties belong to their component root.
+    {
+        let own = main.global::<ui::slint::HomeState>();
+        let other = other_main.global::<ui::slint::HomeState>();
+        let saved = own.get_add_friend_input();
+        let other_saved = other.get_add_friend_input();
+        own.set_add_friend_input("first root".into());
+        assert_eq!(other.get_add_friend_input(), other_saved);
+        other.set_add_friend_input("second root".into());
+        assert_eq!(own.get_add_friend_input(), "first root");
+        assert_eq!(other.get_add_friend_input(), "second root");
+        own.set_add_friend_input(saved);
+        other.set_add_friend_input(other_saved);
+    }
+    // VoiceState properties belong to their component root.
+    {
+        let own = main.global::<ui::slint::VoiceState>();
+        let other = other_main.global::<ui::slint::VoiceState>();
+        let saved = own.get_voice_channel_name();
+        let other_saved = other.get_voice_channel_name();
+        own.set_voice_channel_name("first root".into());
+        assert_eq!(other.get_voice_channel_name(), other_saved);
+        other.set_voice_channel_name("second root".into());
+        assert_eq!(own.get_voice_channel_name(), "first root");
+        assert_eq!(other.get_voice_channel_name(), "second root");
+        own.set_voice_channel_name(saved);
+        other.set_voice_channel_name(other_saved);
+    }
+    // SettingsState properties belong to their component root.
+    {
+        let own = main.global::<ui::slint::SettingsState>();
+        let other = other_main.global::<ui::slint::SettingsState>();
+        let saved = own.get_theme_css();
+        let other_saved = other.get_theme_css();
+        own.set_theme_css("first root".into());
+        assert_eq!(other.get_theme_css(), other_saved);
+        other.set_theme_css("second root".into());
+        assert_eq!(own.get_theme_css(), "first root");
+        assert_eq!(other.get_theme_css(), "second root");
+        own.set_theme_css(saved);
+        other.set_theme_css(other_saved);
+    }
+    let webhook = WebhookWindow::new().unwrap();
+    let share = ScreenShareWindow::new().unwrap();
+    let viewer = ScreenViewerWindow::new().unwrap();
+    let unlock = UnlockWindow::new().unwrap();
+
+    macro_rules! theme_pair {
+        ($root:expr) => {{
+            let theme = $root.global::<Theme>();
+            (theme.get_bg_base(), theme.get_font_size())
+        }};
+    }
+    macro_rules! populate {
+        ($root:expr, $value:expr) => {{
+            let theme = $root.global::<Theme>();
+            let (background, font_size) = $value;
+            theme.set_bg_base(background);
+            theme.set_font_size(font_size);
+        }};
+    }
+    macro_rules! snapshot {
+        () => {
+            [
+                theme_pair!(main),
+                theme_pair!(other_main),
+                theme_pair!(webhook),
+                theme_pair!(share),
+                theme_pair!(viewer),
+                theme_pair!(unlock),
+            ]
+        };
+    }
+
+    let saved_main = theme_pair!(main);
+    let mut expected = std::array::from_fn::<_, 6, _>(|index| {
+        (
+            slint::Color::from_rgb_u8(31 + index as u8, 71, 113),
+            13.0 + index as f32,
+        )
+    });
+    populate!(main, expected[0]);
+    populate!(other_main, expected[1]);
+    populate!(webhook, expected[2]);
+    populate!(share, expected[3]);
+    populate!(viewer, expected[4]);
+    populate!(unlock, expected[5]);
+    assert_eq!(
+        snapshot!(),
+        expected,
+        "each root retains its own Theme values"
+    );
+
+    // Mutating the original main root cannot change any independently populated root.
+    expected[0] = (slint::Color::from_rgb_u8(211, 37, 59), 21.0);
+    populate!(main, expected[0]);
+    assert_eq!(
+        snapshot!(),
+        expected,
+        "main Theme changes must stay in main"
+    );
+
+    // Use the existing public production population entry point, without wiring controllers.
+    let preferences = ui::appearance::AppearancePreferences {
+        mode: "dark".into(),
+        font_size: 19.0,
+        ..ui::appearance::AppearancePreferences::default()
+    };
+    let resolved = preferences.resolve().unwrap();
+    ui::appearance::bindings_restore(&other_main, &preferences);
+    expected[1] = (resolved.colors[0].color(), resolved.font_size);
+    assert_eq!(
+        snapshot!(),
+        expected,
+        "main appearance restore is root-local"
+    );
+
+    let mut unlock_theme = ui::appearance::ThemeSpec::builtin("light");
+    unlock_theme.font_size = 20.0;
+    ui::appearance::apply_unlock(&unlock, &unlock_theme);
+    expected[5] = (unlock_theme.colors[0].color(), unlock_theme.font_size);
+    assert_eq!(
+        snapshot!(),
+        expected,
+        "unlock appearance population is root-local"
+    );
+
+    // Each remaining root can be populated again without affecting any other root.
+    expected[2] = (slint::Color::from_rgb_u8(47, 149, 83), 14.0);
+    populate!(webhook, expected[2]);
+    assert_eq!(
+        snapshot!(),
+        expected,
+        "webhook Theme mutation is root-local"
+    );
+    expected[3] = (slint::Color::from_rgb_u8(53, 97, 173), 15.0);
+    populate!(share, expected[3]);
+    assert_eq!(snapshot!(), expected, "share Theme mutation is root-local");
+    expected[4] = (slint::Color::from_rgb_u8(151, 67, 179), 16.0);
+    populate!(viewer, expected[4]);
+    assert_eq!(snapshot!(), expected, "viewer Theme mutation is root-local");
+
+    populate!(main, saved_main);
+    assert_eq!(theme_pair!(main), saved_main);
+}
+
 #[test]
 fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     let surface = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-    slint::platform::set_platform(Box::new(HeadlessPlatform(surface.clone()))).unwrap();
+    slint::platform::set_platform(Box::new(HeadlessPlatform {
+        first_surface: surface.clone(),
+        first_adapter_requested: std::cell::Cell::new(false),
+    }))
+    .unwrap();
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -120,12 +327,15 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         last_pipeline_config: None,
     }));
     let window = MainWindow::new().unwrap();
-    window.set_account_authenticated(true);
+    assert_theme_globals_are_independent(&window);
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_account_authenticated(true);
     wire_signals(&window, &state);
-    ui::chat_media::wire(&window, &state);
+    ui::chat::media::runtime::wire(&window, &state);
     let sync = || {
         let s = state.borrow();
-        ui::bridge::sync_ui(
+        ui::app::bridge::sync_ui(
             &window,
             &s.ui,
             &s.identity.pubkey_hex,
@@ -135,11 +345,16 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     };
     sync();
     // The local user must be listed as online, matching the status in the user panel.
-    let members = window.get_members();
+    let members = window.global::<crate::ui::slint::ChatState>().get_members();
     assert_eq!(members.row_count(), 1);
     let me = members.row_data(0).unwrap();
     assert!(me.is_own);
-    assert_eq!(me.status, window.get_user_status());
+    assert_eq!(
+        me.status,
+        window
+            .global::<crate::ui::slint::SessionState>()
+            .get_user_status()
+    );
     assert_eq!(me.presence, "online");
     window.show().unwrap();
     let scale = snapshot_scale();
@@ -156,20 +371,47 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         .collect();
     let chat_photo =
         slint::Image::from_rgba8(SharedPixelBuffer::clone_from_slice(&photo_bytes, 160, 100));
-    let original_row = window.get_messages().row_data(0).unwrap();
+    let original_row = window
+        .global::<crate::ui::slint::ChatState>()
+        .get_messages()
+        .row_data(0)
+        .unwrap();
     let mut media_row = original_row.clone();
     media_row.media_image = chat_photo.clone();
     media_row.media_ready = true;
     media_row.media_ratio = 1.6;
-    window.get_messages().set_row_data(0, media_row);
-    window.set_pending_image(chat_photo);
-    window.set_has_pending_image(true);
-    window.set_image_status("Image ready. Send it to this channel or cancel.".into());
+    window
+        .global::<crate::ui::slint::ChatState>()
+        .get_messages()
+        .set_row_data(0, media_row);
+    window
+        .global::<crate::ui::slint::ChatState>()
+        .set_pending_image(chat_photo);
+    window
+        .global::<crate::ui::slint::ChatState>()
+        .set_has_pending_image(true);
+    window
+        .global::<crate::ui::slint::ChatState>()
+        .set_image_status("Image ready. Send it to this channel or cancel.".into());
     render(&window, &surface, "native-chat-image-preview");
-    window.invoke_cancel_image();
-    assert!(!window.get_has_pending_image());
-    assert!(window.get_image_status().is_empty());
-    window.get_messages().set_row_data(0, original_row);
+    window
+        .global::<crate::ui::slint::ChatState>()
+        .invoke_cancel_image();
+    assert!(
+        !window
+            .global::<crate::ui::slint::ChatState>()
+            .get_has_pending_image()
+    );
+    assert!(
+        window
+            .global::<crate::ui::slint::ChatState>()
+            .get_image_status()
+            .is_empty()
+    );
+    window
+        .global::<crate::ui::slint::ChatState>()
+        .get_messages()
+        .set_row_data(0, original_row);
     sync();
 
     // Hovering a message reveals the action bar with reply, edit, delete and reactions.
@@ -244,7 +486,12 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         "native typing must reach the draft state"
     );
     sync();
-    assert_eq!(window.get_input_text(), "я");
+    assert_eq!(
+        window
+            .global::<crate::ui::slint::ChatState>()
+            .get_input_text(),
+        "я"
+    );
     window
         .window()
         .dispatch_event(WindowEvent::KeyPressed { text: "\n".into() });
@@ -253,79 +500,171 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         .dispatch_event(WindowEvent::KeyReleased { text: "\n".into() });
     sync();
     assert!(
-        window.get_input_text().is_empty(),
+        window
+            .global::<crate::ui::slint::ChatState>()
+            .get_input_text()
+            .is_empty(),
         "Enter must send and clear the editor"
     );
 
-    window.set_input_text("черновик".into());
-    window.invoke_input_edited("черновик".into());
-    let previous_messages = window.get_messages();
+    window
+        .global::<crate::ui::slint::ChatState>()
+        .set_input_text("черновик".into());
+    window
+        .global::<crate::ui::slint::ChatState>()
+        .invoke_input_edited("черновик".into());
+    let previous_messages = window
+        .global::<crate::ui::slint::ChatState>()
+        .get_messages();
     for _ in 0..5 {
         sync();
     }
-    assert_eq!(window.get_input_text(), "черновик");
+    assert_eq!(
+        window
+            .global::<crate::ui::slint::ChatState>()
+            .get_input_text(),
+        "черновик"
+    );
     assert_eq!(state.borrow().ui.chat_input, "черновик");
     assert_eq!(
-        window.get_messages(),
+        window
+            .global::<crate::ui::slint::ChatState>()
+            .get_messages(),
         previous_messages,
         "unchanged data must not recreate list models"
     );
-    assert_eq!(window.get_messages().row_count(), 1);
+    assert_eq!(
+        window
+            .global::<crate::ui::slint::ChatState>()
+            .get_messages()
+            .row_count(),
+        1
+    );
 
-    window.set_active_tab("identity".into());
-    window.set_export_pass_input("not-clobbered".into());
-    window.invoke_open_settings();
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_active_tab("identity".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_export_pass_input("not-clobbered".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_open_settings();
     sync();
     sync();
-    assert!(window.get_settings_open());
-    assert_eq!(window.get_active_tab(), "identity");
-    assert_eq!(window.get_export_pass_input(), "not-clobbered");
+    assert!(
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .get_settings_open()
+    );
+    assert_eq!(
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .get_active_tab(),
+        "identity"
+    );
+    assert_eq!(
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .get_export_pass_input(),
+        "not-clobbered"
+    );
     // Switching native catalogs updates app messages without touching user data or drafts.
     state.borrow_mut().ui.status_msg = Some(ui::i18n::Message::with(
         "Connection lost: {reason}",
         vec![("reason", "server {reason} Settings".into())],
     ));
-    let current_theme = window.get_theme_css();
+    let current_theme = window
+        .global::<crate::ui::slint::SettingsState>()
+        .get_theme_css();
     for (locale, expected) in [
         ("ru", "Соединение потеряно: server {reason} Settings"),
         ("en", "Connection lost: server {reason} Settings"),
     ] {
         slint::select_bundled_translation(locale).expect("native locale must be bundled");
-        window.invoke_language_selected(locale.into());
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .invoke_language_selected(locale.into());
         sync();
-        assert_eq!(window.get_status_text(), expected);
-        assert_eq!(window.get_input_text(), "черновик");
-        assert_eq!(window.get_export_pass_input(), "not-clobbered");
-        assert_eq!(window.get_theme_css(), current_theme);
+        assert_eq!(
+            window
+                .global::<crate::ui::slint::SessionState>()
+                .get_status_text(),
+            expected
+        );
+        assert_eq!(
+            window
+                .global::<crate::ui::slint::ChatState>()
+                .get_input_text(),
+            "черновик"
+        );
+        assert_eq!(
+            window
+                .global::<crate::ui::slint::SettingsState>()
+                .get_export_pass_input(),
+            "not-clobbered"
+        );
+        assert_eq!(
+            window
+                .global::<crate::ui::slint::SettingsState>()
+                .get_theme_css(),
+            current_theme
+        );
         render(&window, &surface, &format!("settings-identity-{locale}"));
-        window.set_active_tab("appearance".into());
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .set_active_tab("appearance".into());
         render(&window, &surface, &format!("settings-appearance-{locale}"));
-        window.set_active_tab("identity".into());
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .set_active_tab("identity".into());
     }
     state.borrow_mut().ui.status_msg = None;
-    window.set_active_tab("audio".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_active_tab("audio".into());
     render(&window, &surface, "native-settings");
-    window.invoke_close_settings();
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_close_settings();
     sync();
 
     // Built-ins affect actual native settings and persist in controller state.
-    window.invoke_open_settings();
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_open_settings();
     sync();
-    window.set_active_tab("appearance".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_active_tab("appearance".into());
     for mode in ui::appearance::BUILTIN_THEME_IDS {
-        window.invoke_theme_selected(mode.into());
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .invoke_theme_selected(mode.into());
         assert_eq!(state.borrow().ui.appearance.mode, mode);
         let expected = ui::appearance::ThemeSpec::builtin(mode).colors[0].color();
         assert_eq!(window.global::<ui::slint::Theme>().get_bg_base(), expected);
         render(&window, &surface, &format!("settings-{mode}"));
     }
-    window.invoke_theme_selected("dark".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_theme_selected("dark".into());
     let saved_background = window.global::<ui::slint::Theme>().get_bg_base();
-    window.invoke_theme_selected("custom".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_theme_selected("custom".into());
     let custom_css = include_str!("../../examples/themes/forest.css");
-    window.set_theme_css(custom_css.into());
-    window.invoke_preview_theme(custom_css.into());
-    assert!(window.get_theme_preview());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_theme_css(custom_css.into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_preview_theme(custom_css.into());
+    assert!(
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .get_theme_preview()
+    );
     assert_eq!(
         state.borrow().ui.appearance.mode,
         "dark",
@@ -337,29 +676,54 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         custom_background
     );
     render(&window, &surface, "settings-custom");
-    window.invoke_close_settings();
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_close_settings();
     sync();
     assert_eq!(
         window.global::<ui::slint::Theme>().get_bg_base(),
         saved_background
     );
-    assert!(!window.get_theme_preview());
-    window.invoke_open_settings();
+    assert!(
+        !window
+            .global::<crate::ui::slint::SettingsState>()
+            .get_theme_preview()
+    );
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_open_settings();
     sync();
-    window.set_active_tab("appearance".into());
-    window.invoke_theme_selected("custom".into());
-    window.invoke_apply_theme(custom_css.into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_active_tab("appearance".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_theme_selected("custom".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_apply_theme(custom_css.into());
     assert_eq!(state.borrow().ui.appearance.mode, "custom");
-    window.invoke_preview_theme(":root { --vnox-bg: url(file:///no); }".into());
-    assert!(!window.get_theme_error().is_empty());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_preview_theme(":root { --vnox-bg: url(file:///no); }".into());
+    assert!(
+        !window
+            .global::<crate::ui::slint::SettingsState>()
+            .get_theme_error()
+            .is_empty()
+    );
     assert_eq!(
         window.global::<ui::slint::Theme>().get_bg_base(),
         custom_background,
         "invalid CSS must leave the palette intact"
     );
-    window.invoke_reset_theme();
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_reset_theme();
     assert_eq!(state.borrow().ui.appearance.mode, "black");
-    window.set_active_tab("identity".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_active_tab("identity".into());
     let rgba = (0..320 * 240)
         .flat_map(|i| {
             let x = (i % 320) as u8;
@@ -370,32 +734,79 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     let photo = slint::Image::from_rgba8(
         slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, 320, 240),
     );
-    window.set_own_avatar(photo.clone());
-    window.set_has_avatar(true);
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_own_avatar(photo.clone());
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_has_avatar(true);
     render(&window, &surface, "settings-profile");
-    window.set_avatar_source(photo.clone());
-    window.set_avatar_source_width(320.0);
-    window.set_avatar_source_height(240.0);
-    window.set_avatar_zoom(1.2);
-    window.set_avatar_offset_x(0.1);
-    window.set_avatar_crop_open(true);
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_avatar_source(photo.clone());
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_avatar_source_width(320.0);
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_avatar_source_height(240.0);
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_avatar_zoom(1.2);
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_avatar_offset_x(0.1);
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_avatar_crop_open(true);
     for locale in ["ru", "en"] {
-        window.invoke_language_selected(locale.into());
-        assert_eq!(window.get_avatar_zoom(), 1.2);
-        assert_eq!(window.get_avatar_offset_x(), 0.1);
-        assert_eq!(window.get_own_avatar(), photo);
-        assert!(window.get_avatar_crop_open());
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .invoke_language_selected(locale.into());
+        assert_eq!(
+            window
+                .global::<crate::ui::slint::SessionState>()
+                .get_avatar_zoom(),
+            1.2
+        );
+        assert_eq!(
+            window
+                .global::<crate::ui::slint::SessionState>()
+                .get_avatar_offset_x(),
+            0.1
+        );
+        assert_eq!(
+            window
+                .global::<crate::ui::slint::SessionState>()
+                .get_own_avatar(),
+            photo
+        );
+        assert!(
+            window
+                .global::<crate::ui::slint::SessionState>()
+                .get_avatar_crop_open()
+        );
         render(&window, &surface, &format!("avatar-cropper-{locale}"));
     }
     render(&window, &surface, "avatar-cropper");
-    window.invoke_cancel_avatar();
-    assert!(!window.get_avatar_crop_open());
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .invoke_cancel_avatar();
+    assert!(
+        !window
+            .global::<crate::ui::slint::SessionState>()
+            .get_avatar_crop_open()
+    );
     assert_eq!(
-        window.get_own_avatar(),
+        window
+            .global::<crate::ui::slint::SessionState>()
+            .get_own_avatar(),
         photo,
         "cancel must retain the current avatar"
     );
-    window.invoke_close_settings();
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_close_settings();
     sync();
 
     state
@@ -410,17 +821,30 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
             other_account_id: String::new(),
             pending_message: None,
         });
-    window.invoke_dm_selected("stable-dm-id".into());
+    window
+        .global::<crate::ui::slint::HomeState>()
+        .invoke_dm_selected("stable-dm-id".into());
     sync();
-    assert!(window.get_is_dm());
-    assert!(window.get_show_chat());
-    assert!(window.get_input_text().is_empty());
+    assert!(window.global::<crate::ui::slint::ChatState>().get_is_dm());
+    assert!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_show_chat()
+    );
+    assert!(
+        window
+            .global::<crate::ui::slint::ChatState>()
+            .get_input_text()
+            .is_empty()
+    );
     state.borrow_mut().ui.dm_conversations[0].e2ee_enabled = true;
     state
         .borrow_mut()
         .ui
         .remember_draft("encrypted draft".into());
-    window.invoke_send_message("".into(), "encrypted draft".into());
+    window
+        .global::<crate::ui::slint::ChatState>()
+        .invoke_send_message("".into(), "encrypted draft".into());
     assert_eq!(
         state.borrow().ui.chat_input,
         "encrypted draft",
@@ -429,9 +853,16 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     assert!(state.borrow().ui.status_msg.is_some());
     state.borrow_mut().ui.status_msg = None;
     state.borrow_mut().ui.dm_conversations[0].e2ee_enabled = false;
-    window.invoke_channel_selected("general".into());
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_channel_selected("general".into());
     sync();
-    assert_eq!(window.get_input_text(), "черновик");
+    assert_eq!(
+        window
+            .global::<crate::ui::slint::ChatState>()
+            .get_input_text(),
+        "черновик"
+    );
     {
         let mut state = state.borrow_mut();
         state.ui.voice_target = Some("lounge".into());
@@ -440,12 +871,30 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         };
         state.ui.local_speaking = true;
     }
-    window.invoke_show_voice_view();
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_show_voice_view();
     sync();
-    assert!(window.get_show_voice());
-    assert!(window.get_voice_connected());
-    assert!(window.get_local_speaking());
-    let own_voice = window.get_voice_members().row_data(0).unwrap();
+    assert!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_show_voice()
+    );
+    assert!(
+        window
+            .global::<crate::ui::slint::VoiceState>()
+            .get_voice_connected()
+    );
+    assert!(
+        window
+            .global::<crate::ui::slint::VoiceState>()
+            .get_local_speaking()
+    );
+    let own_voice = window
+        .global::<crate::ui::slint::VoiceState>()
+        .get_voice_members()
+        .row_data(0)
+        .unwrap();
     assert!(own_voice.is_own);
     assert!(
         own_voice.speaking,
@@ -459,51 +908,87 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         .into_iter()
         .chain(["custom"])
     {
-        window.invoke_theme_selected(mode.into());
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .invoke_theme_selected(mode.into());
         if mode == "custom" {
-            window.set_theme_css(forest.into());
-            window.invoke_apply_theme(forest.into());
+            window
+                .global::<crate::ui::slint::SettingsState>()
+                .set_theme_css(forest.into());
+            window
+                .global::<crate::ui::slint::SettingsState>()
+                .invoke_apply_theme(forest.into());
         }
-        window.invoke_show_voice_view();
+        window
+            .global::<crate::ui::slint::NavState>()
+            .invoke_show_voice_view();
         sync();
         render(&window, &surface, &format!("theme-{mode}-voice"));
-        window.invoke_channel_selected("general".into());
+        window
+            .global::<crate::ui::slint::NavState>()
+            .invoke_channel_selected("general".into());
         sync();
         window.window().dispatch_event(WindowEvent::PointerMoved {
             position: slint::LogicalPosition::new(700.0, 120.0),
         });
         render(&window, &surface, &format!("theme-{mode}-chat"));
-        window.invoke_show_friends_view();
+        window
+            .global::<crate::ui::slint::NavState>()
+            .invoke_show_friends_view();
         sync();
         render(&window, &surface, &format!("theme-{mode}-friends"));
-        window.invoke_channel_selected("general".into());
+        window
+            .global::<crate::ui::slint::NavState>()
+            .invoke_channel_selected("general".into());
         sync();
     }
-    window.invoke_reset_theme();
-    window.invoke_show_voice_view();
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .invoke_reset_theme();
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_show_voice_view();
     sync();
-    window.invoke_channel_selected("general".into());
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_channel_selected("general".into());
     sync();
-    assert!(window.get_show_chat());
     assert!(
-        window.get_voice_connected(),
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_show_chat()
+    );
+    assert!(
+        window
+            .global::<crate::ui::slint::VoiceState>()
+            .get_voice_connected(),
         "text navigation must retain the local voice state"
     );
     state.borrow_mut().ui.conn = ConnState::Disconnected;
     sync();
-    window.set_address_input("127.0.0.1:7600".into());
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_address_input("127.0.0.1:7600".into());
     render(&window, &surface, "native-connect");
-    window.set_settings_open(true);
-    window.set_active_tab("appearance".into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_settings_open(true);
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_active_tab("appearance".into());
     for mode in ["black", "light"] {
-        window.invoke_theme_selected(mode.into());
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .invoke_theme_selected(mode.into());
         for width in [1024, 1280, 1920] {
             surface.set_size(PhysicalSize::new(width * scale, 800 * scale));
             render(&window, &surface, &format!("theme-grid-{mode}-{width}"));
         }
     }
     // Synthetic node administrator: no real Central account or gateway is used.
-    window.set_settings_open(false);
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_settings_open(false);
     surface.set_size(PhysicalSize::new(1280 * scale, 800 * scale));
     {
         let mut s = state.borrow_mut();
@@ -523,27 +1008,54 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         s.ui.browsing_dms = false;
     }
     sync();
-    assert!(window.get_node_admin());
+    assert!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_node_admin()
+    );
     render(&window, &surface, "node-admin-sidebar");
-    window.invoke_open_channel_menu("".into(), 300.0, 120.0);
-    sync();
-    assert!(window.get_management_menu_open());
-    window.invoke_management_menu_chosen("voice".into());
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_open_channel_menu("".into(), 300.0, 120.0);
     sync();
     assert!(
-        window.get_channel_admin_open(),
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_management_menu_open()
+    );
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_management_menu_chosen("voice".into());
+    sync();
+    assert!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_open(),
         "the create menu must open the voice dialog"
     );
-    assert_eq!(window.get_channel_admin_kind(), "voice");
-    window.invoke_channel_admin_name_edited("QA voice room".into());
+    assert_eq!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_kind(),
+        "voice"
+    );
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_channel_admin_name_edited("QA voice room".into());
     sync();
     render(&window, &surface, "node-admin-create-voice");
-    window.invoke_channel_admin_submit();
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_channel_admin_submit();
     sync();
-    assert!(window.get_channel_admin_busy());
+    assert!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_busy()
+    );
     {
         let mut s = state.borrow_mut();
-        ui::channel_admin::receive(
+        ui::dialogs::server::channels::receive(
             &mut s.ui,
             &crate::proto::types::NetEvent::Error {
                 code: 1,
@@ -552,43 +1064,98 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         );
     }
     sync();
-    assert!(!window.get_channel_admin_busy());
-    assert_eq!(window.get_channel_admin_name(), "QA voice room");
-    assert!(!window.get_channel_admin_error().is_empty());
+    assert!(
+        !window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_busy()
+    );
+    assert_eq!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_name(),
+        "QA voice room"
+    );
+    assert!(
+        !window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_error()
+            .is_empty()
+    );
     render(&window, &surface, "node-admin-error");
-    window.invoke_channel_admin_cancel();
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_channel_admin_cancel();
     sync();
     render(&window, &surface, "node-admin-before-rename");
-    window.invoke_rename_global_channel("general".into());
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_rename_global_channel("general".into());
     sync();
-    assert!(window.get_channel_admin_open());
+    assert!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_open()
+    );
     render(&window, &surface, "node-admin-rename");
-    window.invoke_channel_admin_cancel();
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_channel_admin_cancel();
     sync();
     render(&window, &surface, "node-admin-before-delete");
-    window.invoke_delete_global_channel("general".into());
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_delete_global_channel("general".into());
     sync();
-    assert!(window.get_channel_admin_open());
     assert!(
-        !window.get_channel_admin_busy(),
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_open()
+    );
+    assert!(
+        !window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_busy(),
         "opening delete must only ask for confirmation"
     );
     render(&window, &surface, "node-admin-delete-confirm");
-    window.invoke_channel_admin_cancel();
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_channel_admin_cancel();
     sync();
     render(&window, &surface, "node-admin-before-text");
-    window.invoke_open_channel_menu("".into(), 300.0, 120.0);
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_open_channel_menu("".into(), 300.0, 120.0);
     sync();
-    window.invoke_management_menu_chosen("text".into());
+    window
+        .global::<crate::ui::slint::NavState>()
+        .invoke_management_menu_chosen("text".into());
     sync();
-    assert!(window.get_channel_admin_open());
-    assert_eq!(window.get_channel_admin_kind(), "text");
+    assert!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_open()
+    );
+    assert_eq!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_kind(),
+        "text"
+    );
     render(&window, &surface, "node-admin-create-text");
     state.borrow_mut().ui.node_admin = false;
-    ui::channel_admin::tick(&mut state.borrow_mut().ui);
+    ui::dialogs::server::channels::tick(&mut state.borrow_mut().ui);
     sync();
-    assert!(!window.get_node_admin());
-    assert!(!window.get_channel_admin_open());
+    assert!(
+        !window
+            .global::<crate::ui::slint::NavState>()
+            .get_node_admin()
+    );
+    assert!(
+        !window
+            .global::<crate::ui::slint::NavState>()
+            .get_channel_admin_open()
+    );
     // Categories and forums are navigation only: they never request voice membership.
     {
         let mut s = state.borrow_mut();
@@ -606,7 +1173,9 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     }
     let mic_before = state.borrow().ui.mic_enabled;
     for id in ["cat", "forum", "odd"] {
-        window.invoke_channel_selected(id.into());
+        window
+            .global::<crate::ui::slint::NavState>()
+            .invoke_channel_selected(id.into());
         let s = state.borrow();
         assert!(
             s.ui.pending_voice_join.is_none(),
@@ -643,7 +1212,11 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
             .collect();
     }
     sync();
-    assert!(window.get_show_forum());
+    assert!(
+        window
+            .global::<crate::ui::slint::NavState>()
+            .get_show_forum()
+    );
     render(&window, &surface, "forum-topics");
     {
         let mut s = state.borrow_mut();
@@ -652,7 +1225,11 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         s.ui.forum.edit_body("Первое сообщение темы.".into());
     }
     sync();
-    assert!(window.get_forum_creating());
+    assert!(
+        window
+            .global::<crate::ui::slint::ChatState>()
+            .get_forum_creating()
+    );
     render(&window, &surface, "forum-create");
     {
         let mut s = state.borrow_mut();

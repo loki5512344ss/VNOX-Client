@@ -1,4 +1,3 @@
-
 use super::{ConnState, NetEvent, SoundEvent, UiState, VoiceUiState, sound_for_event};
 
 fn connected_ui() -> UiState {

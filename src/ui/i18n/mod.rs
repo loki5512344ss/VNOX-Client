@@ -177,44 +177,54 @@ impl std::fmt::Display for Message {
 }
 pub fn wire(window: &super::slint::MainWindow, persist: bool) {
     use slint::ComponentHandle;
-    window.set_language_choice(Preferences::load().choice().into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_language_choice(Preferences::load().choice().into());
     set_language(current());
     let weak = window.as_weak();
-    window.on_language_selected(move |choice| {
-        let prefs = Preferences {
-            language: choice.to_string(),
-        };
-        if !matches!(choice.as_str(), "system" | "ru" | "en") {
-            return;
-        }
-        if persist && let Err(error) = prefs.save() {
-            tracing::warn!(%error, "could not save language preference");
-            if let Some(window) = weak.upgrade() {
-                window.set_theme_error(
-                    format(
-                        "Could not save language preference: {error}",
-                        &[("error", error.to_string())],
-                    )
-                    .into(),
-                );
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .on_language_selected(move |choice| {
+            let prefs = Preferences {
+                language: choice.to_string(),
+            };
+            if !matches!(choice.as_str(), "system" | "ru" | "en") {
+                return;
             }
-            return;
-        }
-        set_language(prefs.resolve());
-        if let Some(window) = weak.upgrade() {
-            window.set_language_choice(prefs.choice().into());
-            // Transient validation messages belong to the previous edit. Drafts and inputs stay intact.
-            window.set_theme_error("".into());
-            window.set_theme_status("".into());
-            window.set_avatar_error("".into());
-            super::chat_media::refresh_language(&window);
-        }
-    });
+            if persist && let Err(error) = prefs.save() {
+                tracing::warn!(%error, "could not save language preference");
+                if let Some(window) = weak.upgrade() {
+                    window
+                        .global::<crate::ui::slint::SettingsState>()
+                        .set_theme_error(
+                            format(
+                                "Could not save language preference: {error}",
+                                &[("error", error.to_string())],
+                            )
+                            .into(),
+                        );
+                }
+                return;
+            }
+            set_language(prefs.resolve());
+            if let Some(window) = weak.upgrade() {
+                window
+                    .global::<crate::ui::slint::SettingsState>()
+                    .set_language_choice(prefs.choice().into());
+                // Transient validation messages belong to the previous edit. Drafts and inputs stay intact.
+                window
+                    .global::<crate::ui::slint::SettingsState>()
+                    .set_theme_error("".into());
+                window
+                    .global::<crate::ui::slint::SettingsState>()
+                    .set_theme_status("".into());
+                window
+                    .global::<crate::ui::slint::SessionState>()
+                    .set_avatar_error("".into());
+                crate::ui::chat::media::runtime::refresh_language(&window);
+            }
+        });
 }
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__i18n__mod__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__i18n__mod__tests.rs"]
+mod tests;

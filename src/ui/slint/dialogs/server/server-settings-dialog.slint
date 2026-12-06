@@ -1,0 +1,66 @@
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { ThemeEditor } from "../../common/atoms/input/theme-editor.slint";
+import { ThemeInput } from "../../common/atoms/input/theme-input.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { NavState } from "../../nav/nav-state.slint";
+
+export component ServerSettingsDialog inherits Rectangle {
+    callback save(); callback reload(); callback close();
+    callback create(string); callback rename(string); callback remove(string);
+    background: Theme.overlay;
+    TouchArea { }
+    keyboard := FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => {if event.text == Key.Escape {NavState.server-settings-close();return accept;} return reject;}
+        Rectangle {
+            x: (root.width - self.width) / 2; y: 24px;
+            width: Math.min(700px,root.width - 40px); height: root.height - 48px;
+            background: Theme.bg-surface; border-radius: 12px; border-width: 1px; border-color: Theme.border;
+            VerticalLayout {
+                padding: 22px; spacing: 14px;
+                HorizontalLayout {
+                    Text {text:@tr("Server settings");color:Theme.text-primary;font-size:Theme.font-size + 5px;font-weight:600;horizontal-stretch:1;vertical-alignment:center;}
+                    ActionButton{text:@tr("Close");icon:"x";quiet:true;clicked=>{NavState.server-settings-close();}}
+                }
+                Text {text:@tr("Changes apply to everyone on this server.");color:Theme.text-muted;font-size:Theme.font-size - 3px;wrap:word-wrap;}
+                Flickable {
+                    content-width:self.width;
+                    VerticalLayout {
+                        spacing:10px;
+                        Text{text:@tr("Server name");color:Theme.text-secondary;font-size:Theme.font-size - 2px;}
+                        ThemeInput {read-only:NavState.server-settings-busy;text<=>NavState.server-name-draft;edited(value)=>{NavState.server-name-edited(value);}accepted=>{if !NavState.server-settings-busy && NavState.server-settings-loaded {NavState.server-settings-save();}}}
+                        Text{text:@tr("Description");color:Theme.text-secondary;font-size:Theme.font-size - 2px;}
+                        ThemeEditor {monospace:false;read-only:NavState.server-settings-busy;text<=>NavState.server-description-draft;height:100px;edited(value)=>{if !NavState.server-settings-busy {NavState.server-description-edited(value);}}}
+                        HorizontalLayout {
+                            spacing:10px;
+                            ActionButton{text:@tr("Reload");clicked=>{if !NavState.server-settings-busy{NavState.server-settings-reload();}}}
+                            Rectangle{horizontal-stretch:1;}
+                            if NavState.server-settings-loaded && !NavState.server-settings-busy :ActionButton{text:@tr("Save changes");icon:"check";labeled:true;primary:true;clicked=>{NavState.server-settings-save();}}
+                        }
+                        Text{text:NavState.server-settings-busy ? @tr("Waiting for the server…") :NavState.server-settings-error;color:NavState.server-settings-error!=""?Theme.danger:Theme.text-muted;font-size:Theme.font-size - 3px;wrap:word-wrap;}
+                        Rectangle{height:1px;background:Theme.border;}
+                        Text{text:@tr("Channels and categories");color:Theme.text-primary;font-size:Theme.font-size + 1px;font-weight:600;}
+                        HorizontalLayout {
+                            spacing:8px;
+                            ActionButton{text:@tr("Text");icon:"hash";labeled:true;clicked=>{NavState.create-global-channel("text");}}
+                            ActionButton{text:@tr("Voice");icon:"volume-2";labeled:true;clicked=>{NavState.create-global-channel("voice");}}
+                            if NavState.node-structure:ActionButton{text:@tr("Category");icon:"folder";labeled:true;clicked=>{NavState.create-global-channel("category");}}
+                            if NavState.node-forums:ActionButton{text:@tr("Forum");icon:"messages-square";labeled:true;clicked=>{NavState.create-global-channel("forum");}}
+                            Rectangle{horizontal-stretch:1;}
+                        }
+                        for channel in NavState.channels:Rectangle {
+                            visible:channel.is-global;height:self.visible?38px:0px;
+                            background:Theme.bg-interactive;border-radius:5px;
+                            HorizontalLayout {
+                                padding-left:10px;padding-right:6px;spacing:8px;
+                                Text{text:channel.name;color:Theme.text-primary;vertical-alignment:center;overflow:elide;horizontal-stretch:1;font-size:Theme.font-size - 2px;}
+                                ActionButton{text:@tr("Rename channel");icon:"pencil";quiet:true;clicked=>{NavState.rename-global-channel(channel.channel_id);}}
+                                ActionButton{text:@tr("Delete channel");icon:"trash-2";danger:true;quiet:true;clicked=>{NavState.delete-global-channel(channel.channel_id);}}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

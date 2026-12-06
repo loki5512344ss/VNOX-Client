@@ -1,5 +1,7 @@
-
-use super::{MAX_FRAMES, MAX_REMOTE_ENCODED_BYTES, decode, dimensions, encode_clipboard_png, image_url, public_ip, validate_url};
+use super::{
+    MAX_FRAMES, MAX_REMOTE_ENCODED_BYTES, decode, dimensions, encode_clipboard_png, image_url,
+    public_ip, validate_url,
+};
 
 #[test]
 fn extracts_https_images_without_treating_paths_as_urls() {

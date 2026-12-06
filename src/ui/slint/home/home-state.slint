@@ -1,0 +1,19 @@
+import { FriendItem, DmItem } from "../common/types/structs.slint";
+
+export global HomeState {
+    in-out property <[DmItem]> dm-conversations;
+    in-out property <string> active-dm-id;
+    in-out property <[FriendItem]> friends;
+    in-out property <[FriendItem]> pending-requests;
+    in-out property <[string]> blocked-users;
+    in-out property <string> friends-active-tab;
+    in-out property <int> friends-online-count: -1;
+    in-out property <string> add-friend-input;
+    callback friends-tab-changed(string);
+    callback dm-selected(string);
+    callback add-friend(string);
+    callback accept-friend(string);
+    callback decline-friend(string);
+    callback remove-friend(string);
+    callback start-dm(string);
+}

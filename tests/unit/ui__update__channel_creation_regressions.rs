@@ -1,4 +1,6 @@
-use super::{NetEvent, UiState, VoiceUiState, channel_state_confirms_join, chat_handle};
+use super::{NetEvent, UiState, chat_handle};
+use crate::ui::nav::events::channel_state_confirms_join;
+use crate::ui::state::VoiceUiState;
 
 fn state_event(id: &str, kind: &str) -> NetEvent {
     NetEvent::ChannelState {

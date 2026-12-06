@@ -107,15 +107,15 @@ pub struct UiState {
     pub vad_mode_chosen: bool,
 
     pub auto_reconnect: bool,
-    pub connection: crate::ui::connection::Preferences,
+    pub connection: crate::ui::dialogs::connect::Preferences,
 
     pub private_mode: bool,
     pub node_admin: bool,
     pub node_settings_supported: bool,
     pub channel_structure_supported: bool,
-    pub server_settings: crate::ui::server_settings::ServerSettingsState,
+    pub server_settings: crate::ui::dialogs::server::settings::ServerSettingsState,
     pub collapsed_categories: std::collections::HashSet<String>,
-    pub channel_admin: crate::ui::channel_admin::AdminState,
+    pub channel_admin: crate::ui::dialogs::server::channels::AdminState,
 
     pub guilds: Vec<super::GuildState>,
     pub active_guild_id: Option<String>,

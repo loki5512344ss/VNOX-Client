@@ -1,4 +1,4 @@
-use super::{Message};
+use super::Message;
 
 use crate::ui::i18n::{Language, text_in};
 

@@ -137,9 +137,5 @@ pub fn wire(window: &MainWindow) {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/ui__emoji__mod__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/ui__emoji__mod__tests.rs"]
+mod tests;

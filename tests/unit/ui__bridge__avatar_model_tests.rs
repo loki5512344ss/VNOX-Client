@@ -5,11 +5,16 @@ fn empty_avatars_do_not_replace_unchanged_message_and_member_models() {
         &message,
         &super::MessageItem::default()
     ));
-    let member = super::MemberItem::default();
-    assert!(super::same_member(&member, &super::MemberItem::default()));
-    let changed = super::MemberItem {
+    let member = crate::ui::slint::MemberItem::default();
+    assert!(crate::ui::chat::models::members::same_member(
+        &member,
+        &crate::ui::slint::MemberItem::default()
+    ));
+    let changed = crate::ui::slint::MemberItem {
         has_avatar: true,
         ..Default::default()
     };
-    assert!(!super::same_member(&member, &changed));
+    assert!(!crate::ui::chat::models::members::same_member(
+        &member, &changed
+    ));
 }

@@ -1,0 +1,26 @@
+import { ActionButton } from "../../buttons/action-button.slint";
+import { DeviceList } from "device-list.slint";
+
+export component AudioDeviceButton inherits Rectangle {
+    in property <string> text;
+    in property <string> icon;
+    in property <bool> danger;
+    in property <[string]> model;
+    in property <int> current-index;
+    in property <string> heading;
+    callback clicked();
+    callback refresh();
+    callback chosen(int);
+    width: 46px; height: 32px;
+    HorizontalLayout {
+        spacing: 0;
+        ActionButton { text: root.text; icon: root.icon; danger: root.danger; width: 30px; clicked => { root.clicked(); } right-clicked => { root.refresh(); devices.show(); } }
+        ActionButton { text: root.heading; icon: "chevron-down"; width: 16px; clicked => { root.refresh(); devices.show(); } right-clicked => { root.refresh(); devices.show(); } }
+    }
+    devices := PopupWindow {
+        width: 310px;
+        height: Math.min(root.model.length * 39px + 56px, 310px);
+        x: root.width - self.width; y: -self.height - 8px;
+        DeviceList { model: root.model; heading: root.heading; current-index: root.current-index; chosen(index) => { root.chosen(index); devices.close(); } }
+    }
+}

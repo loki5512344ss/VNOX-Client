@@ -1,0 +1,81 @@
+import { ActionButton } from "../../../common/atoms/buttons/action-button.slint";
+import { AudioSlider } from "../../../common/atoms/input/audio-slider.slint";
+import { Theme } from "../../../common/theme/theme.slint";
+import { SettingsState } from "../../settings-state.slint";
+
+component SoundToggle inherits Rectangle {
+    in property <string> label;
+    in property <string> detail;
+    in-out property <bool> checked;
+    in property <bool> enabled: true;
+    callback toggled();
+    height: 46px;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checked: root.checked;
+    HorizontalLayout {
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center; spacing: 2px; horizontal-stretch: 1;
+            Text { text: root.label; color: root.enabled ? Theme.text-primary : Theme.text-disabled; font-size: Math.max(Theme.font-size - 2px, 11px); }
+            Text { text: root.detail; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); overflow: elide; }
+        }
+        ActionButton {
+            text: root.checked ? "✓" : "○"; width: 34px; height: 30px; quiet: true;
+            clicked => { if root.enabled { root.checked = !root.checked; root.toggled(); } }
+        }
+    }
+}
+
+export component SoundSettings inherits Rectangle {
+    VerticalLayout {
+        spacing: 0;
+        alignment: start;
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 26px; }
+        Text { text: @tr("Sounds"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        Text { text: @tr("Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 14px; }
+        SoundToggle {
+            label: @tr("Play sounds");
+            detail: @tr("Master switch, also covers connection and error tones");
+            checked <=> SettingsState.sounds-enabled;
+            toggled => { SettingsState.sound-settings-changed(SettingsState.sounds-enabled, SettingsState.sounds-volume, SettingsState.sounds-voice-room, SettingsState.sounds-messages, SettingsState.sounds-mentions); }
+        }
+        SoundToggle {
+            label: @tr("Voice room");
+            detail: @tr("Joining, leaving, microphone and sound on or off");
+            enabled: SettingsState.sounds-enabled;
+            checked <=> SettingsState.sounds-voice-room;
+            toggled => { SettingsState.sound-settings-changed(SettingsState.sounds-enabled, SettingsState.sounds-volume, SettingsState.sounds-voice-room, SettingsState.sounds-messages, SettingsState.sounds-mentions); }
+        }
+        SoundToggle {
+            label: @tr("Messages");
+            detail: @tr("New messages in chats you are not looking at");
+            enabled: SettingsState.sounds-enabled;
+            checked <=> SettingsState.sounds-messages;
+            toggled => { SettingsState.sound-settings-changed(SettingsState.sounds-enabled, SettingsState.sounds-volume, SettingsState.sounds-voice-room, SettingsState.sounds-messages, SettingsState.sounds-mentions); }
+        }
+        SoundToggle {
+            label: @tr("Mentions");
+            detail: @tr("Someone mentions you or everyone");
+            enabled: SettingsState.sounds-enabled;
+            checked <=> SettingsState.sounds-mentions;
+            toggled => { SettingsState.sound-settings-changed(SettingsState.sounds-enabled, SettingsState.sounds-volume, SettingsState.sounds-voice-room, SettingsState.sounds-messages, SettingsState.sounds-mentions); }
+        }
+        Rectangle { height: 10px; }
+        HorizontalLayout {
+            spacing: 20px;
+            Text { text: @tr("Sound volume"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: Math.round(SettingsState.sounds-volume) + "%"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
+        }
+        Rectangle { height: 10px; }
+        AudioSlider { minimum: 0; maximum: 100; value <=> SettingsState.sounds-volume; changed(value) => { SettingsState.sound-settings-changed(SettingsState.sounds-enabled, SettingsState.sounds-volume, SettingsState.sounds-voice-room, SettingsState.sounds-messages, SettingsState.sounds-mentions); } }
+        Rectangle { height: 12px; }
+        HorizontalLayout {
+            ActionButton { text: @tr("Play a test sound"); quiet: true; clicked => { SettingsState.preview-sound(); } }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        Rectangle { height: 26px; }
+    }
+}

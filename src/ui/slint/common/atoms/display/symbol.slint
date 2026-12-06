@@ -1,0 +1,50 @@
+import { Theme } from "../../theme/theme.slint";
+
+export component Symbol inherits Image {
+    in property <string> kind;
+    in property <color> ink: Theme.text-secondary;
+    colorize: root.ink;
+    image-fit: contain;
+    source: kind == "mic" ? @image-url("../../../assets/icons/mic.svg") :
+        kind == "mic-off" ? @image-url("../../../assets/icons/mic-off.svg") :
+        kind == "headphones" ? @image-url("../../../assets/icons/headphones.svg") :
+        kind == "headphone-off" ? @image-url("../../../assets/icons/headphone-off.svg") :
+        kind == "settings" ? @image-url("../../../assets/icons/settings.svg") :
+        kind == "log-out" ? @image-url("../../../assets/icons/log-out.svg") :
+        kind == "pin" ? @image-url("../../../assets/icons/pin.svg") :
+        kind == "reply" ? @image-url("../../../assets/icons/reply.svg") :
+        kind == "pencil" ? @image-url("../../../assets/icons/pencil.svg") :
+        kind == "trash-2" ? @image-url("../../../assets/icons/trash-2.svg") :
+        kind == "smile" ? @image-url("../../../assets/icons/smile.svg") :
+        kind == "smile-plus" ? @image-url("../../../assets/icons/smile-plus.svg") :
+        kind == "plus" ? @image-url("../../../assets/icons/plus.svg") :
+        kind == "search" ? @image-url("../../../assets/icons/search.svg") :
+        kind == "hash" ? @image-url("../../../assets/icons/hash.svg") :
+        kind == "volume-2" ? @image-url("../../../assets/icons/volume-2.svg") :
+        kind == "phone-off" ? @image-url("../../../assets/icons/phone-off.svg") :
+        kind == "users" ? @image-url("../../../assets/icons/users.svg") :
+        kind == "house" ? @image-url("../../../assets/icons/house.svg") :
+        kind == "webhook" ? @image-url("../../../assets/icons/webhook.svg") :
+        kind == "monitor" ? @image-url("../../../assets/icons/monitor.svg") :
+        kind == "screen-share" ? @image-url("../../../assets/icons/screen-share.svg") :
+        kind == "x" ? @image-url("../../../assets/icons/x.svg") :
+        kind == "check" ? @image-url("../../../assets/icons/check.svg") :
+        kind == "chevron-down" ? @image-url("../../../assets/icons/chevron-down.svg") :
+        kind == "at-sign" ? @image-url("../../../assets/icons/at-sign.svg") :
+        kind == "user" ? @image-url("../../../assets/icons/user.svg") :
+        kind == "send" ? @image-url("../../../assets/icons/send.svg") :
+        kind == "user-plus" ? @image-url("../../../assets/icons/user-plus.svg") :
+        kind == "ban" ? @image-url("../../../assets/icons/ban.svg") :
+        kind == "circle" ? @image-url("../../../assets/icons/circle.svg") :
+        kind == "corner-down-right" ? @image-url("../../../assets/icons/corner-down-right.svg") :
+        kind == "audio-lines" ? @image-url("../../../assets/icons/audio-lines.svg") :
+        kind == "folder" ? @image-url("../../../assets/icons/folder.svg") :
+        kind == "messages-square" ? @image-url("../../../assets/icons/messages-square.svg") :
+        kind == "palette" ? @image-url("../../../assets/icons/palette.svg") :
+        kind == "key-round" ? @image-url("../../../assets/icons/key-round.svg") :
+        kind == "minus" ? @image-url("../../../assets/icons/minus.svg") :
+        kind == "shield-check" ? @image-url("../../../assets/icons/shield-check.svg") :
+        kind == "image" ? @image-url("../../../assets/icons/image.svg") :
+        kind == "bell" ? @image-url("../../../assets/icons/bell.svg") :
+        @image-url("../../../assets/icons/circle.svg");
+}
