@@ -4,10 +4,11 @@ use super::{
     slint::{ForumTopicItem, MainWindow, MessageItem},
     state::{ConnState, UiState},
 };
-use crate::{
-    AppState,
-    net::{NetCommand, NetEvent, NetHandle, wire},
-};
+use crate::AppState;
+use crate::net::NetHandle;
+use crate::proto::types::NetCommand;
+use crate::proto::types::NetEvent;
+use crate::proto::wire;
 use slint::{Model, ModelRc, SharedString, VecModel};
 pub use state::ForumState;
 use std::{cell::RefCell, rc::Rc};

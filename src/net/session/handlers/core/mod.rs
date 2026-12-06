@@ -1,0 +1,189 @@
+mod commands;
+mod olm;
+mod packets;
+mod setup;
+
+use super::{VoiceState, profile};
+use crate::crypto::identity::Identity;
+use crate::net::{SessionOptions, handshake};
+use crate::proto::payloads::{PID_PING, PingPayload};
+use crate::proto::{
+    framing,
+    types::{NetCommand, NetEvent},
+    wire,
+};
+use anyhow::Result;
+use commands::command_for_session;
+use olm::drive_olm;
+use std::time::Duration;
+use tokio::sync::mpsc;
+use tokio::time::{MissedTickBehavior, interval};
+
+pub async fn session_loop(
+    identity: &Identity,
+    address: &str,
+    options: &SessionOptions,
+    channels: &mut Vec<String>,
+    restored: bool,
+    cmd_rx: &mut mpsc::Receiver<NetCommand>,
+    event_tx: &mpsc::Sender<NetEvent>,
+) -> Result<()> {
+    let setup::Established {
+        peer,
+        mut stream,
+        mut seq,
+        session_id,
+        live_profiles,
+        refresh_profiles,
+        forums,
+        lnex_phase1,
+        node_settings,
+        trust_key,
+    } = setup::establish(identity, address, options, restored, event_tx).await?;
+    let setup::InitialProfile {
+        updates: mut profile_updates,
+        proof: mut last_profile_proof,
+        pending: mut pending_profile_actions,
+    } = setup::initial_profile(
+        identity,
+        options,
+        channels,
+        live_profiles,
+        &mut stream,
+        &mut seq,
+    )
+    .await?;
+    let profile_ready = !live_profiles || last_profile_proof.is_some();
+    let (reader, mut stream) = tokio::io::split(stream);
+    let mut incoming = framing::io::Reader::new(reader);
+    let mut olm = olm::open(
+        identity,
+        options,
+        &trust_key,
+        lnex_phase1,
+        &session_id,
+        (&mut stream, &mut seq),
+        event_tx,
+    )
+    .await?;
+    let mut olm_tick = interval(Duration::from_millis(100));
+    olm_tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    let mut voice_state: Option<VoiceState> = None;
+    let mut used_voice_routes = std::collections::HashSet::new();
+    let mut voice_endpoint: Option<std::net::SocketAddr> = None;
+    let mut voice_tick = interval(Duration::from_secs(5));
+    voice_tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    let mut ping_tick = interval(Duration::from_secs(2));
+    ping_tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
+
+    let mut last_profile_refresh = profile_ready.then(std::time::Instant::now);
+    let mut profile_job = profile::RefreshTask::default();
+    if refresh_profiles && !profile_ready {
+        profile_job.task = Some(profile::refresh(identity));
+    }
+    loop {
+        if let Some(proof) = &options.admission_proof {
+            handshake::validate_supplied_proof(identity, proof)?;
+        }
+        tokio::select! {
+            _ = olm_tick.tick(), if olm.is_some() => {
+                if let Some(machine) = olm.as_mut() {
+                    let actions = machine.tick(std::time::Instant::now());
+                    drive_olm(machine, actions, &session_id, &mut stream, &mut seq, event_tx, options).await?;
+                }
+            }
+            changed = profile_updates.changed(), if refresh_profiles => {
+                if changed.is_ok() {
+                    let update = profile_updates.borrow_and_update().clone();
+                    if let Some(update) = update
+                        && update.public_key == identity.pubkey_hex && update.epoch == crate::net::account::enrollment_epoch() {
+                        if let Some(proof) = update.proof {
+                            profile::send(live_profiles, &mut stream,&mut seq,proof,&mut last_profile_proof).await?;
+                            last_profile_refresh = Some(std::time::Instant::now());
+                            profile::actions(&mut stream,&mut seq,identity,channels,&mut pending_profile_actions).await?;
+                        } else {
+                            last_profile_refresh = None;
+                            if profile_job.task.is_none() {profile_job.task=Some(profile::refresh(identity));}
+                        }
+                    }
+                }
+            }
+            result = async {
+                match profile_job.task.as_mut() {
+                    Some(task) => task.await,
+                    None => std::future::pending().await,
+                }
+            }, if refresh_profiles && profile_job.task.is_some() => {
+                profile_job.task = None;
+                let latest = crate::net::account::latest_profile().filter(|update|update.public_key == identity.pubkey_hex && update.epoch == crate::net::account::enrollment_epoch());
+                match result {
+                    Ok(Ok(proof)) => {
+                        if latest.as_ref().is_some_and(|update|update.proof.is_none()) {
+                            // A mutation committed after this HTTP refresh: obtain its newer proof.
+                            last_profile_refresh=None;profile_job.task=Some(profile::refresh(identity));continue;
+                        }
+                        let proof = latest.and_then(|update|update.proof).unwrap_or(proof);
+                        profile::send(live_profiles, &mut stream,&mut seq,proof,&mut last_profile_proof).await?;
+                    }
+                    _ => {
+                        let _=event_tx.send(NetEvent::ProfileWarning {message:"Central profile refresh failed; using last verified profile".into(),rejected_join:None}).await;
+                    }
+                }
+                last_profile_refresh=Some(std::time::Instant::now());
+                profile::actions(&mut stream,&mut seq,identity,channels,&mut pending_profile_actions).await?;
+            }
+            _ = voice_tick.tick() => { if let Some(voice)=voice_state.as_mut() {voice.keep_alive().await?;} }
+            _ = ping_tick.tick() => {
+                let ts = now_ms();
+                let payload = wire::encode(&PingPayload { timestamp: ts })?;
+                framing::write(&mut stream, PID_PING, &mut seq, &payload).await?;
+            }
+            result = incoming.next() => {
+                packets::handle(result?, packets::Context {identity, options, peer, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, lnex_phase1, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, used_voice_routes: &mut used_voice_routes}).await?;
+            }
+            cmd = cmd_rx.recv() => {
+                let cmd = match cmd {
+                    Some(command) => match command_for_session(command, &session_id) {
+                        Some(command) => Some(command),
+                        None => continue,
+                    },
+                    None => None,
+                };
+                if commands::handle(cmd, commands::Context {identity, options, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, lnex_phase1, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, forums, refresh_profiles, profile_job: &mut profile_job, pending_profile_actions: &mut pending_profile_actions, last_profile_refresh: &mut last_profile_refresh}).await? { return Ok(()); }
+            }
+        }
+    }
+}
+
+pub(super) fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64
+}
+
+pub(super) fn uuid_v4() -> String {
+    uuid::Uuid::new_v4().to_string()
+}
+
+pub(super) fn track_channel(channels: &mut Vec<String>, channel_id: &str) {
+    if !channels.iter().any(|c| c == channel_id) {
+        channels.push(channel_id.to_string());
+    }
+}
+
+#[cfg(test)]
+mod session_fence_tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/net__session__handlers__core__session_fence_tests.rs"
+    ));
+}
+
+#[cfg(test)]
+mod olm_session_tests {
+    include!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/unit/olm_session.rs"
+    ));
+}

@@ -14,7 +14,7 @@ fn state_event(id: &str, kind: &str) -> NetEvent {
 }
 #[tokio::test]
 async fn create_and_late_cancelled_create_never_join_select_or_request_receipts() {
-    let identity = crate::identity::generate("fixture");
+    let identity = crate::crypto::identity::generate("fixture");
     let trust = crate::net::trust::TrustStore::load(
         std::env::temp_dir().join(format!("vnox-admin-fixture-{}.json", uuid::Uuid::new_v4())),
     );

@@ -131,7 +131,7 @@ mod refreshed_profile_tests {
 
 impl UiState {
     /// Apply signed gateway metadata without changing any channel/device subscription.
-    pub fn apply_member_profile(&mut self, profile: crate::net::wire::ProfileUpdated) {
+    pub fn apply_member_profile(&mut self, profile: crate::proto::wire::ProfileUpdated) {
         for (device, (account, avatar)) in &mut self.member_profiles {
             if account == &profile.account_id {
                 self.user_names

@@ -145,14 +145,18 @@ mod native {
         sync::mpsc,
         time::{Duration, Instant},
     };
-    use vnox_client::{
-        media::{
-            self, AudioChoice, AudioKind, AudioSource, CaptureOptions, CaptureSession,
-            broadcast::{AvailableShare, BroadcastManager},
-            peer::{AudioTrack, Tracks},
-        },
-        net::{NetCommand, wire::MediaEvent},
-    };
+    use vnox_client::media;
+    use vnox_client::media::AudioChoice;
+    use vnox_client::media::AudioKind;
+    use vnox_client::media::AudioSource;
+    use vnox_client::media::CaptureOptions;
+    use vnox_client::media::CaptureSession;
+    use vnox_client::media::peer::AudioTrack;
+    use vnox_client::media::peer::Tracks;
+    use vnox_client::media::peer::broadcast::AvailableShare;
+    use vnox_client::media::peer::broadcast::BroadcastManager;
+    use vnox_client::proto::types::NetCommand;
+    use vnox_client::proto::wire::MediaEvent;
     thread_local! { static ACTIVE: RefCell<Weak<Controller>> = const { RefCell::new(Weak::new()) }; }
     pub fn route(event: MediaEvent) {
         ACTIVE.with(|active| {
@@ -672,7 +676,7 @@ mod message_tests {
 }
 
 /// Forward authenticated media events from the existing network/UI event pump.
-pub fn on_event(event: vnox_client::net::wire::MediaEvent) {
+pub fn on_event(event: vnox_client::proto::wire::MediaEvent) {
     #[cfg(all(target_os = "linux", feature = "screen-capture"))]
     native::route(event);
     #[cfg(not(all(target_os = "linux", feature = "screen-capture")))]

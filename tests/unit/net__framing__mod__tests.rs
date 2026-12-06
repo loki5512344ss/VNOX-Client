@@ -1,6 +1,6 @@
 use super::{HDR_SIZE, MAX_PAYLOAD, decode_frame, encode_frame};
 
-use crate::net::payloads::PID_PING;
+use crate::proto::payloads::PID_PING;
 
 #[test]
 fn encode_decode_roundtrip() {

@@ -6,11 +6,14 @@ use std::{
     process::{Child, Command, Stdio},
     time::Duration,
 };
+use vnox_client::crypto::identity;
+use vnox_client::net;
+use vnox_client::net::NetHandle;
+use vnox_client::net::trust::TrustProblem;
+use vnox_client::net::trust::TrustStore;
+use vnox_client::proto::types::NetCommand;
+use vnox_client::proto::types::NetEvent;
 use vnox_client::util::encoding::hex;
-use vnox_client::{
-    identity,
-    net::{self, NetCommand, NetEvent, NetHandle, TrustProblem, TrustStore},
-};
 
 const ISSUER: &str = "8a1495ae-7174-4d22-94a5-080f61aa1691";
 
@@ -292,7 +295,8 @@ mode = "private"
         |e| matches!(e,NetEvent::ChannelState {channel_id,..} if channel_id=="hook-fixture"),
     )
     .await;
-    use net::{WebhookOperation, wire::WebhookRequest};
+    use vnox_client::proto::types::WebhookOperation;
+    use vnox_client::proto::wire::WebhookRequest;
     alice
         .send(NetCommand::Webhook {
             operation: WebhookOperation::Create,

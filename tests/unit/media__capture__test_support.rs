@@ -5,7 +5,7 @@ impl CaptureFeed {
         let _ = self.video_tx.send(std::sync::Arc::new(frame));
     }
 
-    pub(in crate::media) fn fixture_audio(&self, frame: super::super::AudioFrame) {
+    pub(in crate::media) fn fixture_audio(&self, frame: crate::media::AudioFrame) {
         let _ = self.audio_tx.send(std::sync::Arc::new(frame));
     }
 }

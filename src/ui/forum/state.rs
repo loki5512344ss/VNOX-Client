@@ -1,4 +1,4 @@
-use crate::net::wire;
+use crate::proto::wire;
 use std::time::{Duration, Instant};
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
@@ -68,12 +68,12 @@ impl ForumState {
             || self
                 .pending
                 .as_ref()
-                .is_some_and(|p| !crate::net::forum::is_mutation(&p.request))
+                .is_some_and(|p| !crate::net::features::forum::is_mutation(&p.request))
     }
     pub fn busy(&self) -> bool {
         self.pending
             .as_ref()
-            .is_some_and(|p| crate::net::forum::is_mutation(&p.request))
+            .is_some_and(|p| crate::net::features::forum::is_mutation(&p.request))
     }
     pub fn pending(&self) -> bool {
         self.pending.is_some() || self.waiting_join.is_some()

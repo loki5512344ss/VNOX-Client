@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 
 use super::state::{DEFAULT_VOICE_MODE, UiState};
-use vnox_client::audio::devices::{self, filter};
+use vnox_client::audio::capture::devices;
+use vnox_client::audio::capture::devices::filter;
 use vnox_client::audio::sounds::SoundSettings;
 use vnox_client::util::platform::paths;
 

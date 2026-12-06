@@ -10,7 +10,7 @@ use std::f32::consts::TAU;
 use std::sync::OnceLock;
 
 use super::SoundEvent;
-use crate::audio::config::OPUS_RATE;
+use crate::audio::processing::config::OPUS_RATE;
 
 const ATTACK_MS: f32 = 6.0;
 const RELEASE_MS: f32 = 12.0;

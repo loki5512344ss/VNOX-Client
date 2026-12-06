@@ -1,6 +1,8 @@
 use super::{Controller, Error, Form, Kind, Scope};
 
-use crate::net::{NetCommand, WebhookOperation, wire::WebhookInfo};
+use crate::proto::types::NetCommand;
+use crate::proto::types::WebhookOperation;
+use crate::proto::wire::WebhookInfo;
 use std::time::{Duration, Instant};
 fn scope(channel: &str) -> Scope {
     Scope {

@@ -1,8 +1,10 @@
 use super::{
-    AuthPayload, HelloPayload, Identity, Outcome, PID_HELLO, PID_SESSION, SessionPayload,
-    TransportError, client_auth_transcript, framing, run_inner, server_hello_transcript, wire,
+    Outcome, client_auth_transcript, server_hello_transcript,
 };
-
+use crate::crypto::identity::Identity;
+use crate::proto::{framing, payloads::{AuthPayload, HelloPayload, PID_HELLO, PID_SESSION, SessionPayload}, wire};
+use crate::net::trust::TransportError;
+use super::exchange::run_inner;
 use crate::util::encoding::hex;
 use ed25519_dalek::{Signer, SigningKey};
 use tokio::io::AsyncWriteExt;
@@ -102,7 +104,7 @@ async fn fake_server_phase1(
 }
 
 fn identity() -> Identity {
-    crate::identity::generate("handshake-test")
+    crate::crypto::identity::generate("handshake-test")
 }
 
 fn provided_proof(identity: &Identity, shift: i64) -> Vec<u8> {
@@ -263,11 +265,11 @@ async fn supplied_shape_rejection_requires_account_without_tcp_or_retry() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let handle = crate::net::spawn_with_admission(
             identity.clone(),
-            crate::net::TrustStore::in_memory(),
+            crate::net::trust::TrustStore::in_memory(),
             proof,
         );
         handle
-            .send(crate::net::NetCommand::Connect {
+            .send(crate::proto::types::NetCommand::Connect {
                 address: listener.local_addr().unwrap().to_string(),
                 auto_reconnect: true,
             })
@@ -277,8 +279,8 @@ async fn supplied_shape_rejection_requires_account_without_tcp_or_retry() {
             loop {
                 if let Some(event) = handle.try_recv() {
                     match event {
-                        crate::net::NetEvent::AccountRequired => account_required = true,
-                        crate::net::NetEvent::Disconnected { will_retry, .. } => {
+                        crate::proto::types::NetEvent::AccountRequired => account_required = true,
+                        crate::proto::types::NetEvent::Disconnected { will_retry, .. } => {
                             assert!(account_required, "{case}");
                             assert!(!will_retry, "{case}");
                             break;
@@ -397,14 +399,14 @@ async fn explicit_proof_reaches_auth_unchanged_without_central_refresh() {
 async fn invalid_supplied_proofs_fail_before_auth_and_stop_retries() {
     let identity = identity();
     let mut mismatch = identity.clone();
-    mismatch.pubkey_hex = crate::identity::generate("different-key").pubkey_hex;
+    mismatch.pubkey_hex = crate::crypto::identity::generate("different-key").pubkey_hex;
     let mut proofs = vec![
         Vec::new(),
         b"garbage".to_vec(),
         vec![0; 8193],
         provided_proof(&identity, -601),
         provided_proof(&identity, 60),
-        provided_proof(&crate::identity::generate("other"), 0),
+        provided_proof(&crate::crypto::identity::generate("other"), 0),
     ];
     let mut value: serde_json::Value =
         serde_json::from_slice(&provided_proof(&identity, 0)).unwrap();
@@ -609,4 +611,4 @@ async fn empty_account_proof_is_rejected_before_auth() {
     drop(client);
     task.await.unwrap();
 }
-use super::Result;
+use anyhow::Result;

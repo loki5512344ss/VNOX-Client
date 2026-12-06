@@ -1,6 +1,7 @@
 use super::{DeviceRefresh, UiState, apply_refresh, select, sync_indexes};
 
-use vnox_client::audio::devices::{DeviceEntry, DeviceLists};
+use vnox_client::audio::capture::devices::DeviceEntry;
+use vnox_client::audio::capture::devices::DeviceLists;
 
 fn entry(id: &str, label: &str) -> DeviceEntry {
     DeviceEntry {

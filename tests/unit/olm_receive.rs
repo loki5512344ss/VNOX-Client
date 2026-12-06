@@ -1,8 +1,8 @@
-use crate::{
-    identity,
-    lifecycle::{Action, Machine, Request},
-    net::wire,
-};
+use crate::crypto::identity;
+use crate::olm_store::Action;
+use crate::olm_store::Machine;
+use crate::olm_store::Request;
+use crate::proto::wire;
 use std::time::{Duration, Instant};
 
 const OWN: &str = "ef47d733-2f39-43ac-afd7-687491c697d3";
@@ -119,7 +119,7 @@ impl Fixture {
         ) else {
             panic!("pull")
         };
-        let mut sender = crate::e2ee::OlmStore::open(
+        let mut sender = crate::crypto::store::OlmStore::open(
             directory.path().join("sender/store"),
             &sender_identity,
             "fixture",

@@ -1,4 +1,4 @@
-use super::{SessionPayload, wire};
+use crate::proto::{payloads::SessionPayload, wire};
 
 #[test]
 fn legacy_sessions_do_not_advertise_admin_and_new_flag_roundtrips() {

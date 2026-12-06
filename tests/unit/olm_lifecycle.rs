@@ -1,10 +1,10 @@
 use std::time::{Duration, Instant};
 
-use crate::{
-    identity,
-    lifecycle::{Action, Machine, Request},
-    net::wire,
-};
+use crate::crypto::identity;
+use crate::olm_store::Action;
+use crate::olm_store::Machine;
+use crate::olm_store::Request;
+use crate::proto::wire;
 
 fn fixture() -> (tempfile::TempDir, Machine, String) {
     let directory = tempfile::tempdir().unwrap();
@@ -330,11 +330,14 @@ fn restart_drains_a_second_bounded_window_of_durable_sends() {
     let other = identity::generate("recipient");
     let account = "ef47d733-2f39-43ac-afd7-687491c697d3";
     let peer_account = "22222222-2222-4222-8222-222222222222";
-    let mut store =
-        crate::e2ee::OlmStore::open(directory.path().join("olm.json"), &identity, "fixture")
-            .unwrap();
+    let mut store = crate::crypto::store::OlmStore::open(
+        directory.path().join("olm.json"),
+        &identity,
+        "fixture",
+    )
+    .unwrap();
     store.bind_account(account).unwrap();
-    let mut recipient = crate::e2ee::OlmStore::open(
+    let mut recipient = crate::crypto::store::OlmStore::open(
         directory.path().join("recipient/olm.json"),
         &other,
         "fixture",
@@ -448,9 +451,9 @@ fn retained_claim_recovery_survives_an_already_received_inbound_bootstrap() {
     let own_account = "ef47d733-2f39-43ac-afd7-687491c697d3";
     let peer_account = "22222222-2222-4222-8222-222222222222";
     let path = directory.path().join("own/store");
-    let mut own_store = crate::e2ee::OlmStore::open(&path, &identity, "fixture").unwrap();
+    let mut own_store = crate::crypto::store::OlmStore::open(&path, &identity, "fixture").unwrap();
     own_store.bind_account(own_account).unwrap();
-    let mut sender_store = crate::e2ee::OlmStore::open(
+    let mut sender_store = crate::crypto::store::OlmStore::open(
         directory.path().join("sender/store"),
         &sender_identity,
         "fixture",
@@ -583,7 +586,7 @@ fn fanout_acceptance_waits_for_every_claim_and_all_ciphertexts_survive_crash() {
     let mut keys = Vec::new();
     for index in 0..2 {
         let identity = identity::generate("fanout-recipient");
-        let mut store = crate::e2ee::OlmStore::open(
+        let mut store = crate::crypto::store::OlmStore::open(
             directory.path().join(format!("peer{index}/store")),
             &identity,
             "fixture",
@@ -706,7 +709,7 @@ fn fanout_acceptance_waits_for_every_claim_and_all_ciphertexts_survive_crash() {
         1
     );
     drop(machine); // Crash before the first send receipt or second device transport.
-    let store = crate::e2ee::OlmStore::open(&path, &identity, "fixture").unwrap();
+    let store = crate::crypto::store::OlmStore::open(&path, &identity, "fixture").unwrap();
     let pending = store.pending();
     assert_eq!(
         pending.len(),

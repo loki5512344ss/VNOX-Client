@@ -10,8 +10,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use slint::ComponentHandle;
-use vnox_client::update::settings::default_path;
-use vnox_client::update::{Layout, UpdateConfig, UpdateManager, UpdatePhase};
+use vnox_client::update::install::layout::Layout;
+use vnox_client::update::install::manager::UpdateManager;
+use vnox_client::update::install::manager::UpdatePhase;
+use vnox_client::update::install::manager::config::UpdateConfig;
+use vnox_client::update::install::settings::default_path;
 
 use crate::AppState;
 use crate::ui::i18n;

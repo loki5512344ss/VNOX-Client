@@ -1,7 +1,7 @@
 use super::{
-    AccountSummary, Identity, StoredAccount, Value, json, load_at, now, queue_revocation, save_at,
-    update_summary_at, validate_proof,
+    AccountSummary, Identity, Value, json, now, validate_proof,
 };
+use super::storage::{StoredAccount, load_at, queue_revocation, save_at, update_summary_at};
 use crate::util::encoding::hex;
 
 fn response(identity: &Identity, issued: i64, expires: i64) -> Value {
@@ -10,7 +10,7 @@ fn response(identity: &Identity, issued: i64, expires: i64) -> Value {
 }
 #[test]
 fn refreshed_website_avatar_is_persisted_and_stale_enrollment_cannot_restore_it() {
-    let identity = crate::identity::generate("profile");
+    let identity = crate::crypto::identity::generate("profile");
     let directory =
         std::env::temp_dir().join(format!("vnox-profile-test-{}", uuid::Uuid::new_v4()));
     let path = directory.join("central.json");
@@ -84,13 +84,13 @@ fn queued_revocation_atomically_disables_admission_and_preserves_retry_secret() 
 }
 #[test]
 fn rejects_other_identity_expiry_and_overlong_proof() {
-    let identity = crate::identity::generate("test");
+    let identity = crate::crypto::identity::generate("test");
     let t = now();
     assert!(validate_proof(&response(&identity, t, t + 600), &identity).is_ok());
     assert!(
         validate_proof(
             &response(&identity, t, t + 600),
-            &crate::identity::generate("other")
+            &crate::crypto::identity::generate("other")
         )
         .is_err()
     );

@@ -1,7 +1,11 @@
 use std::collections::HashMap;
 
 use vnox_client::audio::{AudioStage, IncomingVoice, PipelineConfig};
-use vnox_client::net::{ChatMsg, NetCommand, NetEvent, NetHandle, PresenceInfo};
+use vnox_client::net::NetHandle;
+use vnox_client::proto::types::ChatMsg;
+use vnox_client::proto::types::NetCommand;
+use vnox_client::proto::types::NetEvent;
+use vnox_client::proto::types::PresenceInfo;
 
 use crate::ui::state::{ChatMessage, ConnState, UiState, VoiceUiState};
 
@@ -117,7 +121,7 @@ pub fn process_net_events(state: &mut AppState) {
             }
             NetEvent::TrustProblem(problem) => {
                 use crate::ui::state::{TrustPrompt, TrustPromptKind};
-                use vnox_client::net::TrustProblem;
+                use vnox_client::net::trust::TrustProblem;
                 state.ui.trust_prompt = Some(match problem {
                     TrustProblem::Untrusted {
                         address,
@@ -1222,7 +1226,7 @@ fn status_handle(ui: &mut UiState, _net: &NetHandle, event: NetEvent) {
 
 pub fn pipeline_config(channel_id: &str, state: &AppState) -> PipelineConfig {
     PipelineConfig {
-        channel_key: vnox_client::net::voice::channel_key(channel_id),
+        channel_key: vnox_client::net::features::voice::channel_key(channel_id),
         mic_device_id: state.ui.mic_device_id.clone(),
         output_device_id: state.ui.output_device_id.clone(),
         voice_bitrate_kbps: state.ui.voice_bitrate,

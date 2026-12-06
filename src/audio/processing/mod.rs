@@ -1,3 +1,5 @@
+pub mod config;
+pub mod pipeline;
 mod rnnoise;
 
 pub use rnnoise::DenoiseState;

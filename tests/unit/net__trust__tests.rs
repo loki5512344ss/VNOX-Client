@@ -1,7 +1,9 @@
 use super::{
-    PathBuf, Sha256, TrustKind, TrustStore, display_fingerprint, normalize_fingerprint,
+    TrustKind, TrustStore, display_fingerprint, normalize_fingerprint,
     parse_address, spki_fingerprint,
 };
+use sha2::{Digest, Sha256};
+use std::path::PathBuf;
 use crate::util::encoding::hex;
 
 fn temp_path() -> PathBuf {
@@ -110,4 +112,3 @@ fn public_ca_record_is_not_overwritten_and_pin_rejects_bad_hex() {
     assert_eq!(store.get("h:1").unwrap().trust, TrustKind::Ca);
     assert!(store.pin("h:1", "nothex").is_err());
 }
-use sha2::Digest;

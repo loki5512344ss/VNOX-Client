@@ -1,12 +1,10 @@
 //! Node-advertised global channel management. Gateway authorization remains authoritative.
-use crate::{
-    AppState,
-    net::{NetCommand, NetEvent},
-    ui::{
-        slint::MainWindow,
-        state::{ConnState, UiState},
-    },
-};
+use crate::AppState;
+use crate::proto::types::NetCommand;
+use crate::proto::types::NetEvent;
+use crate::ui::slint::MainWindow;
+use crate::ui::state::ConnState;
+use crate::ui::state::UiState;
 use slint::{ComponentHandle, Model};
 use std::{
     cell::RefCell,

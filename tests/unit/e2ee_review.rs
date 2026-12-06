@@ -1,7 +1,11 @@
 //! Compiled as a child of the real store module, with per-instance test hooks.
 
 use super::super::disk::SyncPoint;
+use super::state::clock::now;
 use super::*;
+use crate::crypto::identity::Identity;
+use anyhow::Result;
+use std::path::Path;
 
 const ALICE: &str = "00000000-0000-4000-8000-000000000001";
 const BOB: &str = "00000000-0000-4000-8000-000000000002";
@@ -18,13 +22,13 @@ fn device(store: &OlmStore, account: &str) -> wire::PublicDevice {
 #[test]
 fn post_rename_send_requires_successful_file_and_directory_recovery() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let identity = crate::identity::generate("alice recovery");
+    let identity = crate::crypto::identity::generate("alice recovery");
     let path = dir.path().join("alice/store");
     let mut alice = OlmStore::open(&path, &identity, "gateway")?;
     alice.bind_account(ALICE)?;
     let mut bob = OlmStore::open(
         dir.path().join("bob/store"),
-        &crate::identity::generate("bob recovery"),
+        &crate::crypto::identity::generate("bob recovery"),
         "gateway",
     )?;
     bob.bind_account(BOB)?;
@@ -60,13 +64,13 @@ fn post_rename_send_requires_successful_file_and_directory_recovery() -> Result<
 #[test]
 fn post_rename_inbox_cannot_ack_duplicate_until_recovery_barrier_succeeds() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let identity = crate::identity::generate("bob inbox recovery");
+    let identity = crate::crypto::identity::generate("bob inbox recovery");
     let path = dir.path().join("bob/store");
     let mut bob = OlmStore::open(&path, &identity, "gateway")?;
     bob.bind_account(BOB)?;
     let mut alice = OlmStore::open(
         dir.path().join("alice/store"),
-        &crate::identity::generate("alice inbox recovery"),
+        &crate::crypto::identity::generate("alice inbox recovery"),
         "gateway",
     )?;
     alice.bind_account(ALICE)?;
@@ -103,7 +107,7 @@ fn post_rename_inbox_cannot_ack_duplicate_until_recovery_barrier_succeeds() -> R
 #[test]
 fn windows_nested_store_replaces_and_reopens_with_writer_lock() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let identity = crate::identity::generate("windows durable store");
+    let identity = crate::crypto::identity::generate("windows durable store");
     let path = dir.path().join("new/scoped/device/store");
     let mut store = OlmStore::open(&path, &identity, "gateway")?;
     store.bind_account(ALICE)?;
@@ -138,7 +142,7 @@ fn retry_store(
     store.bind_account(ALICE)?;
     let mut bob = OlmStore::open(
         dir.join("bob/store"),
-        &crate::identity::generate("clock peer"),
+        &crate::crypto::identity::generate("clock peer"),
         "gateway",
     )?;
     bob.bind_account(BOB)?;
@@ -148,7 +152,7 @@ fn retry_store(
     // so the pending claim remains outstanding alongside an unconfirmed send.
     let mut other = OlmStore::open(
         dir.join("other/store"),
-        &crate::identity::generate("clock send peer"),
+        &crate::crypto::identity::generate("clock send peer"),
         "gateway",
     )?;
     other.bind_account(BOB)?;
@@ -161,7 +165,7 @@ fn retry_store(
 #[test]
 fn observed_expiry_cannot_resurrect_on_clock_rollback_in_same_handle() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let identity = crate::identity::generate("rollback");
+    let identity = crate::crypto::identity::generate("rollback");
     let start = now()?;
     let (mut store, _) = retry_store(dir.path(), &identity, start)?;
     assert_eq!(store.pending().len(), 1);
@@ -178,7 +182,7 @@ fn observed_expiry_cannot_resurrect_on_clock_rollback_in_same_handle() -> Result
 #[test]
 fn observed_expiry_survives_reopen_and_refuses_rolled_back_clock() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let identity = crate::identity::generate("reopen rollback");
+    let identity = crate::crypto::identity::generate("reopen rollback");
     let start = now()?;
     let (mut store, _) = retry_store(dir.path(), &identity, start)?;
     store.set_test_time(Some(start + 8 * DAY));
@@ -201,7 +205,7 @@ fn observed_expiry_survives_reopen_and_refuses_rolled_back_clock() -> Result<()>
 #[test]
 fn frozen_wall_clock_cannot_extend_retry_past_monotonic_seven_days() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let identity = crate::identity::generate("monotonic expiry");
+    let identity = crate::crypto::identity::generate("monotonic expiry");
     let start = now()?;
     let (store, _) = retry_store(dir.path(), &identity, start)?;
     store
@@ -222,7 +226,7 @@ fn frozen_wall_clock_cannot_extend_retry_past_monotonic_seven_days() -> Result<(
 #[test]
 fn transmission_guard_checks_original_send_and_claim_without_refreshing_requests() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let identity = crate::identity::generate("cached retry guard");
+    let identity = crate::crypto::identity::generate("cached retry guard");
     let start = now()?;
     let (mut store, _) = retry_store(dir.path(), &identity, start)?;
     let send = store.pending()[0].clone();
@@ -252,7 +256,7 @@ fn transmission_guard_checks_original_send_and_claim_without_refreshing_requests
 #[test]
 fn retry_checkpoint_failure_poison_is_distinct_from_ordinary_validation_error() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let identity = crate::identity::generate("guard poison");
+    let identity = crate::crypto::identity::generate("guard poison");
     let start = now()?;
     let (mut store, _) = retry_store(dir.path(), &identity, start)?;
     let send = store.pending()[0].clone();
@@ -270,7 +274,7 @@ fn retry_checkpoint_failure_poison_is_distinct_from_ordinary_validation_error() 
 #[test]
 fn cached_fanout_replay_changes_only_durable_clock_metadata() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let identity = crate::identity::generate("metadata checkpoint");
+    let identity = crate::crypto::identity::generate("metadata checkpoint");
     let start = now()?;
     let (mut store, peer) = retry_store(dir.path(), &identity, start)?;
     let request = store.pending()[0].clone();

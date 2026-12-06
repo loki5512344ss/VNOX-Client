@@ -1,12 +1,15 @@
-use super::{command_for_session, drive_olm, reject_olm_send};
-use crate::{
-    identity,
-    net::{
-        self, NetCommand, SessionOptions, TrustStore, framing,
-        olm::{Action, Machine, Request},
-        wire,
-    },
-};
+use super::{command_for_session, drive_olm};
+use super::olm::reject_olm_send;
+use crate::crypto::identity;
+use crate::net;
+use crate::proto::types::NetCommand;
+use crate::net::SessionOptions;
+use crate::net::trust::TrustStore;
+use crate::proto::framing;
+use crate::net::dm::olm::Action;
+use crate::net::dm::olm::Machine;
+use crate::net::dm::olm::Request;
+use crate::proto::wire;
 
 fn send() -> NetCommand {
     NetCommand::OlmSend {
@@ -26,13 +29,13 @@ async fn rejected_send_on_stopped_machine_emits_current_session_unavailable() {
     let (events, mut receiver) = tokio::sync::mpsc::channel(4);
     reject_olm_send(&mut machine, "draft-id", "current", &events).await;
     assert!(
-        matches!(receiver.try_recv(), Ok(net::NetEvent::OlmSendRejected { session_id, message_id }) if session_id == "current" && message_id == "draft-id")
+        matches!(receiver.try_recv(), Ok(crate::proto::types::NetEvent::OlmSendRejected { session_id, message_id }) if session_id == "current" && message_id == "draft-id")
     );
     assert!(
-        matches!(receiver.try_recv(), Ok(net::NetEvent::OlmUnavailable { session_id }) if session_id == "current")
+        matches!(receiver.try_recv(), Ok(crate::proto::types::NetEvent::OlmUnavailable { session_id }) if session_id == "current")
     );
     assert!(
-        matches!(receiver.try_recv(), Ok(net::NetEvent::OlmWarning { session_id, message }) if session_id == "current" && message.contains("Reopen safely") && message.contains("draft"))
+        matches!(receiver.try_recv(), Ok(crate::proto::types::NetEvent::OlmWarning { session_id, message }) if session_id == "current" && message.contains("Reopen safely") && message.contains("draft"))
     );
     assert!(receiver.try_recv().is_err());
 }
@@ -115,7 +118,7 @@ async fn default_observer_forwards_and_outgoing_false_cannot_suppress_transport(
         .await
         .unwrap();
         let packet = framing::read(&mut reader).await.unwrap();
-        assert_eq!(packet.packet_id, net::payloads::PID_TO_DEVICE_REQUEST);
+        assert_eq!(packet.packet_id, crate::proto::payloads::PID_TO_DEVICE_REQUEST);
         assert_eq!(
             wire::decode::<wire::ToDeviceRequest>(&packet.payload).unwrap(),
             request

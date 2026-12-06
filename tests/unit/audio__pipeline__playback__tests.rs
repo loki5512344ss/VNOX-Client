@@ -2,7 +2,8 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, atomic::AtomicBool};
 
 use super::render_if_started;
-use crate::audio::pipeline::{effects::EffectQueue, media::MediaMixer};
+use crate::audio::playback::effects::EffectQueue;
+use crate::audio::playback::media::MediaMixer;
 
 #[test]
 fn failed_playback_attempt_does_not_consume_shared_audio_queues() {

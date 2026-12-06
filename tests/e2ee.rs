@@ -3,7 +3,8 @@
 
 use std::panic::catch_unwind;
 
-use vnox_client::{e2ee::OlmStore, identity};
+use vnox_client::crypto::identity;
+use vnox_client::crypto::store::OlmStore;
 
 #[test]
 fn missing_signing_key_is_rejected_without_panicking_or_creating_store() -> anyhow::Result<()> {

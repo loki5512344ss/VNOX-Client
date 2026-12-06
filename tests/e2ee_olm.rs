@@ -1,6 +1,8 @@
 use anyhow::Result;
 use tempfile::TempDir;
-use vnox_client::{e2ee::OlmStore, identity, net::wire};
+use vnox_client::crypto::identity;
+use vnox_client::crypto::store::OlmStore;
+use vnox_client::proto::wire;
 
 const ALICE: &str = "11111111-1111-4111-8111-111111111111";
 const BOB: &str = "22222222-2222-4222-8222-222222222222";

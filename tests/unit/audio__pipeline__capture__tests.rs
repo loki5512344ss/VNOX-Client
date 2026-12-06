@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use super::{VoiceActivity, frame_samples_at, speech_indicator, with_capture_attempt};
-use crate::audio::config::start_voice_stream;
+use crate::audio::processing::config::start_voice_stream;
 
 const FIXED_STREAM: cpal::StreamConfig = cpal::StreamConfig {
     channels: 1,

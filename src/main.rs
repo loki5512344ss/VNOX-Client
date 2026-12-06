@@ -4,6 +4,7 @@ mod ui;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
+use vnox_client::{crypto, proto};
 
 use crate::ui::slint::MainWindow;
 use anyhow::Result;
@@ -13,16 +14,16 @@ use tracing_subscriber::EnvFilter;
 use vnox_client::audio::AudioPipeline;
 use vnox_client::audio::PipelineConfig;
 use vnox_client::audio::sounds::SoundEvent;
-use vnox_client::identity;
+use vnox_client::crypto::identity;
 use vnox_client::net;
-use vnox_client::net::NetCommand;
 use vnox_client::net::NetHandle;
+use vnox_client::proto::types::NetCommand;
 
 use crate::ui::state::{ConnState, UiState};
 
 pub struct AppState {
     pub(crate) audio_shutdown: Option<std::sync::Arc<std::sync::atomic::AtomicUsize>>,
-    pub(crate) microphone_test: Option<vnox_client::audio::microphone_test::MicrophoneTest>,
+    pub(crate) microphone_test: Option<vnox_client::audio::capture::monitor::MicrophoneTest>,
     pub(crate) device_refresh: ui::devices::DeviceRefresh,
     pub(crate) webhooks: Option<Rc<ui::webhooks::WebhookUi>>,
     pub(crate) connection_generation: u64,
@@ -233,7 +234,7 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
                     s.ui.active_channel
                         .as_deref()
                         .and_then(|id| s.ui.channels.iter().find(|c| c.id == id));
-                let scope = vnox_client::webhooks::Scope {
+                let scope = vnox_client::net::features::webhooks::Scope {
                     connection: s.connection_generation,
                     channel_id: channel.map(|c| c.id.clone()).unwrap_or_default(),
                     channel_name: channel.map(|c| c.name.clone()).unwrap_or_default(),
@@ -293,7 +294,7 @@ fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
                 .or_else(|| s.audio_shutdown.clone());
             s.audio_shutdown = previous_workers.clone();
             s.voice_channel = None;
-            match vnox_client::audio::microphone_test::MicrophoneTest::start(
+            match vnox_client::audio::capture::monitor::MicrophoneTest::start(
                 s.ui.mic_device_id.clone(),
                 s.ui.output_device_id.clone(),
                 s.ui.noise_suppress,

@@ -120,7 +120,7 @@ pub struct UiState {
     pub guilds: Vec<super::GuildState>,
     pub active_guild_id: Option<String>,
 
-    pub presences: HashMap<String, crate::net::PresenceInfo>,
+    pub presences: HashMap<String, crate::proto::types::PresenceInfo>,
 
     pub friends: Vec<super::FriendState>,
     pub pending_friend_requests: Vec<super::FriendState>,

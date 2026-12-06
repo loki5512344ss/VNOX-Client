@@ -1,29 +1,20 @@
 pub mod account;
-pub mod forum;
-pub mod framing;
+pub mod dm;
+pub mod features;
 pub mod handshake;
-mod internal;
-mod olm;
-pub mod payloads;
-pub mod phase1;
 mod session;
 pub mod transport;
 pub mod trust;
-mod types;
-pub mod voice;
-pub mod wire;
 
-pub use trust::{TransportError, TrustProblem, TrustStore};
-pub use types::{
-    ChatMsg, FriendInfo, GuildInfo, MemberInfo, NetCommand, NetEvent, PresenceInfo,
-    WebhookManagementResult, WebhookOperation,
-};
+use crate::proto::types::{NetCommand, NetEvent};
+use crate::proto::wire;
+use trust::TrustStore;
 
 use std::sync::Arc;
 use std::sync::Mutex;
 use tokio::sync::mpsc;
 
-use crate::identity::Identity;
+use crate::crypto::identity::Identity;
 
 // ─── Handle ──────────────────────────────────────────────────────────────────
 

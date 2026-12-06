@@ -17,7 +17,7 @@ fn voice_ack(channel: &str) -> NetEvent {
 #[tokio::test]
 async fn profile_outage_warning_preserves_pending_voice_until_valid_ack_but_server_denial_cancels()
 {
-    let identity = crate::identity::generate("profile-warning-fixture");
+    let identity = crate::crypto::identity::generate("profile-warning-fixture");
     let trust = crate::net::trust::TrustStore::load(std::env::temp_dir().join(format!(
         "vnox-profile-warning-{}.json",
         uuid::Uuid::new_v4()
@@ -62,7 +62,7 @@ async fn profile_outage_warning_preserves_pending_voice_until_valid_ack_but_serv
 
 #[tokio::test]
 async fn full_profile_queue_warning_cancels_only_the_explicitly_rejected_join() {
-    let identity = crate::identity::generate("profile-queue-fixture");
+    let identity = crate::crypto::identity::generate("profile-queue-fixture");
     let trust = crate::net::trust::TrustStore::load(
         std::env::temp_dir().join(format!("vnox-profile-queue-{}.json", uuid::Uuid::new_v4())),
     );

@@ -3,15 +3,11 @@
 //! Microphone capture remains owned by the voice pipeline. These types never
 //! substitute a system monitor for an unavailable application stream.
 mod policy;
-mod sources;
 
+pub use capture::{audio_sources, parse_audio_sources, validate_audio_choice};
 pub use policy::{AudioChoice, AudioFrame, AudioKind, AudioSource, CaptureOptions, VideoFrame};
-pub use sources::{audio_sources, parse_audio_sources, validate_audio_choice};
 
-#[cfg(all(target_os = "linux", feature = "screen-capture"))]
-mod capture;
-#[cfg(all(target_os = "linux", feature = "screen-capture"))]
-mod portal;
+pub mod capture;
 
 #[cfg(all(target_os = "linux", feature = "screen-capture"))]
 pub use capture::{CaptureFeed, CaptureSession, check_backend};
@@ -30,8 +26,6 @@ pub fn unavailable_reason() -> Option<&'static str> {
     }
 }
 
-#[cfg(all(target_os = "linux", feature = "screen-capture"))]
-pub mod broadcast;
 #[cfg(all(target_os = "linux", feature = "screen-capture"))]
 pub mod peer;
 

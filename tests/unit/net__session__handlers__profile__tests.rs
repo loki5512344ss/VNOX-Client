@@ -8,7 +8,7 @@ async fn legacy_session_without_live_profiles_sends_chat_voice_and_image_without
         !due(legacy.live_profiles, None),
         "legacy actions never wait for profile HTTP"
     );
-    let identity = crate::identity::generate("legacy");
+    let identity = crate::crypto::identity::generate("legacy");
     let (mut stream, mut peer) = tokio::io::duplex(65536);
     let mut seq = 2;
     let mut sent = None;
@@ -76,7 +76,7 @@ fn image_actions_share_bounded_byte_budget_and_leave_cancels_upload() {
 #[tokio::test]
 async fn disconnect_switch_and_session_drop_cancel_refresh_and_never_replay_pending_actions() {
     for session_end in [false, true] {
-        let identity = crate::identity::generate("test");
+        let identity = crate::crypto::identity::generate("test");
         let (mut stream, mut peer) = tokio::io::duplex(65536);
         let mut pending = VecDeque::from([
             NetCommand::SendChat {
@@ -150,7 +150,7 @@ fn pending_actions_are_bounded_coalesce_duplicate_joins_and_leave_cancels_channe
 }
 #[tokio::test]
 async fn fresh_proof_precedes_chat_and_voice_join_without_disconnect_or_duplicate_join() {
-    let identity = crate::identity::generate("old");
+    let identity = crate::crypto::identity::generate("old");
     let (mut stream, mut peer) = tokio::io::duplex(65536);
     let mut pending = VecDeque::from([
         NetCommand::SendChat {

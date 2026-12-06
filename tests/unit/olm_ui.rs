@@ -160,7 +160,7 @@ fn previous_node_olm_history_and_ready_events_are_ignored() {
         &mut ui,
         &NetEvent::OlmMessage {
             session_id: "previous-node".into(),
-            message: vnox_client::e2ee::OlmMessage {
+            message: vnox_client::crypto::store::OlmMessage {
                 message_id: "33333333-3333-4333-8333-333333333333".into(),
                 sender_account_id: ACCOUNT.into(),
                 recipient_account_id: OWN.into(),
@@ -182,7 +182,7 @@ fn only_persisted_current_message_acceptance_clears_unchanged_draft() {
     cache_olm_drafts(&mut ui);
     let event = NetEvent::OlmMessage {
         session_id: "current".into(),
-        message: vnox_client::e2ee::OlmMessage {
+        message: vnox_client::crypto::store::OlmMessage {
             message_id: id.into(),
             sender_account_id: OWN.into(),
             recipient_account_id: ACCOUNT.into(),
@@ -219,7 +219,7 @@ fn new_draft_is_preserved_when_earlier_send_is_persisted() {
     ));
     let event = NetEvent::OlmMessage {
         session_id: "current".into(),
-        message: vnox_client::e2ee::OlmMessage {
+        message: vnox_client::crypto::store::OlmMessage {
             message_id: "33333333-3333-4333-8333-333333333333".into(),
             sender_account_id: OWN.into(),
             recipient_account_id: ACCOUNT.into(),
@@ -266,7 +266,7 @@ fn durable_history_restores_account_thread_before_dm_start_without_selecting_it(
         &mut ui,
         &NetEvent::OlmMessage {
             session_id: "current".into(),
-            message: vnox_client::e2ee::OlmMessage {
+            message: vnox_client::crypto::store::OlmMessage {
                 message_id: "33333333-3333-4333-8333-333333333333".into(),
                 sender_account_id: ACCOUNT.into(),
                 recipient_account_id: OWN.into(),

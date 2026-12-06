@@ -6,7 +6,7 @@ use super::{
 };
 use slint::{ComponentHandle, Model, SharedPixelBuffer};
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::mpsc, time::Instant};
-use vnox_client::net::NetCommand;
+use vnox_client::proto::types::NetCommand;
 
 struct Animation {
     frames: Vec<(slint::Image, u32)>,
@@ -274,7 +274,7 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<crate::AppState>>) {
     });
 }
 
-pub fn receive(result: vnox_client::net::wire::AttachmentResult) {
+pub fn receive(result: vnox_client::proto::wire::AttachmentResult) {
     MEDIA.with(|m| {
         let mut m = m.borrow_mut();
         if let Some(p) = m.pending.as_mut()

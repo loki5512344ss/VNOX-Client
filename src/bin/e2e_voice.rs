@@ -5,10 +5,12 @@
 //! check only, `--trust-first-use`. The trust store is in memory: nothing is persisted.
 use anyhow::{Context, Result};
 use tokio::time::{Duration, timeout};
-use vnox_client::{
-    identity,
-    net::{self, NetCommand, NetEvent, NetHandle, voice},
-};
+use vnox_client::crypto::identity;
+use vnox_client::net;
+use vnox_client::net::NetHandle;
+use vnox_client::net::features::voice;
+use vnox_client::proto::types::NetCommand;
+use vnox_client::proto::types::NetEvent;
 async fn event(handle: &NetHandle, predicate: impl Fn(&NetEvent) -> bool) -> Result<NetEvent> {
     timeout(Duration::from_secs(8), async {
         loop {
@@ -36,7 +38,10 @@ enum Trust {
 }
 
 async fn client(name: &str, address: &str, trust: &Trust) -> Result<NetHandle> {
-    let handle = net::spawn_with_trust(identity::generate(name), net::TrustStore::in_memory());
+    let handle = net::spawn_with_trust(
+        identity::generate(name),
+        net::trust::TrustStore::in_memory(),
+    );
     let key = net::trust::parse_address(address)?.key;
     match trust {
         Trust::Fingerprint(fingerprint) => handle.trust().pin(&key, fingerprint)?,
@@ -50,7 +55,7 @@ async fn client(name: &str, address: &str, trust: &Trust) -> Result<NetHandle> {
         .await;
     if matches!(trust, Trust::FirstUse) {
         // The explicit opt-in replaces the interactive prompt: pin what the gateway presents.
-        if let NetEvent::TrustProblem(net::TrustProblem::Untrusted { fingerprint, .. }) =
+        if let NetEvent::TrustProblem(net::trust::TrustProblem::Untrusted { fingerprint, .. }) =
             event(&handle, |e| matches!(e, NetEvent::TrustProblem(_))).await?
         {
             eprintln!("trusting gateway fingerprint {fingerprint} (--trust-first-use)");

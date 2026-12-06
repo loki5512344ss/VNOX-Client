@@ -47,10 +47,10 @@ async fn disconnected_cancel_does_not_disable_later_connections() {
 #[tokio::test]
 async fn invalid_explicit_admission_requires_sign_in_without_connecting_or_retrying() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let identity = crate::identity::generate("explicit-proof");
+    let identity = crate::crypto::identity::generate("explicit-proof");
     let handle = crate::net::spawn_with_admission(
         identity,
-        crate::net::TrustStore::in_memory(),
+        crate::net::trust::TrustStore::in_memory(),
         b"invalid-proof".to_vec(),
     );
     handle
@@ -64,8 +64,8 @@ async fn invalid_explicit_admission_requires_sign_in_without_connecting_or_retry
         loop {
             if let Some(event) = handle.try_recv() {
                 match event {
-                    crate::net::NetEvent::AccountRequired => sign_in = true,
-                    crate::net::NetEvent::Disconnected { will_retry, .. } => {
+                    crate::proto::types::NetEvent::AccountRequired => sign_in = true,
+                    crate::proto::types::NetEvent::Disconnected { will_retry, .. } => {
                         assert!(sign_in);
                         assert!(!will_retry);
                         break;

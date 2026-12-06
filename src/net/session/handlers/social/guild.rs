@@ -1,7 +1,7 @@
-use crate::net::wire;
+use crate::proto::wire;
 use anyhow::Result;
 
-use crate::net::{
+use crate::proto::{
     framing,
     payloads::{
         GuildAuditLogFetchPayload, GuildCreatePayload, GuildDeletePayload, GuildJoinPayload,

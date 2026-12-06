@@ -545,7 +545,7 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         let mut s = state.borrow_mut();
         ui::channel_admin::receive(
             &mut s.ui,
-            &net::NetEvent::Error {
+            &crate::proto::types::NetEvent::Error {
                 code: 1,
                 message: "QA permission denied".into(),
             },
@@ -625,13 +625,13 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         s.ui.forum = ui::forum::ForumState::with_support(true);
         s.ui.forum.channel_id = Some("forum".into());
         s.ui.forum.joined = true;
-        let author = |name: &str| net::wire::MemberInfo {
+        let author = |name: &str| crate::proto::wire::MemberInfo {
             user_id: format!("u-{name}"),
             nickname: name.into(),
             ..Default::default()
         };
         s.ui.forum.topics = (1..=3)
-            .map(|i| net::wire::ForumTopic {
+            .map(|i| crate::proto::wire::ForumTopic {
                 topic_id: format!("t{i}"),
                 channel_id: "forum".into(),
                 title: format!("Тема {i}: как настроить сервер"),
@@ -659,15 +659,15 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         s.ui.forum.creating = false;
         s.ui.forum.topic_id = Some("t2".into());
         s.ui.forum.posts = (1..=2)
-            .map(|i| net::wire::ForumPost {
-                message: Some(net::wire::ChatMessage {
+            .map(|i| crate::proto::wire::ForumPost {
+                message: Some(crate::proto::wire::ChatMessage {
                     message_id: format!("m{i}"),
                     sender_id: "u-Локи".into(),
                     content: format!("Ответ номер {i} в теме."),
                     timestamp: 1_700_000_000_000,
                     ..Default::default()
                 }),
-                author: Some(net::wire::MemberInfo {
+                author: Some(crate::proto::wire::MemberInfo {
                     user_id: "u-Локи".into(),
                     nickname: "Локи".into(),
                     ..Default::default()

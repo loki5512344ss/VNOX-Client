@@ -1,7 +1,7 @@
 //! Coalesced profile refresh helpers. HTTP runs in a separate task, never in the UDP loop.
 use crate::{
-    identity::Identity,
-    net::{
+    crypto::identity::Identity,
+    proto::{
         framing,
         payloads::{
             ChatMessagePayload, JoinChannelPayload, PID_ATTACHMENT_UPLOAD, PID_CHAT_MESSAGE,
@@ -122,7 +122,7 @@ pub(super) async fn actions(
     while let Some(action) = pending.pop_front() {
         match action {
             NetCommand::ForumRequest(request) => {
-                crate::net::forum::write(stream, seq, &request).await?;
+                crate::net::features::forum::write(stream, seq, &request).await?;
             }
             NetCommand::JoinChannel { channel_id } => {
                 super::core::track_channel(channels, &channel_id);

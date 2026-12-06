@@ -6,13 +6,14 @@ use std::time::Duration;
 use crate::util::encoding::hex;
 use sha2::{Digest, Sha256};
 
-use super::archive::{BINARY_NAME, test_archives::single};
+use super::download::archive::{BINARY_NAME, test_archives::single};
 use super::feed::CentralVersionSource;
-use super::http::HttpPolicy;
-use super::keys::test_keys::{public, sign};
-use super::layout::{Activation, Layout};
-use super::manager::{InstallOutcome, UpdateConfig, UpdateManager, UpdatePhase};
-use super::manifest::{Manifest, test_support::sample};
+use super::download::http::url::HttpPolicy;
+use super::feed::keys::test_keys::{public, sign};
+use super::install::layout::{Activation, Layout};
+use super::install::manager::{InstallOutcome, UpdateManager, UpdatePhase};
+use super::install::manager::config::UpdateConfig;
+use super::feed::manifest::{Manifest, test_support::sample};
 use super::test_support::FakeServer;
 use super::{CLIENT_VERSION, LNEX_PROTOCOL, RELEASE_REPO, UpdateError};
 
@@ -439,5 +440,5 @@ async fn central_source_is_advisory_only() {
 #[test]
 fn exposes_client_and_protocol_versions() {
     assert_eq!(CLIENT_VERSION, env!("CARGO_PKG_VERSION"));
-    assert_eq!(LNEX_PROTOCOL, crate::net::payloads::LNEX_VERSION);
+    assert_eq!(LNEX_PROTOCOL, crate::proto::payloads::LNEX_VERSION);
 }

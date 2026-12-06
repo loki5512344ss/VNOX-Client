@@ -1,7 +1,5 @@
-use crate::net::{
-    types::NetEvent,
-    voice::{self, Credentials, ReplayWindow},
-};
+use crate::net::features::voice::{self, Credentials, ReplayWindow};
+use crate::proto::types::NetEvent;
 use anyhow::Result;
 use std::{
     net::SocketAddr,
@@ -90,7 +88,7 @@ impl State {
             sequence: 0,
         })
     }
-    pub async fn configure(&mut self, session: crate::net::wire::VoiceSession) -> Result<()> {
+    pub async fn configure(&mut self, session: crate::proto::wire::VoiceSession) -> Result<()> {
         let credentials = Credentials::try_from(session)?;
         if self
             .credentials

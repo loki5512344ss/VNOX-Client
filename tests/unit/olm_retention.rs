@@ -1,5 +1,7 @@
 use super::{Action, Machine, Purpose, Request, Work};
-use crate::{e2ee::OlmStore, identity, net::wire};
+use crate::crypto::store::OlmStore;
+use crate::crypto::identity;
+use crate::proto::wire;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const OWN: &str = "11111111-1111-4111-8111-111111111111";

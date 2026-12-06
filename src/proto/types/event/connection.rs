@@ -1,0 +1,78 @@
+// Rust cannot expand a macro into individual enum variants. Assemble the single
+// public event enum here so connection and feature declarations retain their API.
+macro_rules! network_events {
+    ($($features:tt)*) => {
+        #[derive(Debug, Clone)]
+        pub enum NetEvent {
+            OlmSendRejected {
+                session_id: String,
+                message_id: String,
+            },
+            OlmReady {
+                session_id: String,
+                account_id: String,
+            },
+            OlmUnavailable {
+                session_id: String,
+            },
+            OlmMessage {
+                session_id: String,
+                message: crate::crypto::store::OlmMessage,
+            },
+            OlmWarning {
+                session_id: String,
+                message: String,
+            },
+            DeviceResult(crate::proto::wire::DeviceResult),
+            ToDeviceResult(crate::proto::wire::ToDeviceResult),
+            OpaqueBlobResult(crate::proto::wire::OpaqueBlobResult),
+            ForumResult(Box<crate::proto::wire::ForumResult>),
+            ForumChanged(Box<crate::proto::wire::ForumChanged>),
+            /// A local profile refresh/activity warning; it is not a gateway join refusal.
+            ProfileWarning {
+                message: String,
+                rejected_join: Option<String>,
+            },
+            ProfileUpdated(crate::proto::wire::ProfileUpdated),
+            /// Central enrollment must be approved again; retries cannot repair it.
+            AccountRequired,
+            AttachmentResult(crate::proto::wire::AttachmentResult),
+            VoiceRevoked {
+                channel_id: String,
+            },
+            MediaEvent(crate::proto::wire::MediaEvent),
+            WebhookResult(WebhookManagementResult),
+            WebhookList(crate::proto::wire::WebhookListResult),
+            WebhookError(crate::proto::wire::WebhookErrorResult),
+            NodeSettingsResult {
+                session_id: String,
+                result: crate::proto::wire::NodeSettingsResult,
+            },
+            Connected {
+                /// Canonical trust key of the transport that completed this handshake.
+                gateway: String,
+                session_id: String,
+                node_name: String,
+                restored: bool,
+                private_mode: bool,
+                node_admin: bool,
+                node_settings: bool,
+                channel_structure: bool,
+                forums: bool,
+                lnex_phase1: bool,
+            },
+            Disconnected {
+                reason: String,
+                will_retry: bool,
+            },
+            /// The user has to decide about a server certificate (first use or changed fingerprint).
+            TrustProblem(crate::net::trust::TrustProblem),
+            Reconnecting {
+                attempt: u32,
+                delay_secs: u64,
+            },
+            $($features)*
+        }
+    };
+}
+pub(super) use network_events;

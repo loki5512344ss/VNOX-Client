@@ -1,14 +1,16 @@
 // Synthetic native-client → combined gateway/voice daemon → peer media fixture.
 use super::{
     AudioFrame, CaptureFeed, VideoFrame,
-    broadcast::BroadcastManager,
+    peer::broadcast::BroadcastManager,
     peer::{AudioTrack, Tracks},
 };
 use crate::util::encoding::hex;
-use crate::{
-    identity,
-    net::{self, NetCommand, NetEvent, NetHandle, TrustStore},
-};
+use crate::crypto::identity;
+use crate::net;
+use crate::proto::types::NetCommand;
+use crate::proto::types::NetEvent;
+use crate::net::NetHandle;
+use crate::net::trust::TrustStore;
 use ed25519_dalek::{Signer, SigningKey};
 use std::{
     path::PathBuf,

@@ -19,7 +19,7 @@ async fn dm_start_preserves_additive_peer_account_without_inventing_legacy_ident
         let decoded: wire::DmStartResponse = wire::decode(&bytes).unwrap();
         assert_eq!(decoded.other_account_id, account);
         let (tx, mut rx) = mpsc::channel(1);
-        crate::net::internal::dispatch::incoming(0x0060, &bytes, &tx)
+        crate::net::features::internal::dispatch::incoming(0x0060, &bytes, &tx)
             .await
             .unwrap();
         let NetEvent::DmStart {
@@ -163,11 +163,11 @@ async fn incoming_results_are_negotiated_and_keep_server_correlation() {
     ];
     for (pid, payload) in cases {
         let (tx, mut rx) = mpsc::channel(1);
-        crate::net::internal::dispatch::incoming_negotiated(pid, &payload, &tx, false)
+        crate::net::features::internal::dispatch::incoming_negotiated(pid, &payload, &tx, false)
             .await
             .unwrap();
         assert!(rx.try_recv().is_err());
-        crate::net::internal::dispatch::incoming_negotiated(pid, &payload, &tx, true)
+        crate::net::features::internal::dispatch::incoming_negotiated(pid, &payload, &tx, true)
             .await
             .unwrap();
         let (request_id, error) = event_error(rx.try_recv().unwrap());

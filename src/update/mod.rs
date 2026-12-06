@@ -3,7 +3,7 @@
 //! The version has one source, `CARGO_PKG_VERSION` ([`CLIENT_VERSION`]); the wire protocol
 //! version is [`LNEX_PROTOCOL`].
 //!
-//! Update flow (each step is separate, see [`UpdateManager`]):
+//! Update flow (each step is separate, see [`install::manager::UpdateManager`]):
 //!
 //! 1. **check** reads the latest Gitea release of `boba/VNOX-Client`, downloads the
 //!    `manifest.json` and `manifest.json.sig` assets and verifies the Ed25519 signature over the
@@ -27,14 +27,9 @@
 //! `min_version` is the oldest installed version allowed to update in place; older clients are
 //! told to reinstall by hand.
 
-pub mod archive;
+pub mod download;
 pub mod feed;
-pub mod http;
-pub mod keys;
-pub mod layout;
-pub mod manager;
-pub mod manifest;
-pub mod settings;
+pub mod install;
 
 #[cfg(test)]
 pub(crate) mod test_support {
@@ -52,16 +47,11 @@ mod manager_tests {
     ));
 }
 
-pub use feed::CentralVersionSource;
-pub use layout::{Activation, Layout};
-pub use manager::{InstallOutcome, UpdateConfig, UpdateManager, UpdatePhase, UpdateStatus};
-pub use manifest::Manifest;
-
 /// Version of this client, from `Cargo.toml`.
 pub const CLIENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// LNEx protocol version this client speaks.
-pub const LNEX_PROTOCOL: &str = crate::net::payloads::LNEX_VERSION;
+pub const LNEX_PROTOCOL: &str = crate::proto::payloads::LNEX_VERSION;
 
 /// The only host updates may be fetched from.
 pub const RELEASE_HOST: &str = "git.wihuk.pro";

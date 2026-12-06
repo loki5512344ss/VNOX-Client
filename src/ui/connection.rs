@@ -1,6 +1,7 @@
 //! Successful server preference and account-gated restoration. Contains no credentials.
 use super::state::ConnState;
-use crate::{AppState, net::NetCommand};
+use crate::AppState;
+use crate::proto::types::NetCommand;
 use serde::{Deserialize, Serialize};
 use vnox_client::util::platform::paths;
 

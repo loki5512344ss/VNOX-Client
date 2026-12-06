@@ -2,7 +2,7 @@
 use std::sync::OnceLock;
 
 use vnox_client::audio::sounds::{self, SoundEvent, SoundPlayer};
-use vnox_client::net::NetEvent;
+use vnox_client::proto::types::NetEvent;
 
 use crate::AppState;
 use crate::ui::state::{ConnState, UiState, VoiceUiState};

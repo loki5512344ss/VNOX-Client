@@ -1,0 +1,25 @@
+// LNEx protobuf payload aliases. Schema: protocol/lnex.proto.
+pub type GuildCreatePayload = crate::proto::wire::GuildCreate;
+pub type GuildInfoPayload = crate::proto::wire::GuildInfo;
+pub type GuildListPayload = crate::proto::wire::GuildList;
+pub type GuildDeletePayload = crate::proto::wire::GuildDelete;
+pub type GuildJoinPayload = crate::proto::wire::GuildMemberJoin;
+pub type GuildLeavePayload = crate::proto::wire::GuildMemberLeave;
+pub type UserRoleUpdatePayload = crate::proto::wire::UserRoleUpdate;
+pub type InviteCreatePayload = crate::proto::wire::InviteCreate;
+pub type InviteAcceptPayload = crate::proto::wire::InviteAccept;
+pub type InviteDeletePayload = crate::proto::wire::InviteDelete;
+pub type RoleCreatePayload = crate::proto::wire::RoleCreate;
+pub type RoleDeletePayload = crate::proto::wire::RoleDelete;
+pub type GuildMemberKickPayload = crate::proto::wire::GuildMemberKick;
+pub type InviteInfoPayload = crate::proto::wire::InviteInfo;
+pub type GuildAuditLogFetchPayload = crate::proto::wire::GuildAuditLogFetch;
+pub type AuditLogEntryPayload = crate::proto::wire::AuditLogEntry;
+pub type GuildAuditLogPayload = crate::proto::wire::GuildAuditLog;
+pub type GuildMemberListFetchPayload = crate::proto::wire::GuildMemberListFetch;
+pub type GuildMemberInfoPayload = crate::proto::wire::GuildMemberInfo;
+pub type GuildMemberListPayload = crate::proto::wire::GuildMemberList;
+pub type RoleAssignPayload = crate::proto::wire::RoleAssign;
+pub type GuildRoleListFetchPayload = crate::proto::wire::GuildRoleListFetch;
+pub type GuildRoleInfoPayload = crate::proto::wire::GuildRoleInfo;
+pub type GuildRoleListPayload = crate::proto::wire::GuildRoleList;

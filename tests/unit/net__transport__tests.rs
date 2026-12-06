@@ -1,5 +1,5 @@
-use super::{ALPN, BINDING_LEN, Connected, EXPORTER_LABEL, TransportError, TrustStore, connect_with_peer, spki_fingerprint};
-
+use super::{ALPN, BINDING_LEN, Connected, EXPORTER_LABEL, connect_with_peer};
+use crate::net::trust::{TransportError, TrustStore, spki_fingerprint};
 use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -212,4 +212,4 @@ async fn old_plaintext_v2_server_is_reported_and_never_retried() {
     assert!(matches!(&error, TransportError::ProtocolMismatch(m) if m.contains("TLS 1.3")));
     task.await.unwrap();
 }
-use super::Result;
+use anyhow::Result;

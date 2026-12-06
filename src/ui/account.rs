@@ -2,10 +2,7 @@
 use super::slint::MainWindow;
 use crate::{
     AppState,
-    net::{
-        self,
-        account::{self, LoginEvent},
-    },
+    net::account::{self, LoginEvent},
 };
 use slint::ComponentHandle;
 use std::{cell::RefCell, rc::Rc, sync::mpsc, time::Duration};
@@ -15,7 +12,7 @@ struct Controls {
     generation: u64,
     busy: bool,
     cancelled: bool,
-    flow_identity: Option<crate::identity::Identity>,
+    flow_identity: Option<crate::crypto::identity::Identity>,
     cancel: Option<tokio::sync::watch::Sender<bool>>,
     approval_uri: Option<String>,
 }
@@ -185,7 +182,7 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>) -> slint::Timer 
             window.set_account_name("".into());
             window.set_account_status(super::i18n::text("Signing out...").into());
             tokio::spawn(async move {
-                net.send(net::NetCommand::Disconnect).await;
+                net.send(crate::proto::types::NetCommand::Disconnect).await;
                 let result = account::sign_out(&identity)
                     .await
                     .map_err(|e| e.to_string());

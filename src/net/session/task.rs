@@ -2,10 +2,10 @@ use tokio::sync::mpsc;
 use tokio::time::sleep;
 use tracing::{error, info};
 
-use crate::identity::Identity;
+use crate::crypto::identity::Identity;
 use crate::net::SessionOptions;
 use crate::net::trust::TransportError;
-use crate::net::types::{NetCommand, NetEvent};
+use crate::proto::types::{NetCommand, NetEvent};
 
 use super::{
     handlers::session_loop,

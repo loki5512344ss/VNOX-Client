@@ -1,13 +1,9 @@
 pub mod audio;
-pub mod e2ee;
+pub mod crypto;
 pub mod fonts;
-pub mod identity;
-pub mod identity_vault;
-pub mod jitter;
 pub mod net;
+pub mod proto;
 pub mod update;
 pub mod util;
 
 pub mod media;
-
-pub mod webhooks;

@@ -1,5 +1,6 @@
 //! Bridges the persisted device ids and the positions of the settings pickers.
-use vnox_client::audio::devices::{self, filter};
+use vnox_client::audio::capture::devices;
+use vnox_client::audio::capture::devices::filter;
 
 use super::state::UiState;
 use std::sync::mpsc::{self, Receiver, TryRecvError};

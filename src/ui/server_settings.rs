@@ -1,12 +1,11 @@
 //! Real gateway metadata editing with correlated replies and session-fenced requests.
-use crate::{
-    AppState,
-    net::{NetCommand, NetEvent, wire},
-    ui::{
-        slint::MainWindow,
-        state::{ConnState, UiState},
-    },
-};
+use crate::AppState;
+use crate::proto::types::NetCommand;
+use crate::proto::types::NetEvent;
+use crate::proto::wire;
+use crate::ui::slint::MainWindow;
+use crate::ui::state::ConnState;
+use crate::ui::state::UiState;
 use std::{
     cell::RefCell,
     rc::Rc,

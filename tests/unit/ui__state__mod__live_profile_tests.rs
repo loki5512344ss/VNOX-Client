@@ -18,7 +18,7 @@ fn signed_profile_updates_existing_chat_voice_devices_without_duplicates() {
     }
     let before = state.channels[0].members.clone();
     for device in ["device-a", "device-b"] {
-        state.apply_member_profile(crate::net::wire::ProfileUpdated {
+        state.apply_member_profile(crate::proto::wire::ProfileUpdated {
             user_id: device.into(),
             account_id: "account".into(),
             nickname: "New Name".into(),

@@ -1,4 +1,12 @@
-use super::{Arc, AtomicUsize, CAPACITY, Duration, FRAME, HIGH_WATER, InputResampler, Instant, Meter, MonitorQueue, OPUS_RATE, Ordering, PREFILL, Playback, Shared, wait_and_monitor};
+use super::{
+    buffering::{CAPACITY, FRAME, HIGH_WATER, InputResampler, MonitorQueue, PREFILL, Playback},
+    runtime::{Meter, Shared, wait_and_monitor},
+};
+use crate::audio::processing::config::OPUS_RATE;
+use std::{
+    sync::{Arc, atomic::{AtomicUsize, Ordering}},
+    time::{Duration, Instant},
+};
 
 #[test]
 fn queue_is_bounded_and_only_consumer_discards_old_audio() {

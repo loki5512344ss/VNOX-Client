@@ -1,15 +1,15 @@
-pub mod config;
-pub mod devices;
+pub mod capture;
 pub mod diagnostics;
-pub mod microphone_test;
-mod pipeline;
-mod processing;
+pub mod jitter;
+pub mod playback;
+pub mod processing;
 pub mod sounds;
 
-pub use devices::{DeviceEntry, DeviceLists};
+pub use capture::devices::{DeviceEntry, DeviceLists};
 pub use diagnostics::{AudioIssue, AudioStage, AudioStats};
-pub use pipeline::JitterConfig;
-pub use pipeline::{AudioPipeline, MediaMixer};
+pub use playback::JitterConfig;
+pub use playback::media::MediaMixer;
+pub use processing::pipeline::AudioPipeline;
 pub use processing::{DenoiseState, TransmitGate, VoiceActivity};
 
 #[derive(Debug, Clone, Copy)]
@@ -62,5 +62,5 @@ pub struct EncodedFrame {
 }
 
 pub fn start(cfg: PipelineConfig) -> anyhow::Result<AudioPipeline> {
-    pipeline::start(cfg)
+    processing::pipeline::start(cfg)
 }

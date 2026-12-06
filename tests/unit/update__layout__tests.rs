@@ -1,6 +1,6 @@
 use super::{Activation, BINARY_NAME, Layout, Path, PathBuf, UpdateError};
 
-use super::super::archive::test_archives::single;
+use crate::update::download::archive::test_archives::single;
 
 fn fixture(mode: Activation) -> (tempfile::TempDir, Layout) {
     let dir = tempfile::tempdir().unwrap();

@@ -6,12 +6,17 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
+use vnox_client::crypto::identity;
+use vnox_client::crypto::identity::Identity;
+use vnox_client::crypto::store::OlmStore;
+use vnox_client::net;
+use vnox_client::net::NetHandle;
+use vnox_client::net::NetOptions;
+use vnox_client::net::trust::TrustStore;
+use vnox_client::proto::types::NetCommand;
+use vnox_client::proto::types::NetEvent;
+use vnox_client::proto::wire;
 use vnox_client::util::encoding::hex;
-use vnox_client::{
-    e2ee::OlmStore,
-    identity::{self, Identity},
-    net::{self, NetCommand, NetEvent, NetHandle, NetOptions, TrustStore, wire},
-};
 
 const ISSUER: &str = "8a1495ae-7174-4d22-94a5-080f61aa1691";
 const OFFLINE: &str = "Olm-only distinct offline secret 3cd03b37";

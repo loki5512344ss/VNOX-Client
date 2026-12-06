@@ -2,7 +2,7 @@
 use super::{NetEvent, UiState, chat_handle};
 
 fn net_handle() -> crate::net::NetHandle {
-    let identity = crate::identity::generate("first-join-avatar-fixture");
+    let identity = crate::crypto::identity::generate("first-join-avatar-fixture");
     let trust = crate::net::trust::TrustStore::load(std::env::temp_dir().join(format!(
         "vnox-first-join-avatar-{}.json",
         uuid::Uuid::new_v4()
@@ -21,7 +21,7 @@ async fn first_channel_snapshot_projects_other_member_central_avatar() {
             channel_id: "general".into(),
             channel_name: "General".into(),
             kind: "voice".into(),
-            members: vec![crate::net::MemberInfo {
+            members: vec![crate::proto::types::MemberInfo {
                 user_id: "owner-device".into(),
                 nickname: "Owner Name".into(),
                 in_voice: false,

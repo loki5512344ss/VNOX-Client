@@ -1,11 +1,11 @@
 mod friends;
 mod guild;
 
-use crate::net::wire;
+use crate::proto::wire;
 use anyhow::Result;
 
-use crate::identity::Identity;
-use crate::net::{
+use crate::crypto::identity::Identity;
+use crate::proto::{
     framing,
     payloads::{
         DmHistoryPayload, DmMessagePayload, DmStartPayload, E2eeDmHistoryPayload,
@@ -127,7 +127,7 @@ pub async fn handle_cmd(
             framing::write(stream, PID_TYPING_START, seq, &payload).await?;
         }
         NetCommand::DmReadAck { dm_id } => {
-            let payload = wire::encode(&crate::net::wire::DmReadAck { dm_id })?;
+            let payload = wire::encode(&crate::proto::wire::DmReadAck { dm_id })?;
             framing::write(stream, PID_DM_READ_ACK, seq, &payload).await?;
         }
         NetCommand::DmSearch { dm_id, query } => {

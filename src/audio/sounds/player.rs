@@ -18,8 +18,8 @@ use tracing::warn;
 use super::{SoundEvent, synth};
 use crate::audio::{
     AudioPipeline,
-    config::{AudioConfig, OPUS_RATE, resample_rate},
-    devices,
+    capture::devices,
+    processing::config::{AudioConfig, OPUS_RATE, resample_rate},
 };
 
 const MAX_CONCURRENT_STREAMS: usize = 2;
