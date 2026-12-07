@@ -10,6 +10,7 @@ mod inbound;
 mod outbound;
 mod sessions;
 mod state;
+mod verification;
 
 pub use state::records::OlmMessage;
 

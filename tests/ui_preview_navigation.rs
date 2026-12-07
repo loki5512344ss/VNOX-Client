@@ -223,7 +223,11 @@ fn channel_preview_exposes_real_actions_and_ownership_menu() {
     let disabled = chat.invoke_message_actions(true, false, false, false);
     assert!(!disabled.reply && !disabled.react && !disabled.edit && !disabled.delete);
     let dm = chat.invoke_message_actions(true, true, false, true);
-    assert!(!dm.reply && !dm.react && !dm.edit && !dm.delete);
+    assert!(
+        dm.reply,
+        "DM replies use the existing quoted plaintext fallback"
+    );
+    assert!(!dm.react && !dm.edit && !dm.delete);
     let actions =
         ["reply", "react", "edit", "copy", "delete"].map(|action| generated::ManagementAction {
             action: action.into(),

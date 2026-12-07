@@ -52,6 +52,11 @@ export global NavState {
     in-out property <bool> show-forum;
     callback show-voice-view();
     callback show-friends-view();
+    callback show-home-view();
+    in-out property <bool> node-switcher-open;
     callback channel-selected(string);
     callback guild-selected(int);
+    callback navigate-relative(int, bool);
+    callback cycle-server(int);
+    in-out property <int> focus-region: -1;
 }

@@ -4,6 +4,9 @@ use super::{
     prepare_for_session, receive, tick,
 };
 
+#[path = "ui__channel_admin__menu.rs"]
+mod integration_menu;
+
 fn admin() -> UiState {
     UiState {
         node_admin: true,

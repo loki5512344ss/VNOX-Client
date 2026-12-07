@@ -6,7 +6,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const OWN: &str = "11111111-1111-4111-8111-111111111111";
 const PEER: &str = "22222222-2222-4222-8222-222222222222";
-const SEVEN_DAYS: i64 = 604_800_000;
+const DAY: i64 = 86_400_000;
 
 struct Fixture {
     directory: tempfile::TempDir,
@@ -97,9 +97,12 @@ impl Fixture {
     }
 
     fn expire(&mut self) {
+        // Only the wall clock is frozen: observe_time keeps advancing monotonically
+        // while peer crypto is built, so request created_at can exceed self.created.
+        // Use eight days, as in e2ee_review, rather than seven days plus one ms.
         self.machine
             .store
-            .set_test_time(Some(self.created + SEVEN_DAYS + 1));
+            .set_test_time(Some(self.created + 8 * DAY));
     }
 
     fn assert_stopped_and_retained(&mut self) {

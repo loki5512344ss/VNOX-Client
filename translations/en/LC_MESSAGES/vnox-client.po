@@ -8,8 +8,20 @@ msgstr " · edited"
 msgid "A Central account is required to connect to servers. Your private identity key stays on this device."
 msgstr "A Central account is required to connect to servers. Your private identity key stays on this device."
 
+msgid "A changed key may mean a new device or interception. Compare fingerprints with this person using another trusted channel before continuing."
+msgstr "A changed key may mean a new device or interception. Compare fingerprints with this person using another trusted channel before continuing."
+
 msgid "Accept"
 msgstr "Accept"
+
+msgid "Account"
+msgstr "Account"
+
+msgid "Add"
+msgstr "Add"
+
+msgid "Add a friend to start a conversation."
+msgstr "Add a friend to start a conversation."
 
 msgid "Add a passphrase to encrypt your saved secret key."
 msgstr "Add a passphrase to encrypt your saved secret key."
@@ -19,6 +31,9 @@ msgstr "Add an integration"
 
 msgid "Add by ID"
 msgstr "Add by ID"
+
+msgid "Add friend"
+msgstr "Add friend"
 
 msgid "Add passphrase"
 msgstr "Add passphrase"
@@ -50,6 +65,9 @@ msgstr "Appearance"
 msgid "Apply"
 msgstr "Apply"
 
+msgid "Ask your friend for their ID and paste it above."
+msgstr "Ask your friend for their ID and paste it above."
+
 msgid "Aubergine"
 msgstr "Aubergine"
 
@@ -59,11 +77,8 @@ msgstr "Audio & microphone"
 msgid "Audio transmits continuously while the microphone is enabled."
 msgstr "Audio transmits continuously while the microphone is enabled."
 
-msgid "Back to the app"
-msgstr "Back to the app"
-
-msgid "Back to topics"
-msgstr "Back to topics"
+msgid "Back to topics · Alt+Left"
+msgstr "Back to topics · Alt+Left"
 
 msgid "Backup"
 msgstr "Backup"
@@ -73,6 +88,9 @@ msgstr "Backup passphrase · optional"
 
 msgid "Backup passphrase, if set"
 msgstr "Backup passphrase, if set"
+
+msgid "Block"
+msgstr "Block"
 
 msgid "Blocked"
 msgstr "Blocked"
@@ -121,14 +139,14 @@ msgstr "Channel webhooks"
 msgid "Channels"
 msgstr "Channels"
 
-msgid "Channels and categories"
-msgstr "Channels and categories"
-
 msgid "Check and download in the background, install on the next start. Never during a voice call."
 msgstr "Check and download in the background, install on the next start. Never during a voice call."
 
 msgid "Check for updates"
 msgstr "Check for updates"
+
+msgid "Choose a friend or a member of this node."
+msgstr "Choose a friend or a member of this node."
 
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Choose a screen or window in the system dialog…"
@@ -160,17 +178,29 @@ msgstr "Choose your microphone and audio output."
 msgid "Close"
 msgstr "Close"
 
+msgid "Close node list"
+msgstr "Close node list"
+
 msgid "Close settings"
 msgstr "Close settings"
 
 msgid "Collapse"
 msgstr "Collapse"
 
+msgid "Confirm removal"
+msgstr "Confirm removal"
+
 msgid "Connect"
 msgstr "Connect"
 
 msgid "Connect to a server"
 msgstr "Connect to a server"
+
+msgid "Connect to another node…"
+msgstr "Connect to another node…"
+
+msgid "Connected"
+msgstr "Connected"
 
 msgid "Connecting to broadcast…"
 msgstr "Connecting to broadcast…"
@@ -180,6 +210,9 @@ msgstr "Connecting…"
 
 msgid "Copied"
 msgstr "Copied"
+
+msgid "Copy ID"
+msgstr "Copy ID"
 
 msgid "Copy and hide"
 msgstr "Copy and hide"
@@ -220,9 +253,6 @@ msgstr "Create voice room"
 msgid "Create webhook"
 msgstr "Create webhook"
 
-msgid "Creating…"
-msgstr "Creating…"
-
 msgid "Crop photo"
 msgstr "Crop photo"
 
@@ -244,6 +274,9 @@ msgstr "Decline"
 msgid "Delete"
 msgstr "Delete"
 
+msgid "Delete all"
+msgstr "Delete all"
+
 msgid "Delete channel"
 msgstr "Delete channel"
 
@@ -259,14 +292,14 @@ msgstr "Delete “{}”? This removes the channel for everyone on this server."
 msgid "Description"
 msgstr "Description"
 
+msgid "Device fingerprints are not available in this view."
+msgstr "Device fingerprints are not available in this view."
+
 msgid "Device security"
 msgstr "Device security"
 
 msgid "Devices"
 msgstr "Devices"
-
-msgid "Devices and voice input"
-msgstr "Devices and voice input"
 
 msgid "Direct messages"
 msgstr "Direct messages"
@@ -274,11 +307,11 @@ msgstr "Direct messages"
 msgid "Disconnect from server"
 msgstr "Disconnect from server"
 
-msgid "Dismiss"
-msgstr "Dismiss"
-
 msgid "Display name"
 msgstr "Display name"
+
+msgid "Do not disturb"
+msgstr "Do not disturb"
 
 msgid "Download"
 msgstr "Download"
@@ -291,6 +324,15 @@ msgstr "Edit"
 
 msgid "Emoji"
 msgstr "Emoji"
+
+msgid "Encrypted message for {}"
+msgstr "Encrypted message for {}"
+
+msgid "Encryption needs attention"
+msgstr "Encryption needs attention"
+
+msgid "Encryption: Olm (per device)"
+msgstr "Encryption: Olm (per device)"
 
 msgid "End-to-end encrypted"
 msgstr "End-to-end encrypted"
@@ -307,11 +349,17 @@ msgstr "Enter your server address or choose a saved server."
 msgid "Espresso"
 msgstr "Espresso"
 
+msgid "Everywhere\nCtrl+K — Find or jump\nCtrl+, — Settings\nCtrl+/ — Keyboard shortcuts\nCtrl+= / Ctrl+- / Ctrl+0 — Text size\nCtrl+Shift+M — Microphone\nCtrl+Shift+D — Deafen\nCtrl+Shift+H — Leave voice\n\nNavigation\nCtrl+Alt+H — Home\nAlt+Up / Down — Channel or direct message\nAlt+Shift+Up / Down — Unread direct message\nCtrl+Alt+Up / Down — Server\nF6 / Shift+F6 — Next / previous area\nCtrl+. — Channel members\n\nComposer and messages\nEnter / Shift+Enter — Send / new line\nCtrl+E — Emoji\nUp in empty channel composer — Edit last own message\nPageUp / PageDown — Scroll conversation\nCtrl+End — Latest messages\nR / E / Delete — Reply / edit / request deletion on focused message\n+ — Reactions on focused message\n1–8 — Choose a reaction in the picker\nCtrl+C — Copy selected text or focused message\nEsc — Close the current layer or cancel reply / edit\n\nOther contexts\nCtrl+Enter — Submit forum topic or reply\nAlt+Left — Back from forum topic\nShift+F10 — Context menu or audio devices\nEnter on your avatar — Presence\nSpace on the voice grid — Microphone\nF8 held — Push-to-talk in PTT mode"
+msgstr "Everywhere\nCtrl+K — Find or jump\nCtrl+, — Settings\nCtrl+/ — Keyboard shortcuts\nCtrl+= / Ctrl+- / Ctrl+0 — Text size\nCtrl+Shift+M — Microphone\nCtrl+Shift+D — Deafen\nCtrl+Shift+H — Leave voice\n\nNavigation\nCtrl+Alt+H — Home\nAlt+Up / Down — Channel or direct message\nAlt+Shift+Up / Down — Unread direct message\nCtrl+Alt+Up / Down — Server\nF6 / Shift+F6 — Next / previous area\nCtrl+. — Channel members\n\nComposer and messages\nEnter / Shift+Enter — Send / new line\nCtrl+E — Emoji\nUp in empty channel composer — Edit last own message\nPageUp / PageDown — Scroll conversation\nCtrl+End — Latest messages\nR / E / Delete — Reply / edit / request deletion on focused message\n+ — Reactions on focused message\n1–8 — Choose a reaction in the picker\nCtrl+C — Copy selected text or focused message\nEsc — Close the current layer or cancel reply / edit\n\nOther contexts\nCtrl+Enter — Submit forum topic or reply\nAlt+Left — Back from forum topic\nShift+F10 — Context menu or audio devices\nEnter on your avatar — Presence\nSpace on the voice grid — Microphone\nF8 held — Push-to-talk in PTT mode"
+
 msgid "Export"
 msgstr "Export"
 
 msgid "Export keys"
 msgstr "Export keys"
+
+msgid "Find or jump · Ctrl K"
+msgstr "Find or jump · Ctrl K"
 
 msgid "Fingerprint (SHA-256)"
 msgstr "Fingerprint (SHA-256)"
@@ -325,17 +373,11 @@ msgstr "For example: /home/user/themes/my-vnox.css"
 msgid "Forget this server"
 msgstr "Forget this server"
 
-msgid "Forum"
-msgstr "Forum"
-
 msgid "Friend ID"
 msgstr "Friend ID"
 
 msgid "Friends"
 msgstr "Friends"
-
-msgid "Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above."
-msgstr "Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above."
 
 msgid "Gestures"
 msgstr "Gestures"
@@ -358,11 +400,20 @@ msgstr "Hearts and symbols"
 msgid "Hide secret"
 msgstr "Hide secret"
 
-msgid "Hold here to talk"
-msgstr "Hold here to talk"
-
 msgid "Hold the talk button in a voice room. Release it to stop transmitting."
 msgstr "Hold the talk button in a voice room. Release it to stop transmitting."
+
+msgid "Home"
+msgstr "Home"
+
+msgid "I compared the fingerprints using another trusted channel"
+msgstr "I compared the fingerprints using another trusted channel"
+
+msgid "Identity verification will come later. Keys are remembered on first contact."
+msgstr "Identity verification will come later. Keys are remembered on first contact."
+
+msgid "Idle"
+msgstr "Idle"
 
 msgid "Import"
 msgstr "Import"
@@ -391,6 +442,9 @@ msgstr "Installed version"
 msgid "Integration name"
 msgstr "Integration name"
 
+msgid "Invisible"
+msgstr "Invisible"
+
 msgid "Invite friends to join this voice channel."
 msgstr "Invite friends to join this voice channel."
 
@@ -412,6 +466,9 @@ msgstr "Joining, leaving, microphone and sound on or off"
 msgid "Keep your keys in a safe place to restore your profile on another device."
 msgstr "Keep your keys in a safe place to restore your profile on another device."
 
+msgid "Keyboard shortcuts"
+msgstr "Keyboard shortcuts"
+
 msgid "LIVE"
 msgstr "LIVE"
 
@@ -427,14 +484,17 @@ msgstr "Latest on the server"
 msgid "Laugh"
 msgstr "Laugh"
 
-msgid "Leave"
-msgstr "Leave"
-
 msgid "Leave room"
 msgstr "Leave room"
 
+msgid "Leave voice"
+msgstr "Leave voice"
+
 msgid "Less bandwidth"
 msgstr "Less bandwidth"
+
+msgid "Letter shortcuts also support the Russian layout. Use Ctrl+Ю for members; Ctrl+/ opens this help in the English layout."
+msgstr "Letter shortcuts also support the Russian layout. Use Ctrl+Ю for members; Ctrl+/ opens this help in the English layout."
 
 msgid "Light"
 msgstr "Light"
@@ -447,12 +507,6 @@ msgstr "Loading…"
 
 msgid "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 msgstr "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
-
-msgid "Make Vnox yours."
-msgstr "Make Vnox yours."
-
-msgid "Make yourself heard, your way."
-msgstr "Make yourself heard, your way."
 
 msgid "Master switch, also covers connection and error tones"
 msgstr "Master switch, also covers connection and error tones"
@@ -475,11 +529,11 @@ msgstr "Message actions"
 msgid "Messages"
 msgstr "Messages"
 
+msgid "Messages are encrypted on your devices."
+msgstr "Messages are encrypted on your devices."
+
 msgid "Microphone"
 msgstr "Microphone"
-
-msgid "Microphone is transmitting"
-msgstr "Microphone is transmitting"
 
 msgid "Microphone test"
 msgstr "Microphone test"
@@ -496,6 +550,9 @@ msgstr "Midnight"
 msgid "Mist"
 msgstr "Mist"
 
+msgid "More"
+msgstr "More"
+
 msgid "More replies"
 msgstr "More replies"
 
@@ -508,8 +565,14 @@ msgstr "Mute broadcast"
 msgid "Mute microphone"
 msgstr "Mute microphone"
 
+msgid "My ID"
+msgstr "My ID"
+
 msgid "New deliveries stop. Existing messages stay in the channel."
 msgstr "New deliveries stop. Existing messages stay in the channel."
+
+msgid "New message"
+msgstr "New message"
 
 msgid "New messages in chats you are not looking at"
 msgstr "New messages in chats you are not looking at"
@@ -523,8 +586,14 @@ msgstr "New topic"
 msgid "No audio"
 msgstr "No audio"
 
+msgid "No available accounts. Add a friend by ID first."
+msgstr "No available accounts. Add a friend by ID first."
+
 msgid "No blocked users"
 msgstr "No blocked users"
+
+msgid "No channels yet."
+msgstr "No channels yet."
 
 msgid "No devices found - using default device"
 msgstr "No devices found - using default device"
@@ -553,6 +622,9 @@ msgstr "No webhooks yet. Add an integration below."
 msgid "Nobody is online"
 msgstr "Nobody is online"
 
+msgid "Node list"
+msgstr "Node list"
+
 msgid "Noise suppression"
 msgstr "Noise suppression"
 
@@ -564,6 +636,9 @@ msgstr "None of your friends are online right now. Check the All tab to message 
 
 msgid "Nothing found"
 msgstr "Nothing found"
+
+msgid "Nothing found."
+msgstr "Nothing found."
 
 msgid "Nothing is being broadcast"
 msgstr "Nothing is being broadcast"
@@ -595,12 +670,6 @@ msgstr "Only public HTTPS destinations. Events: message.created."
 msgid "Only the server owner or members with Manage Webhooks can change integrations."
 msgstr "Only the server owner or members with Manage Webhooks can change integrations."
 
-msgid "Open"
-msgstr "Open"
-
-msgid "Open a friend's profile to send a message."
-msgstr "Open a friend's profile to send a message."
-
 msgid "Open link"
 msgstr "Open link"
 
@@ -610,6 +679,9 @@ msgstr "Open microphone"
 msgid "Open sign-in page"
 msgstr "Open sign-in page"
 
+msgid "Open voice room"
+msgstr "Open voice room"
+
 msgid "Outgoing events"
 msgstr "Outgoing events"
 
@@ -618,9 +690,6 @@ msgstr "Passphrase protected"
 
 msgid "Paste a friend's ID"
 msgstr "Paste a friend's ID"
-
-msgid "Paste image"
-msgstr "Paste image"
 
 msgid "Photo crop area. Drag the image to adjust the crop."
 msgstr "Photo crop area. Drag the image to adjust the crop."
@@ -637,6 +706,12 @@ msgstr "Play sounds"
 msgid "Playback volume for voice rooms."
 msgstr "Playback volume for voice rooms."
 
+msgid "Preparing encryption…"
+msgstr "Preparing encryption…"
+
+msgid "Presence"
+msgstr "Presence"
+
 msgid "Preview"
 msgstr "Preview"
 
@@ -648,6 +723,9 @@ msgstr "Preview stays local until you start broadcasting. Only members of your v
 
 msgid "Previously trusted fingerprint"
 msgstr "Previously trusted fingerprint"
+
+msgid "Profile"
+msgstr "Profile"
 
 msgid "Profile and keys"
 msgstr "Profile and keys"
@@ -682,11 +760,17 @@ msgstr "Refresh"
 msgid "Reload"
 msgstr "Reload"
 
+msgid "Remove friend"
+msgstr "Remove friend"
+
 msgid "Remove passphrase"
 msgstr "Remove passphrase"
 
 msgid "Remove saved server"
 msgstr "Remove saved server"
+
+msgid "Remove this friend?"
+msgstr "Remove this friend?"
 
 msgid "Rename channel"
 msgstr "Rename channel"
@@ -709,11 +793,29 @@ msgstr "Reply to {}"
 msgid "Requests"
 msgstr "Requests"
 
+msgid "Requests ({})"
+msgstr "Requests ({})"
+
 msgid "Reset"
 msgstr "Reset"
 
 msgid "Reset crop"
 msgstr "Reset crop"
+
+msgid "Retry"
+msgstr "Retry"
+
+msgid "Retry all"
+msgstr "Retry all"
+
+msgid "Retry now"
+msgstr "Retry now"
+
+msgid "Review changed key"
+msgstr "Review changed key"
+
+msgid "Review trust decision"
+msgstr "Review trust decision"
 
 msgid "Revoke"
 msgstr "Revoke"
@@ -781,8 +883,11 @@ msgstr "Screen preview"
 msgid "Search emoji"
 msgstr "Search emoji"
 
-msgid "Security and backup"
-msgstr "Security and backup"
+msgid "Search friends"
+msgstr "Search friends"
+
+msgid "Search friends and members"
+msgstr "Search friends and members"
 
 msgid "Select all"
 msgstr "Select all"
@@ -795,6 +900,9 @@ msgstr "Send image"
 
 msgid "Sending…"
 msgstr "Sending…"
+
+msgid "Sent to node"
+msgstr "Sent to node"
 
 msgid "Server address"
 msgstr "Server address"
@@ -817,11 +925,11 @@ msgstr "Server settings"
 msgid "Settings"
 msgstr "Settings"
 
-msgid "Settings for this device"
-msgstr "Settings for this device"
-
 msgid "Share audio"
 msgstr "Share audio"
+
+msgid "Share screen"
+msgstr "Share screen"
 
 msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 msgstr "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
@@ -862,9 +970,6 @@ msgstr "Start from a preset"
 msgid "Starting broadcast…"
 msgstr "Starting broadcast…"
 
-msgid "Stay current, safely."
-msgstr "Stay current, safely."
-
 msgid "Stop"
 msgstr "Stop"
 
@@ -876,6 +981,12 @@ msgstr "Stop microphone test"
 
 msgid "Stop watching"
 msgstr "Stop watching"
+
+msgid "Switch node"
+msgstr "Switch node"
+
+msgid "Switching nodes will disconnect voice."
+msgstr "Switching nodes will disconnect voice."
 
 msgid "Synced with your Central account and other devices."
 msgstr "Synced with your Central account and other devices."
@@ -891,9 +1002,6 @@ msgstr "System output includes notifications and other applications. Select it o
 
 msgid "Test microphone"
 msgstr "Test microphone"
-
-msgid "Text"
-msgstr "Text"
 
 msgid "Text size"
 msgstr "Text size"
@@ -916,9 +1024,6 @@ msgstr "Theme editor"
 msgid "Theme file"
 msgstr "Theme file"
 
-msgid "Themes, colours and text"
-msgstr "Themes, colours and text"
-
 msgid "This cannot be undone."
 msgstr "This cannot be undone."
 
@@ -927,6 +1032,9 @@ msgstr "This is the first connection to this server. Its certificate is not issu
 
 msgid "This is the start of the channel. Send the first message below."
 msgstr "This is the start of the channel. Send the first message below."
+
+msgid "This node does not report the user's account. Direct messages are unavailable."
+msgstr "This node does not report the user's account. Direct messages are unavailable."
 
 msgid "This server does not support forums yet."
 msgstr "This server does not support forums yet."
@@ -937,11 +1045,17 @@ msgstr "Topic title"
 msgid "Trust and connect"
 msgstr "Trust and connect"
 
+msgid "Trust this key"
+msgstr "Trust this key"
+
 msgid "Trust this server?"
 msgstr "Trust this server?"
 
 msgid "Type an address above and choose Save address to keep it here for next time."
 msgstr "Type an address above and choose Save address to keep it here for next time."
+
+msgid "Unblock"
+msgstr "Unblock"
 
 msgid "Undeafen"
 msgstr "Undeafen"
@@ -991,14 +1105,8 @@ msgstr "Vnox will ask for your passphrase to unlock your keys on startup."
 msgid "Vnox: unlock"
 msgstr "Vnox: unlock"
 
-msgid "Voice"
-msgstr "Voice"
-
 msgid "Voice activation"
 msgstr "Voice activation"
-
-msgid "Voice connected"
-msgstr "Voice connected"
 
 msgid "Voice input"
 msgstr "Voice input"
@@ -1021,14 +1129,14 @@ msgstr "Watch broadcast"
 msgid "Webhook secret"
 msgstr "Webhook secret"
 
-msgid "Webhooks"
-msgstr "Webhooks"
-
 msgid "Welcome to #{}"
 msgstr "Welcome to #{}"
 
 msgid "When someone sends you their friend request, it will show up here for you to accept or decline."
 msgstr "When someone sends you their friend request, it will show up here for you to accept or decline."
+
+msgid "Where do you want to go?"
+msgstr "Where do you want to go?"
 
 msgid "You haven't blocked anyone. Blocked people will be listed here."
 msgstr "You haven't blocked anyone. Blocked people will be listed here."
@@ -1048,23 +1156,14 @@ msgstr "Your keys on this device are protected by a passphrase."
 msgid "Your microphone transmits when speech is detected."
 msgstr "Your microphone transmits when speech is detected."
 
-msgid "Your own ID is in Settings > Profile and keys. Copy it and share it, or paste a friend's ID here."
-msgstr "Your own ID is in Settings > Profile and keys. Copy it and share it, or paste a friend's ID here."
-
 msgid "Your preview appears here after you choose a source."
 msgstr "Your preview appears here after you choose a source."
-
-msgid "Your profile, kept safe."
-msgstr "Your profile, kept safe."
 
 msgid "Your public key identifies this device. Your Central account keeps your name and photo in sync."
 msgstr "Your public key identifies this device. Your Central account keeps your name and photo in sync."
 
 msgid "Your reply"
 msgstr "Your reply"
-
-msgid "Your server. Your community."
-msgstr "Your server. Your community."
 
 msgid "Zoom {}%"
 msgstr "Zoom {}%"
@@ -1073,6 +1172,11 @@ msgid "{n} member"
 msgid_plural "{n} members"
 msgstr[0] "{n} member"
 msgstr[1] "{n} members"
+
+msgid "{n} message not sent"
+msgid_plural "{n} messages not sent"
+msgstr[0] "{n} message not sent"
+msgstr[1] "{n} messages not sent"
 
 msgid "{n} participant"
 msgid_plural "{n} participants"

@@ -1,0 +1,33 @@
+import { VoiceState } from "../voice-state.slint";
+import { SettingsState } from "../../settings/settings-state.slint";
+
+// A native popup retains the previous editor focus while the talk key owns focus.
+export component PttGuard inherits Rectangle {
+    width: 0px; height: 0px;
+    private property <bool> held;
+    private property <bool> allowed: VoiceState.voice-connected && SettingsState.vad-mode == 0;
+    private property <bool> popup-open: guard.is-open;
+    changed allowed => { if !root.allowed { root.stop(); } }
+    changed popup-open => { if !root.popup-open { root.stop(); } }
+    changed held => { if !root.held { guard.close(); } }
+    public function stop() { root.held = false; VoiceState.ptt-held(false); }
+    public function begin() {
+        if root.allowed && !root.held {
+            root.held = true; guard.show(); VoiceState.ptt-held(true);
+        }
+    }
+    guard := PopupWindow {
+        width: 1px; height: 1px; close-policy: no-auto-close;
+        FocusScope {
+            init => { self.focus(); }
+            focus-lost(reason) => { root.stop(); }
+            capture-key-pressed(event) => {
+                if event.text == Key.F8 { return accept; }
+                root.stop(); return reject;
+            }
+            capture-key-released(event) => {
+                if event.text == Key.F8 { root.stop(); return accept; } return reject;
+            }
+        }
+    }
+}

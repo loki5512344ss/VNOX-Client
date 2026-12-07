@@ -5,4 +5,5 @@
 
 mod disk;
 pub mod identity;
+pub mod pending;
 pub mod store;

@@ -9,6 +9,28 @@ impl Machine {
         response: wire::DeviceResult,
         now: Instant,
     ) -> Result<Vec<Action>> {
+        let id = response.request_id.clone();
+        let active = self
+            .pending
+            .as_ref()
+            .filter(|pending| pending.work.request.id() == id)
+            .and_then(|pending| pending.work.purpose.job())
+            .map(|job| (job.account.clone(), job.id.clone()));
+        let result = self.apply_device_result(response, now);
+        if result.is_err()
+            && !self.owns(&id)
+            && let Some(active) = active
+        {
+            self.terminal_jobs.push(active);
+        }
+        result
+    }
+
+    fn apply_device_result(
+        &mut self,
+        response: wire::DeviceResult,
+        now: Instant,
+    ) -> Result<Vec<Action>> {
         let pending = self
             .pending
             .as_ref()
@@ -66,7 +88,16 @@ impl Machine {
                 self.account = Some(own.account_id.clone());
                 self.ready = true;
                 actions.push(Action::Ready(own.account_id));
-                actions.extend(self.store.history().into_iter().map(Action::Message));
+                for message in self.store.history() {
+                    if self.store.message_confirmed(&message) {
+                        actions.push(Action::State {
+                            account: message.recipient_account_id.clone(),
+                            id: message.message_id.clone(),
+                            state: super::OlmDeliveryState::Sent,
+                        });
+                    }
+                    actions.push(Action::Message(message));
+                }
                 self.device(
                     wire::device_request::Body::PrekeyCount(wire::DevicePrekeyCount {}),
                     Purpose::Count,
@@ -87,12 +118,15 @@ impl Machine {
                         Err(error) => {
                             if self.store.is_poisoned() {
                                 self.stop();
-                                return Ok(vec![
+                                let mut failures =
+                                    self.failed_jobs(super::OlmSendFailure::StorageUnavailable);
+                                failures.extend([
                                     Action::Unavailable,
                                     Action::Warning(format!(
                                         "encrypted key persistence failed; reopen the store safely: {error:#}"
                                     )),
                                 ]);
+                                return Ok(failures);
                             }
                             actions.push(Action::Warning("encrypted receive prekey refill is deferred; retained private keys were preserved".into()));
                         }
@@ -103,11 +137,10 @@ impl Machine {
                 ensure!(reply.available <= 100, "invalid published prekey count");
             }
             (Purpose::Directory(job), Some(wire::device_reply::Body::List(reply))) => {
-                validate_directory(&reply.devices, &job.account)?;
-                ensure!(
-                    !reply.devices.is_empty(),
-                    "recipient has no registered encryption devices"
-                );
+                if self.directory_failure(&job, &reply.devices, &mut actions)? {
+                    actions.extend(self.tick(now)?);
+                    return Ok(actions);
+                }
                 self.prepare(
                     Fanout {
                         job,
@@ -129,6 +162,10 @@ impl Machine {
                     .into_iter()
                     .find(|peer| peer.device_id == target.device_id)
                     .ok_or_else(|| anyhow::anyhow!("durable claim target disappeared"))?;
+                if self.observe_identity(&peer, &mut actions) {
+                    actions.extend(self.tick(now)?);
+                    return Ok(actions);
+                }
                 // Reuses the stored request and verifies the immutable peer bundle.
                 let request = if self.store.has_session(&peer.account_id, &peer.device_id) {
                     // An inbound bootstrap may have arrived before a previous
@@ -149,6 +186,21 @@ impl Machine {
                 Purpose::Claim { peer, fanout },
                 Some(wire::device_reply::Body::ClaimPrekey(reply)),
             ) => {
+                if let Some(changed) = reply
+                    .device
+                    .as_ref()
+                    .filter(|device| **device != peer && valid_device(device, &peer.account_id))
+                    && self.observe_identity(changed, &mut actions)
+                {
+                    if let Some(fanout) = fanout.as_ref() {
+                        actions.push(Self::fail_job(
+                            &fanout.job,
+                            super::OlmSendFailure::IdentityChanged,
+                        ));
+                    }
+                    actions.extend(self.tick(now)?);
+                    return Ok(actions);
+                }
                 ensure!(
                     reply.device.as_ref() == Some(&peer),
                     "claimed device changed since discovery"
@@ -167,6 +219,9 @@ impl Machine {
                 Some(wire::device_reply::Body::List(reply)),
             ) => {
                 validate_directory(&reply.devices, &account)?;
+                for peer in &reply.devices {
+                    self.observe_identity(peer, &mut actions);
+                }
                 let own = self
                     .account
                     .as_deref()
@@ -179,6 +234,7 @@ impl Machine {
                         .iter()
                         .find(|peer| peer.device_id == envelope.sender_device_id);
                     let received = peer
+                        .filter(|peer| !self.account_blocked(&peer.account_id))
                         .ok_or_else(|| anyhow::anyhow!("unknown encrypted sender device"))
                         .and_then(|peer| self.store.receive(&own, &envelope, peer));
                     match received {
@@ -191,12 +247,15 @@ impl Machine {
                         Err(error) => {
                             if self.store.is_poisoned() {
                                 self.stop();
-                                return Ok(vec![
+                                let mut failures =
+                                    self.failed_jobs(super::OlmSendFailure::StorageUnavailable);
+                                failures.extend([
                                     Action::Unavailable,
                                     Action::Warning(format!(
                                         "encrypted receive persistence failed; no acknowledgement sent; reopen the store safely: {error:#}"
                                     )),
                                 ]);
+                                return Ok(failures);
                             }
                             // A failed ciphertext remains on the gateway. Do not repeatedly ratchet or spin on it.
                             self.next_poll = now + Duration::from_secs(60);
@@ -218,7 +277,7 @@ impl Machine {
     }
 }
 
-fn validate_directory(devices: &[wire::PublicDevice], account: &str) -> Result<()> {
+pub(super) fn validate_directory(devices: &[wire::PublicDevice], account: &str) -> Result<()> {
     ensure!(
         devices.len() <= MAX_DEVICES,
         "recipient device directory exceeds client safety bound"

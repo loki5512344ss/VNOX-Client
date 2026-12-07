@@ -52,6 +52,11 @@ pub(super) async fn open(
             }
             Err(_) => {
                 let _ = event_tx
+                    .send(NetEvent::OlmUnavailable {
+                        session_id: session_id.into(),
+                    })
+                    .await;
+                let _ = event_tx
                     .send(NetEvent::OlmWarning {
                         session_id: session_id.to_owned(),
                         message:
@@ -63,6 +68,11 @@ pub(super) async fn open(
             }
         }
     } else {
+        let _ = event_tx
+            .send(NetEvent::OlmUnavailable {
+                session_id: session_id.into(),
+            })
+            .await;
         None
     };
     Ok(olm)
@@ -82,6 +92,23 @@ pub(super) async fn reject_olm_send(
         .await;
     let message = if !machine.is_ready() {
         machine.stop();
+        for action in machine.failed_jobs(crate::proto::types::OlmSendFailure::StorageUnavailable) {
+            if let crate::net::dm::olm::Action::Failed {
+                account,
+                id,
+                reason,
+            } = action
+            {
+                let _ = events
+                    .send(NetEvent::OlmSendFailed {
+                        session_id: session.into(),
+                        recipient_account_id: account,
+                        message_id: id,
+                        reason,
+                    })
+                    .await;
+            }
+        }
         let _ = events
             .send(NetEvent::OlmUnavailable {
                 session_id: session.into(),
@@ -135,19 +162,41 @@ pub(super) async fn drive_olm(
     let actions = match actions {
         Ok(actions) => actions,
         Err(error) => {
+            let mut failures =
+                machine.failed_jobs(crate::proto::types::OlmSendFailure::StorageUnavailable);
             machine.stop();
-            vec![
+            failures.extend([
                 Action::Unavailable,
                 Action::Warning(format!(
                     "Encrypted messaging stopped: {error:#}. Reopen safely before retrying; uncertain records were retained"
                 )),
-            ]
+            ]);
+            failures
         }
     };
     for action in actions {
         let event = match action {
             Action::Request(request) => {
                 if let Err(error) = machine.check_transmission(&request) {
+                    for failure in
+                        machine.failed_jobs(crate::proto::types::OlmSendFailure::StorageUnavailable)
+                    {
+                        if let Action::Failed {
+                            account,
+                            id,
+                            reason,
+                        } = failure
+                        {
+                            let _ = events
+                                .send(NetEvent::OlmSendFailed {
+                                    session_id: session.into(),
+                                    recipient_account_id: account,
+                                    message_id: id,
+                                    reason,
+                                })
+                                .await;
+                        }
+                    }
                     let _ = events
                         .send(NetEvent::OlmUnavailable {
                             session_id: session.into(),
@@ -188,6 +237,35 @@ pub(super) async fn drive_olm(
             Action::Warning(message) => NetEvent::OlmWarning {
                 session_id: session.into(),
                 message,
+            },
+            Action::Failed {
+                account,
+                id,
+                reason,
+            } => NetEvent::OlmSendFailed {
+                session_id: session.into(),
+                recipient_account_id: account,
+                message_id: id,
+                reason,
+            },
+            Action::State { account, id, state } => NetEvent::OlmSendState {
+                session_id: session.into(),
+                recipient_account_id: account,
+                message_id: id,
+                state,
+            },
+            Action::IdentityChanged {
+                expected,
+                replacement,
+            } => NetEvent::OlmIdentityChanged {
+                session_id: session.into(),
+                expected,
+                replacement,
+            },
+            Action::TrustResult { device, accepted } => NetEvent::OlmTrustResult {
+                session_id: session.into(),
+                device,
+                accepted,
             },
         };
         let _ = events.send(event).await;

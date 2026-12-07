@@ -44,9 +44,15 @@ pub(in crate::ui) fn sync_sidebar(window: &MainWindow, state: &UiState, own_nick
     let dms: Vec<DmItem> = state
         .dm_conversations
         .iter()
+        .filter(|conversation| {
+            state
+                .dm_messages
+                .get(&conversation.dm_id)
+                .is_some_and(|messages| !messages.is_empty())
+        })
         .map(|c| DmItem {
             dm_id: c.dm_id.as_str().into(),
-            name: c.other_nickname.as_str().into(),
+            name: crate::ui::home::display::names::account_name(state, &c.other_account_id).into(),
             unread: c.unread_count.min(i32::MAX as u32) as i32,
         })
         .collect();
@@ -68,9 +74,23 @@ pub(in crate::ui) fn sync_sidebar(window: &MainWindow, state: &UiState, own_nick
     window
         .global::<crate::ui::slint::SessionState>()
         .set_own_initials(initials(own_nickname));
+    let own_presence = state
+        .central_account
+        .as_ref()
+        .and_then(|account| state.presences.get(&account.user_id))
+        .or_else(|| {
+            state
+                .olm_scope
+                .as_ref()
+                .and_then(|(_, id)| state.presences.get(id))
+        })
+        .map_or("online", |presence| presence.status.as_str());
     window
         .global::<crate::ui::slint::SessionState>()
-        .set_user_status(crate::ui::i18n::text("Online").into());
+        .set_own_presence(own_presence.into());
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_user_status(crate::ui::app::bridge::model::presence_label(own_presence).into());
     window
         .global::<crate::ui::slint::NavState>()
         .set_show_dms(state.browsing_dms);

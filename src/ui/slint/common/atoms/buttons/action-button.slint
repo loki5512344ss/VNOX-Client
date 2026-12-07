@@ -3,6 +3,7 @@ import { TipBubble } from "../display/tip-bubble.slint";
 import { Theme } from "../../theme/theme.slint";
 
 export component ActionButton inherits Rectangle {
+    forward-focus: keyboard;
     in property <string> text;
     in property <string> icon;
     in property <bool> active: false;
@@ -44,6 +45,7 @@ export component ActionButton inherits Rectangle {
     keyboard := FocusScope {
         focus-on-click: false;
         key-pressed(event) => {
+            if event.text == Key.Menu || (event.modifiers.shift && event.text == Key.F10) { root.right-clicked(); return accept; }
             if event.text == " " || event.text == "\n" { root.clicked(); return accept; }
             return reject;
         }

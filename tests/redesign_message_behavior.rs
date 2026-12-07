@@ -5,6 +5,15 @@ mod behavior;
 use behavior::{copy_text, message_actions, starts_group};
 
 #[test]
+fn dm_plaintext_quote_is_one_line_unicode_limited_and_keeps_reply_body() {
+    let quoted = behavior::quoted_dm_text("Maya\nChen", &"Ж".repeat(100), "  reply\nmore");
+    let (quote, body) = behavior::split_dm_quote(&quoted).unwrap();
+    assert_eq!(quote, format!("Maya Chen: {}", "Ж".repeat(80)));
+    assert_eq!(body, "  reply\nmore");
+    assert!(behavior::split_dm_quote("ordinary\ntext").is_none());
+}
+
+#[test]
 fn same_author_continues_only_with_nonnegative_gap_below_five_minutes() {
     for (gap, start) in [
         (0, false),
@@ -72,13 +81,13 @@ fn other_channel_authors_never_grant_edit_or_delete() {
 }
 
 #[test]
-fn dm_menu_does_not_advertise_unimplemented_actions_for_either_author() {
+fn dm_menu_exposes_local_reply_but_no_protocol_mutations_for_either_author() {
     for own in [false, true] {
         for selected in [false, true] {
             let a = message_actions(own, true, selected, true);
             assert!(a.copy_text);
             assert_eq!(a.copy_selected, selected);
-            assert!(!a.reply && !a.react && !a.edit && !a.delete);
+            assert!(a.reply && !a.react && !a.edit && !a.delete);
         }
     }
 }

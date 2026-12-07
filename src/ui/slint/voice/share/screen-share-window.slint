@@ -20,10 +20,7 @@ export component ScreenShareWindow inherits Window {
     in-out property <bool> publishing;
     in-out property <bool> publication-starting;
     in-out property <int> viewers;
-    in-out property <[string]> broadcasts;
-    in-out property <int> broadcast-index;
     callback toggle-broadcast();
-    callback watch-broadcast();
     callback refresh-audio();
     callback choose-source();
     callback stop-capture();
@@ -61,10 +58,6 @@ export component ScreenShareWindow inherits Window {
         Rectangle {
             height: note.preferred-height + 24px; background: Theme.bg-surface; border-radius: 8px;
             note := Text { x: 12px; y: 12px; width: parent.width - 24px; text: root.capable ? @tr("Preview stays local until you start broadcasting. Only members of your voice channel can watch.") : @tr("Screen capture is not available in this build."); color: Theme.text-muted; wrap: word-wrap; }
-        }
-        if root.broadcasts.length > 0 : HorizontalLayout {
-            DeviceSelect { model: root.broadcasts; current-index <=> root.broadcast-index; horizontal-stretch: 1; }
-            ActionButton { text: @tr("Watch broadcast"); clicked => { root.watch-broadcast(); } }
         }
         if root.error != "" : Text { text: root.error; color: Theme.danger; wrap: word-wrap; }
             }

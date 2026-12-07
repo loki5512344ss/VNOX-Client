@@ -5,6 +5,10 @@ import { AvatarView } from "../../common/avatar/avatar-view.slint";
 import { PresenceDot } from "../../common/avatar/presence-dot.slint";
 import { Theme } from "../../common/theme/theme.slint";
 import { HomeState } from "../home-state.slint";
+import { DmPicker } from "../dialogs/dm-picker.slint";
+import { PersonCard } from "../dialogs/person-card.slint";
+import { ContextMenu } from "../../common/atoms/overlay/context-menu.slint";
+import { FriendItem } from "../../common/types/structs.slint";
 
 component FriendsEmptyState inherits Rectangle {
     in property <string> icon;
@@ -35,6 +39,10 @@ component FriendsEmptyState inherits Rectangle {
 }
 
 export component FriendsPanel inherits Rectangle {
+    private property <bool> profile-open: HomeState.profile-id != "";
+    changed profile-open => { if root.profile-open { profile-popup.show(); } else { profile-popup.close(); } }
+    private property <string> query;
+    private property <[FriendItem]> filtered-friends: root.query == "" ? HomeState.friends : HomeState.filter-dm-candidates(HomeState.friends, root.query);
     // Number of friends that are not offline; -1 when the host does not provide it.
     property <bool> can-add: HomeState.add-friend-input != "";
     background: Theme.bg-base;
@@ -48,29 +56,37 @@ export component FriendsPanel inherits Rectangle {
                 Text { text: @tr("Friends"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; vertical-alignment: center; }
                 VerticalLayout { alignment: center; ActionButton { text: @tr("Online"); active: HomeState.friends-active-tab == "online"; quiet: true; clicked => { HomeState.friends-tab-changed("online"); } } }
                 VerticalLayout { alignment: center; ActionButton { text: @tr("All"); active: HomeState.friends-active-tab == "all"; quiet: true; clicked => { HomeState.friends-tab-changed("all"); } } }
-                VerticalLayout { alignment: center; ActionButton { text: @tr("Requests"); active: HomeState.friends-active-tab == "pending"; quiet: true; clicked => { HomeState.friends-tab-changed("pending"); } } }
+                VerticalLayout { alignment: center; ActionButton { text: HomeState.pending-requests.length > 0 ? @tr("Requests ({})", HomeState.pending-requests.length) : @tr("Requests"); active: HomeState.friends-active-tab == "pending"; quiet: true; clicked => { HomeState.friends-tab-changed("pending"); } } }
                 VerticalLayout { alignment: center; ActionButton { text: @tr("Blocked"); active: HomeState.friends-active-tab == "blocked"; quiet: true; clicked => { HomeState.friends-tab-changed("blocked"); } } }
                 Rectangle { horizontal-stretch: 1; }
+                VerticalLayout { alignment: center; ActionButton { text: @tr("Add"); primary: true; active: HomeState.friends-active-tab == "add"; clicked => { HomeState.friends-tab-changed("add"); } } }
             }
         }
         VerticalLayout {
             padding: 22px; spacing: 16px;
-            HorizontalLayout {
+            if HomeState.friends.length >= 8 && (HomeState.friends-active-tab == "all" || HomeState.friends-active-tab == "online") : ThemeInput { text <=> root.query; placeholder-text: @tr("Search friends"); }
+            if HomeState.friends-active-tab == "add" : HorizontalLayout {
                 spacing: 9px;
                 friend-input := ThemeInput { text <=> HomeState.add-friend-input; placeholder-text: @tr("Paste a friend's ID"); accessible-role: text-input; accessible-label: @tr("Friend ID"); accepted => { if root.can-add { HomeState.add-friend(HomeState.add-friend-input); } } }
                 ActionButton { text: @tr("Add by ID"); height: 38px; primary: root.can-add; opacity: root.can-add ? 1.0 : 0.45; clicked => { if root.can-add { HomeState.add-friend(HomeState.add-friend-input); } } }
             }
-            Text { text: @tr("Your own ID is in Settings > Profile and keys. Copy it and share it, or paste a friend's ID here."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; }
-            Text { text: HomeState.friends-active-tab == "pending" ? @tr("Incoming requests") : HomeState.friends-active-tab == "blocked" ? @tr("Blocked users") : HomeState.friends-active-tab == "online" ? @tr("Online friends") : @tr("All friends"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
+            if HomeState.friends-active-tab == "add" : VerticalLayout {
+                spacing: 12px;
+                Text { text: @tr("Ask your friend for their ID and paste it above."); color: Theme.text-muted; wrap: word-wrap; }
+                Text { text: @tr("My ID"); color: Theme.text-primary; font-weight: 600; }
+                TextInput { text: HomeState.own-account-id; read-only: true; color: Theme.text-secondary; wrap: word-wrap; }
+                ActionButton { text: @tr("Copy ID"); clicked => { HomeState.copy-id(HomeState.own-account-id); } }
+            }
+            Text { visible: HomeState.friends-active-tab != "add"; text: HomeState.friends-active-tab == "pending" ? @tr("Incoming requests") : HomeState.friends-active-tab == "blocked" ? @tr("Blocked users") : HomeState.friends-active-tab == "online" ? @tr("Online friends") : @tr("All friends"); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); }
             Flickable {
                 content-width: self.width;
                 VerticalLayout {
                     spacing: 4px;
-                    for friend in HomeState.friends: Rectangle {
+                    for friend in root.filtered-friends: Rectangle {
                         visible: HomeState.friends-active-tab == "all" || (HomeState.friends-active-tab == "online" && friend.status != "offline" && friend.status != "OFFLINE");
                         height: 58px; border-radius: 7px;
                         background: row-touch.has-hover ? Theme.bg-elevated : transparent;
-                        row-touch := TouchArea { }
+                        row-touch := TouchArea { double-clicked => { HomeState.start-dm(friend.user_id); } }
                         HorizontalLayout {
                             padding: 10px; spacing: 12px;
                             Rectangle {
@@ -84,7 +100,26 @@ export component FriendsPanel inherits Rectangle {
                                 Text { text: friend.status_label; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); }
                             }
                             VerticalLayout { alignment: center; ActionButton { text: @tr("Message"); quiet: true; clicked => { HomeState.start-dm(friend.user_id); } } }
-                            VerticalLayout { alignment: center; ActionButton { text: @tr("Delete"); quiet: true; danger: true; clicked => { HomeState.remove-friend(friend.user_id); } } }
+                            VerticalLayout { alignment: center; ActionButton { text: @tr("More"); icon: "more-horizontal"; quiet: true; clicked => { friend-menu.show(); } } }
+                        }
+                        friend-menu := PopupWindow {
+                            x: parent.width - self.width; y: parent.height;
+                            ContextMenu {
+                                actions: [
+                                    { text: @tr("Profile"), icon: "user", action: "profile", danger: false },
+                                    { text: @tr("Copy ID"), icon: "clipboard", action: "copy", danger: false },
+                                    { text: @tr("Remove friend"), icon: "trash-2", action: "remove", danger: true },
+                                    { text: @tr("Block"), icon: "ban", action: "block", danger: true },
+                                ];
+                                chosen(action) => {
+                                    friend-menu.close();
+                                    if action == "profile" { HomeState.show-profile(friend.user_id); }
+                                    if action == "copy" { HomeState.copy-id(friend.user_id); }
+                                    if action == "remove" { HomeState.pending-remove-id = friend.user_id; }
+                                    if action == "block" { HomeState.set-blocked(friend.user_id, true); }
+                                }
+                                dismissed => { friend-menu.close(); }
+                            }
                         }
                     }
                     for friend in HomeState.pending-requests: Rectangle {
@@ -97,21 +132,24 @@ export component FriendsPanel inherits Rectangle {
                             VerticalLayout { alignment: center; ActionButton { text: @tr("Decline"); danger: true; quiet: true; clicked => { HomeState.decline-friend(friend.user_id); } } }
                         }
                     }
-                    for user in HomeState.blocked-users: Rectangle {
+                    for user in HomeState.blocked-accounts: Rectangle {
                         visible: HomeState.friends-active-tab == "blocked";
                         height: 40px;
-                        Text { text: user; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); overflow: elide; }
+                        HorizontalLayout {
+                            Text { text: user.nickname; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); overflow: elide; horizontal-stretch: 1; vertical-alignment: center; }
+                            ActionButton { text: @tr("Unblock"); quiet: true; clicked => { HomeState.set-blocked(user.user_id, false); } }
+                        }
                     }
                     if HomeState.friends-active-tab == "all" && HomeState.friends.length == 0 : FriendsEmptyState {
                         icon: "users"; title: @tr("No friends yet");
-                        hint: @tr("Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above.");
-                        action: @tr("Enter a friend ID"); action-clicked => { friend-input.focus(); }
+                        hint: @tr("Add a friend to start a conversation.");
+                        action: @tr("Enter a friend ID"); action-clicked => { HomeState.friends-tab-changed("add"); }
                     }
                     if HomeState.friends-active-tab == "online" && (HomeState.friends.length == 0 || (HomeState.friends-online-count == 0)) : FriendsEmptyState {
                         icon: "circle"; title: HomeState.friends.length == 0 ? @tr("No friends yet") : @tr("Nobody is online");
-                        hint: HomeState.friends.length == 0 ? @tr("Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above.") : @tr("None of your friends are online right now. Check the All tab to message them anyway.");
+                        hint: HomeState.friends.length == 0 ? @tr("Add a friend to start a conversation.") : @tr("None of your friends are online right now. Check the All tab to message them anyway.");
                         action: HomeState.friends.length == 0 ? @tr("Enter a friend ID") : @tr("Show all friends");
-                        action-clicked => { if HomeState.friends.length == 0 { friend-input.focus(); } else { HomeState.friends-tab-changed("all"); } }
+                        action-clicked => { HomeState.friends-tab-changed(HomeState.friends.length == 0 ? "add" : "all"); }
                     }
                     if HomeState.friends-active-tab == "pending" && HomeState.pending-requests.length == 0 : FriendsEmptyState {
                         icon: "user-plus"; title: @tr("No pending requests");
@@ -125,5 +163,25 @@ export component FriendsPanel inherits Rectangle {
                 }
             }
         }
+    }
+    if HomeState.pending-remove-id != "" : Rectangle {
+        background: #00000080;
+        TouchArea { clicked => { HomeState.pending-remove-id = ""; } }
+        Rectangle {
+            width: Math.min(360px, parent.width - 32px); height: 170px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+            background: Theme.bg-elevated; border-radius: 10px;
+            TouchArea { }
+            VerticalLayout {
+                padding: 20px; spacing: 12px;
+                Text { text: @tr("Remove this friend?"); color: Theme.text-primary; wrap: word-wrap; }
+                ActionButton { text: @tr("Confirm removal"); danger: true; clicked => { HomeState.remove-friend(HomeState.pending-remove-id); HomeState.pending-remove-id = ""; } }
+                ActionButton { text: @tr("Cancel"); quiet: true; clicked => { HomeState.pending-remove-id = ""; } }
+            }
+        }
+    }
+    if HomeState.dm-picker-open : DmPicker { }
+    profile-popup := PopupWindow {
+        x: 0px; y: 0px; width: root.width; height: root.height; close-policy: no-auto-close;
+        PersonCard { }
     }
 }

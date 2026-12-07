@@ -1,0 +1,42 @@
+import { ChatState } from "../chat-state.slint";
+import { ListView } from "std-widgets.slint";
+import { HomeState } from "../../home/home-state.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { AvatarView } from "../../common/avatar/avatar-view.slint";
+import { PresenceDot } from "../../common/avatar/presence-dot.slint";
+import { NavState } from "../../nav/nav-state.slint";
+
+export component MembersPanel inherits Rectangle {
+    in property <bool> overlay;
+    callback dismissed();
+    background: Theme.bg-surface;
+    private property <int> observed-focus: NavState.focus-region;
+    changed observed-focus => { if root.observed-focus == 4 { region.focus(); } }
+    region := FocusScope {
+    VerticalLayout {
+        padding: 12px; spacing: 8px;
+        HorizontalLayout {
+            Text { text: @tr("{n} member" | "{n} members" % ChatState.members.length); color: Theme.text-secondary; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+            if root.overlay : ActionButton { text: @tr("Close"); icon: "x"; quiet: true; clicked => { root.dismissed(); } }
+        }
+        ListView {
+            for member in ChatState.members: Rectangle {
+                height: 52px;
+                private property <string> account: HomeState.member-account-id(member.user_id);
+                HorizontalLayout {
+                    spacing: 8px;
+                    AvatarView { width: 30px; height: 30px; source: member.avatar; has-source: member.has_avatar; initials: member.avatar_text; }
+                    VerticalLayout {
+                        spacing: 2px; alignment: center;
+                        Text { text: member.nickname; color: Theme.text-primary; overflow: elide; }
+                        Text { text: member.status; color: Theme.text-muted; font-size: 11px; overflow: elide; }
+                    }
+                    if account != "" && !member.is_own : ActionButton { text: @tr("Message"); icon: "messages-square"; quiet: true; clicked => { HomeState.start-dm(account); } }
+                }
+                TouchArea { width: parent.width - 40px; clicked => { HomeState.show-profile(account != "" ? account : member.user_id); } }
+            }
+        }
+    }
+    }
+}

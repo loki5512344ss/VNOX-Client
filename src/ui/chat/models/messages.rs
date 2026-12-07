@@ -34,6 +34,9 @@ pub(in crate::ui) fn reaction_items(
 /// Field by field comparison; `ModelRc` fields (reactions) compare by identity otherwise and
 /// would make every refresh look like a change.
 pub(in crate::ui) fn same_message(a: &MessageItem, b: &MessageItem) -> bool {
+    if a.delivery_state != b.delivery_state || a.delivery_error != b.delivery_error {
+        return false;
+    }
     a.message_id == b.message_id
         && a.sender_id == b.sender_id
         && a.sender_name == b.sender_name
@@ -160,6 +163,34 @@ pub(in crate::ui) fn set_messages(
         .iter()
         .enumerate()
         .map(|(index, m)| MessageItem {
+            delivery_state: state
+                .olm_outbox
+                .get(&m.message_id)
+                .map(|pending| match pending.state {
+                    crate::ui::state::dm::DmDelivery::Sending => "sending",
+                    crate::ui::state::dm::DmDelivery::Sent
+                        if !msgs[index + 1..].iter().any(|next| {
+                            state.olm_outbox.get(&next.message_id).is_some_and(|entry| {
+                                entry.state == crate::ui::state::dm::DmDelivery::Sent
+                            })
+                        }) =>
+                    {
+                        "sent"
+                    }
+                    crate::ui::state::dm::DmDelivery::Sent => "",
+                    crate::ui::state::dm::DmDelivery::Failed(_) => "failed",
+                })
+                .unwrap_or_default()
+                .into(),
+            delivery_error: state
+                .olm_outbox
+                .get(&m.message_id)
+                .and_then(|pending| match &pending.state {
+                    crate::ui::state::dm::DmDelivery::Failed(error) => Some(error.as_str()),
+                    _ => None,
+                })
+                .unwrap_or_default()
+                .into(),
             media_image: Default::default(),
             media_ready: false,
             media_status: Default::default(),
@@ -196,7 +227,11 @@ pub(in crate::ui) fn set_messages(
             links: links(&m.content),
             message_id: SharedString::from(m.message_id.as_str()),
             sender_id: SharedString::from(m.sender_id.as_str()),
-            sender_name: SharedString::from(state.nick_for(&m.sender_id)),
+            sender_name: if state.active_dm_id.is_some() {
+                crate::ui::home::display::names::account_name(state, &m.sender_id).into()
+            } else {
+                SharedString::from(state.nick_for(&m.sender_id))
+            },
             media_source: m.content.as_str().into(),
             content: if m.content.starts_with("vnox-attachment:") {
                 "".into()
@@ -207,7 +242,12 @@ pub(in crate::ui) fn set_messages(
                 m.timestamp,
                 &now,
             )),
-            is_own: m.sender_id == own_user_id,
+            is_own: m.sender_id == own_user_id
+                || state
+                    .olm_ready
+                    .as_ref()
+                    .is_some_and(|(_, own)| own == &m.sender_id)
+                || state.olm_outbox.contains_key(&m.message_id),
             edited: m.edited,
             reactions: Rc::new(VecModel::from(reaction_items(m, own_user_id))).into(),
             reply_to: SharedString::from(

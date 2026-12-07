@@ -1,5 +1,10 @@
 #[derive(Debug)]
 pub enum NetCommand {
+    /// Explicitly accept exactly the observed replacement, fenced with ForSession.
+    OlmTrustDevice {
+        expected: crate::proto::wire::PublicDevice,
+        replacement: crate::proto::wire::PublicDevice,
+    },
     OlmSend {
         recipient_account_id: String,
         message_id: String,

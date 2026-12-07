@@ -4,6 +4,7 @@ export struct MessageItem {
     message_id: string, sender_id: string, sender_name: string,
     media_source: string, content: string, timestamp: string, is_own: bool, edited: bool, reply_to: string, avatar_text: string, show_author: bool,
     reactions: [ReactionItem],
+    delivery_state: string, delivery_error: string,
     links: [string], date_label: string,
     media_image: image, media_ready: bool, media_status: string, media_ratio: float,
 }
@@ -20,6 +21,7 @@ export struct ForumTopicItem {
 export struct BookmarkItem { name: string, address: string }
 export struct WebhookRow { id: string, name: string, detail: string, paused: bool }
 export struct VoiceMemberItem { avatar: image, has_avatar: bool, user_id: string, nickname: string, speaking: bool, avatar_text: string, is_own: bool }
+export struct BroadcastItem { id: string, name: string }
 export struct FriendItem { user_id: string, nickname: string, status: string, status_label: string, avatar_text: string }
 export struct EmojiItem { glyph: string, image: image, name: string }
 export struct ChannelItem { channel_id: string, name: string, kind: string, is-global: bool, parent-id: string, indented: bool, collapsed: bool }

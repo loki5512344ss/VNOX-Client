@@ -49,25 +49,23 @@ pub(super) fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
             .global::<crate::ui::slint::NavState>()
             .on_guild_selected(move |idx| {
                 let mut s = state.borrow_mut();
-                s.ui.active_guild_id = if idx >= 0 {
+                let guild_id = if idx >= 0 {
                     s.ui.guilds
                         .get(idx as usize)
                         .map(|guild| guild.guild_id.clone())
                 } else {
                     None
                 };
-                s.ui.browsing_dms = false;
-                let destination =
-                    s.ui.channels
-                        .iter()
-                        .find(|channel| {
-                            channel.kind == "text"
-                                && (s.ui.active_guild_id.is_none()
-                                    || channel.guild_id == s.ui.active_guild_id)
-                        })
-                        .map(|channel| channel.id.clone());
+                let destination = s.ui.select_server(guild_id);
                 if let Some(channel_id) = destination {
-                    s.ui.select_text_channel(channel_id.clone());
+                    if s.ui
+                        .channels
+                        .iter()
+                        .any(|ch| ch.id == channel_id && ch.kind == "forum")
+                    {
+                        ui::forum::select(&mut s, &channel_id);
+                        return;
+                    }
                     let net = s.net.clone();
                     tokio::spawn(async move {
                         net.send(NetCommand::JoinChannel { channel_id }).await;

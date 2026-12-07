@@ -1,0 +1,36 @@
+import { ServerRail } from "../nav/rail/server-rail.slint";
+import { Sidebar } from "../nav/sidebar/sidebar.slint";
+import { NavState } from "../nav/nav-state.slint";
+import { ChatPanel } from "../chat/chat-panel.slint";
+import { ForumPanel } from "../forum/forum-panel.slint";
+import { FriendsPanel } from "../home/friends/friends-panel.slint";
+import { VoicePanel } from "../voice/room/voice-panel.slint";
+import { ConnectionBanner } from "../common/atoms/feedback/connection-banner.slint";
+import { Toast } from "../common/atoms/feedback/toast.slint";
+import { Theme } from "../common/theme/theme.slint";
+
+export component Shell inherits Rectangle {
+    private property <int> observed-focus: NavState.focus-region;
+    changed observed-focus => { if root.observed-focus == 2 && NavState.show-friends { content-focus.focus(); } }
+    HorizontalLayout {
+        spacing: 0;
+        ServerRail { }
+        Rectangle { width: 1px; background: Theme.line-soft; }
+        Sidebar { window-width: root.width; }
+        Rectangle { width: 1px; background: Theme.line-soft; }
+        Rectangle {
+            horizontal-stretch: 1;
+            content-focus := FocusScope {
+            VerticalLayout {
+                spacing: 0;
+                ConnectionBanner { }
+                if NavState.show-forum : ForumPanel { }
+                if NavState.show-chat && !NavState.show-forum : ChatPanel { window-width: root.width; }
+                if NavState.show-friends : FriendsPanel { }
+                if NavState.show-voice : VoicePanel { }
+            }
+            Toast { x: (parent.width - self.width) / 2; y: parent.height - self.height - 20px; width: Math.min(360px, parent.width - 32px); }
+            }
+        }
+    }
+}

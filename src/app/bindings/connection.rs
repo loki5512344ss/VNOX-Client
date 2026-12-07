@@ -25,9 +25,15 @@ pub(super) fn address(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
 pub(super) fn session(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
     {
         let state = state.clone();
+        let weak = window.as_weak();
         window
             .global::<crate::ui::slint::SessionState>()
             .on_connect(move |addr| {
+                if let Some(window) = weak.upgrade() {
+                    window
+                        .global::<crate::ui::slint::SessionState>()
+                        .set_node_list_open(false);
+                }
                 ui::dialogs::connect::connect(&mut state.borrow_mut(), addr.to_string());
             });
     }

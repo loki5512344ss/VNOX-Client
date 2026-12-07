@@ -1,0 +1,11 @@
+import { SessionState } from "../../../app/session-state.slint";
+import { Theme } from "../../theme/theme.slint";
+
+export component Toast inherits Rectangle {
+    height: 36px;
+    visible: SessionState.toast-text != "";
+    background: Theme.bg-elevated; border-radius: 8px;
+    border-width: 1px; border-color: Theme.line-soft;
+    Text { text: SessionState.toast-text; color: Theme.text-primary; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
+    Timer { running: root.visible; interval: 2500ms; triggered => { SessionState.toast-text = ""; } }
+}

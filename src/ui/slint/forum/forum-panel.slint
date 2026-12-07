@@ -1,13 +1,29 @@
 import { ChatState } from "../chat/chat-state.slint";
 import { MessageRow } from "../chat/messages/message-row.slint";
 import { ActionButton } from "../common/atoms/buttons/action-button.slint";
-import { ThemeEditor } from "../common/atoms/input/theme-editor.slint";
+import { Composer } from "../common/atoms/input/composer/composer.slint";
 import { ThemeInput } from "../common/atoms/input/theme-input.slint";
 import { Theme } from "../common/theme/theme.slint";
 import { SelectableText } from "../common/atoms/input/selectable-text.slint";
+import { NavState } from "../nav/nav-state.slint";
 
 export component ForumPanel inherits Rectangle {
     background: Theme.bg-base;
+    forum-focus := FocusScope {
+    capture-key-pressed(event) => {
+        if event.modifiers.control && event.text == "\n" && ChatState.forum-supported && !ChatState.forum-busy {
+            if ChatState.forum-creating { ChatState.forum-submit-topic(); }
+            else if ChatState.forum-topic-open { ChatState.forum-submit-reply(); }
+            return accept;
+        }
+        return reject;
+    }
+    key-pressed(event) => {
+        if event.modifiers.alt && event.text == Key.LeftArrow && (ChatState.forum-topic-open || ChatState.forum-creating) {
+            if !ChatState.forum-busy { ChatState.forum-back(); } return accept;
+        }
+        return reject;
+    }
     VerticalLayout {
         spacing: 0;
         Rectangle {
@@ -16,10 +32,9 @@ export component ForumPanel inherits Rectangle {
                 padding-left: 20px; padding-right: 20px; spacing: 12px;
                 if ChatState.forum-topic-open || ChatState.forum-creating : VerticalLayout {
                     alignment: center;
-                    ActionButton { text: @tr("Back to topics"); clicked => { if !ChatState.forum-busy { ChatState.forum-back(); } } }
+                    ActionButton { text: "←"; tooltip: @tr("Back to topics · Alt+Left"); clicked => { if !ChatState.forum-busy { ChatState.forum-back(); } } }
                 }
                 Text { text: ChatState.forum-channel-name; color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
-                VerticalLayout { alignment: center; ActionButton { text: @tr("Refresh"); clicked => { if ChatState.forum-supported && !ChatState.forum-busy { ChatState.forum-refresh(); } } } }
                 if !ChatState.forum-topic-open && !ChatState.forum-creating && ChatState.forum-supported : VerticalLayout {
                     alignment: center;
                     ActionButton { text: @tr("New topic"); primary: true; clicked => { if !ChatState.forum-busy { ChatState.forum-create(); } } }
@@ -31,28 +46,41 @@ export component ForumPanel inherits Rectangle {
         if ChatState.forum-supported : VerticalLayout {
             padding: 20px; spacing: 14px;
             if ChatState.forum-error != "" : Text { text: ChatState.forum-error; color: Theme.danger; font-size: Theme.font-size - 1px; wrap: word-wrap; }
+            if ChatState.forum-error != "" && !ChatState.forum-busy : ActionButton { text: @tr("Retry"); clicked => { ChatState.forum-refresh(); } }
             if ChatState.forum-loading : Text { text: @tr("Loading…"); color: Theme.text-muted; font-size: Theme.font-size - 1px; }
             if ChatState.forum-creating : VerticalLayout {
                 alignment: start; spacing: 12px;
                 Text { text: @tr("Create topic"); color: Theme.text-primary; font-size: Theme.font-size + 5px; font-weight: 600; }
                 ThemeInput { text <=> ChatState.forum-title-draft; placeholder-text: @tr("Topic title"); read-only: ChatState.forum-busy; edited(value) => { ChatState.forum-title-edited(value); } }
                 Text { text: @tr("First message"); color: Theme.text-secondary; font-size: Theme.font-size - 2px; }
-                Rectangle {
+                body-editor := Composer {
+                    submit-with-control: true;
                     height: 180px;
-                    ThemeEditor { text <=> ChatState.forum-body-draft; monospace: false; read-only: ChatState.forum-busy; edited(value) => { ChatState.forum-body-edited(value); } }
+                    text <=> ChatState.forum-body-draft; busy: ChatState.forum-busy;
+                    placeholder: @tr("First message"); submit-label: @tr("Create topic");
+                    edited(value) => { ChatState.forum-body-edited(value); }
+                    submitted => { ChatState.forum-submit-topic(); }
                 }
                 HorizontalLayout {
                     alignment: end; spacing: 10px;
                     ActionButton { text: @tr("Cancel"); clicked => { if !ChatState.forum-busy { ChatState.forum-cancel-create(); } } }
-                    ActionButton { text: ChatState.forum-busy ? @tr("Creating…") : @tr("Create topic"); primary: true; clicked => { if !ChatState.forum-busy { ChatState.forum-submit-topic(); } } }
                 }
             }
-            if !ChatState.forum-creating && !ChatState.forum-topic-open : VerticalLayout {
+            if !ChatState.forum-creating && !ChatState.forum-topic-open : topics-focus := FocusScope {
+                private property <int> observed-focus: NavState.focus-region;
+                changed observed-focus => { if self.observed-focus == 2 { self.focus(); } }
+                key-pressed(event) => {
+                    if event.text == Key.PageUp { topics.content-y = Math.clamp(topics.content-y + topics.height, Math.min(0px, topics.height - topics.content-height), 0px); return accept; }
+                    if event.text == Key.PageDown { topics.content-y = Math.clamp(topics.content-y - topics.height, Math.min(0px, topics.height - topics.content-height), 0px); return accept; }
+                    if event.modifiers.control && event.text == Key.End { topics.content-y = Math.min(0px, topics.height - topics.content-height); return accept; }
+                    return reject;
+                }
+                VerticalLayout {
                 spacing: 12px;
                 if ChatState.forum-topics.length == 0 && !ChatState.forum-loading && ChatState.forum-error == "" : Text {
                     text: @tr("No topics yet. Start the first discussion."); color: Theme.text-secondary; font-size: Theme.font-size; wrap: word-wrap;
                 }
-                Flickable {
+                topics := Flickable {
                     vertical-stretch: 1;
                     content-width: self.width;
                     VerticalLayout {
@@ -79,8 +107,18 @@ export component ForumPanel inherits Rectangle {
                     }
                 }
                 if ChatState.forum-more-topics : ActionButton { text: @tr("More topics"); clicked => { if !ChatState.forum-loading && !ChatState.forum-busy { ChatState.forum-load-more-topics(); } } }
+                }
             }
-            if !ChatState.forum-creating && ChatState.forum-topic-open : VerticalLayout {
+            if !ChatState.forum-creating && ChatState.forum-topic-open : replies-focus := FocusScope {
+                private property <int> observed-focus: NavState.focus-region;
+                changed observed-focus => { if self.observed-focus == 2 { self.focus(); } }
+                key-pressed(event) => {
+                    if event.text == Key.PageUp { replies.content-y = Math.clamp(replies.content-y + replies.height, Math.min(0px, replies.height - replies.content-height), 0px); return accept; }
+                    if event.text == Key.PageDown { replies.content-y = Math.clamp(replies.content-y - replies.height, Math.min(0px, replies.height - replies.content-height), 0px); return accept; }
+                    if event.modifiers.control && event.text == Key.End { replies.content-y = Math.min(0px, replies.height - replies.content-height); return accept; }
+                    return reject;
+                }
+                VerticalLayout {
                 spacing: 14px;
                 SelectableText {
                     text: ChatState.forum-topic-title; text-size: Theme.font-size + 5px;
@@ -91,7 +129,7 @@ export component ForumPanel inherits Rectangle {
                         if value != "" { reply-editor.focus-end(); }
                     }
                 }
-                Flickable {
+                replies := Flickable {
                     vertical-stretch: 1;
                     content-width: self.width;
                     VerticalLayout {
@@ -108,12 +146,19 @@ export component ForumPanel inherits Rectangle {
                 }
                 if ChatState.forum-more-replies : ActionButton { text: @tr("More replies"); clicked => { if !ChatState.forum-loading && !ChatState.forum-busy { ChatState.forum-load-more-replies(); } } }
                 Text { text: @tr("Your reply"); color: Theme.text-secondary; font-size: Theme.font-size - 2px; }
-                Rectangle {
+                reply-editor := Composer {
+                    submit-with-control: true;
                     height: 96px;
-                    reply-editor := ThemeEditor { text <=> ChatState.forum-reply-draft; monospace: false; read-only: ChatState.forum-busy; edited(value) => { ChatState.forum-reply-edited(value); } }
+                    text <=> ChatState.forum-reply-draft; busy: ChatState.forum-busy;
+                    placeholder: @tr("Your reply"); submit-label: @tr("Reply");
+                    edited(value) => { ChatState.forum-reply-edited(value); }
+                    submitted => { ChatState.forum-submit-reply(); }
+                    scroll-page(delta) => { replies.content-y = Math.clamp(replies.content-y - delta * replies.height, Math.min(0px, replies.height - replies.content-height), 0px); }
+                    latest => { replies.content-y = Math.min(0px, replies.height - replies.content-height); }
                 }
-                HorizontalLayout { alignment: end; ActionButton { text: ChatState.forum-busy ? @tr("Sending…") : @tr("Reply"); primary: true; clicked => { if !ChatState.forum-busy { ChatState.forum-submit-reply(); } } } }
+                }
             }
         }
+    }
     }
 }

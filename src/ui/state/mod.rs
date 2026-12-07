@@ -1,3 +1,4 @@
+pub mod dm;
 mod models;
 mod parts;
 mod types;
@@ -118,6 +119,15 @@ mod refreshed_profile_tests;
 impl UiState {
     /// Apply signed gateway metadata without changing any channel/device subscription.
     pub fn apply_member_profile(&mut self, profile: crate::proto::wire::ProfileUpdated) {
+        if !profile.nickname.trim().is_empty() {
+            self.user_names
+                .insert(profile.account_id.clone(), profile.nickname.clone());
+            for conversation in &mut self.dm_conversations {
+                if conversation.other_account_id == profile.account_id {
+                    conversation.other_nickname.clone_from(&profile.nickname);
+                }
+            }
+        }
         for (device, (account, avatar)) in &mut self.member_profiles {
             if account == &profile.account_id {
                 self.user_names

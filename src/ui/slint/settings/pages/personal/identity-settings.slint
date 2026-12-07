@@ -12,6 +12,8 @@ export component IdentitySettings inherits Rectangle {
         spacing: 0; alignment: start;
         if SessionState.account-authenticated : VerticalLayout {
             spacing: 9px; alignment: start;
+            Text { text: @tr("Account"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+            ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; labeled: true; clicked => { SessionState.account-sign-out(); SettingsState.close-settings(); } }
             Text { text: @tr("Display name"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
             HorizontalLayout {
                 spacing: 9px;

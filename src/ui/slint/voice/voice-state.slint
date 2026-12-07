@@ -1,9 +1,12 @@
-import { VoiceMemberItem } from "../common/types/structs.slint";
+import { VoiceMemberItem, BroadcastItem } from "../common/types/structs.slint";
 
 export global VoiceState {
     in-out property <bool> voice-connected;
     in-out property <bool> voice-joining;
     in-out property <[VoiceMemberItem]> voice-members;
+    in-out property <[BroadcastItem]> broadcasts;
+    in-out property <string> broadcast-error;
+    callback watch-broadcast(string);
     in-out property <bool> mic-enabled;
     in-out property <bool> deafened;
     in-out property <string> voice-channel-name;

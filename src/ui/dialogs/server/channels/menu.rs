@@ -61,11 +61,7 @@ pub(in crate::ui) fn open_menu(ui: &mut UiState, server: bool, context: &str, x:
     let Some(session_id) = current_session(ui).map(str::to_owned) else {
         return;
     };
-    if ui.active_guild_id.is_some()
-        || ui.browsing_dms
-        || ui.central_account.is_none()
-        || (!server && !allowed(ui))
-    {
+    if ui.browsing_dms || ui.central_account.is_none() {
         return;
     }
     let mut actions = Vec::new();
@@ -80,8 +76,8 @@ pub(in crate::ui) fn open_menu(ui: &mut UiState, server: bool, context: &str, x:
         if allowed(ui) && ui.node_settings_supported {
             add("Server settings", "settings", "settings");
         }
-        add("Disconnect from server", "log-out", "disconnect");
-    } else {
+        add("Copy node address", "clipboard", "copy-address");
+    } else if allowed(ui) && ui.active_guild_id.is_none() {
         add("Create text channel", "hash", "text");
         add("Create voice room", "volume-2", "voice");
         if ui.channel_structure_supported {
@@ -98,6 +94,19 @@ pub(in crate::ui) fn open_menu(ui: &mut UiState, server: bool, context: &str, x:
             add("Rename channel", "pencil", "rename");
             add("Delete channel", "trash-2", "delete");
         }
+    }
+    if !server
+        && ui.channels.iter().any(|channel| {
+            channel.id == context
+                && channel.kind == "text"
+                && channel.guild_id.as_ref().is_some_and(|id| !id.is_empty())
+                && channel.guild_id == ui.active_guild_id
+        })
+    {
+        add("Integrations", "webhook", "integrations");
+    }
+    if actions.is_empty() {
+        return;
     }
     ui.channel_admin.menu = Some(Menu {
         session_id,

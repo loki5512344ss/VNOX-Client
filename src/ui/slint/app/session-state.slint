@@ -17,6 +17,8 @@ export global SessionState {
     callback account-open-browser();
     in-out property <string> username;
     in-out property <string> user-status;
+    in-out property <string> own-presence: "online";
+    callback presence-selected(string);
     in-out property <string> own-initials;
     in-out property <image> own-avatar;
     in-out property <bool> has-avatar;
@@ -35,6 +37,11 @@ export global SessionState {
     in-out property <bool> connecting: false;
     in-out property <bool> auto-reconnect: false;
     in-out property <string> node-name: "";
+    in-out property <bool> node-list-open;
+    in-out property <string> connection-kind;
+    in-out property <string> connection-text;
+    in-out property <string> toast-text;
+    callback retry-connection();
     in-out property <int> trust-kind: 0;
     in-out property <string> trust-address: "";
     in-out property <string> trust-received: "";

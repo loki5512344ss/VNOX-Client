@@ -8,11 +8,50 @@ import { AvatarView } from "../common/avatar/avatar-view.slint";
 import { PresenceDot } from "../common/avatar/presence-dot.slint";
 import { Theme } from "../common/theme/theme.slint";
 import { NavState } from "../nav/nav-state.slint";
+import { HomeState } from "../home/home-state.slint";
+import { DmPicker } from "../home/dialogs/dm-picker.slint";
+import { PersonCard } from "../home/dialogs/person-card.slint";
+import { MembersPanel } from "details/members-panel.slint";
+import { EncryptionDetails } from "details/encryption-details.slint";
+import { ComposerInput } from "../common/atoms/input/composer/composer-input.slint";
 
 export component ChatPanel inherits Rectangle {
     // Local window geometry retains the existing responsive members breakpoint.
     in property <length> window-width;
+    private property <bool> members-overlay-open <=> ChatState.members-overlay-visible;
+    private property <bool> profile-open: HomeState.profile-id != "";
+    changed profile-open => { if root.profile-open { profile-popup.show(); } else { profile-popup.close(); } }
     background: Theme.bg-base;
+    private property <int> observed-focus: NavState.focus-region;
+    changed observed-focus => { if root.observed-focus == 2 { keyboard.focus(); } if root.observed-focus == 3 { editor.focus(); } }
+    function page(delta: int) { messages.content-y = Math.clamp(messages.content-y - delta * messages.height, Math.min(0px, messages.height - messages.content-height), 0px); }
+    function latest() { messages.content-y = Math.min(0px, messages.height - messages.content-height); }
+    // Advance through the model as state changes, without a recursive function binding.
+    private property <int> edit-scan-index: -1;
+    changed edit-scan-index => {
+        if !ChatState.is-dm && ChatState.input-text == "" && root.edit-scan-index >= 0 && root.edit-scan-index < ChatState.messages.length {
+            if ChatState.messages[root.edit-scan-index].is_own {
+                ChatState.edit-msg(ChatState.messages[root.edit-scan-index].message_id);
+                root.edit-scan-index = -1;
+            } else { root.edit-scan-index -= 1; }
+        }
+    }
+    keyboard := FocusScope {
+    capture-key-pressed(event) => {
+        if event.modifiers.control && !event.modifiers.alt && (event.text == "." || event.text == "ю" || event.text == "Ю") && !ChatState.is-dm {
+            if root.window-width < 1240px { root.members-overlay-open = !root.members-overlay-open; } else { ChatState.members-visible = !ChatState.members-visible; }
+            return accept;
+        }
+        if event.modifiers.control && (event.text == "e" || event.text == "E" || event.text == "у" || event.text == "У") && editor.has-focus { emoji-popup.show(); return accept; }
+        if event.text == Key.Escape && root.members-overlay-open { root.members-overlay-open = false; return accept; }
+        return reject;
+    }
+    key-pressed(event) => {
+        if event.text == Key.PageUp { root.page(-1); return accept; }
+        if event.text == Key.PageDown { root.page(1); return accept; }
+        if event.modifiers.control && event.text == Key.End { root.latest(); return accept; }
+        return reject;
+    }
     VerticalLayout {
         spacing: 0;
         Rectangle {
@@ -20,12 +59,26 @@ export component ChatPanel inherits Rectangle {
             Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
             HorizontalLayout {
                 padding-left: 22px; padding-right: 16px; spacing: 10px;
-                Symbol { kind: ChatState.is-dm ? "at-sign" : "hash"; ink: Theme.text-muted; width: Theme.icon-size; height: Theme.icon-size; y: (parent.height - self.height) / 2; }
+                if !ChatState.is-dm : Symbol { kind: "hash"; ink: Theme.text-muted; width: Theme.icon-size; height: Theme.icon-size; y: (parent.height - self.height) / 2; }
+                if ChatState.is-dm : Rectangle {
+                    width: 24px;
+                    AvatarView { width: 24px; height: 24px; y: (parent.height - self.height) / 2; initials: ChatState.dm-partner-initials; }
+                    PresenceDot { x: 16px; y: parent.height / 2 + 4px; presence: ChatState.dm-partner-presence; }
+                    TouchArea { clicked => { HomeState.show-profile(ChatState.dm-partner-id); } }
+                }
                 Text { text: ChatState.is-dm ? ChatState.dm-partner-name : NavState.active-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; vertical-alignment: center; }
-                if ChatState.e2ee-enabled : Text { text: @tr("End-to-end encrypted"); color: Theme.success; font-size: Math.max(11px, Theme.font-size * 0.6875); vertical-alignment: center; }
+                if ChatState.is-dm : Text { text: ChatState.dm-partner-status; color: Theme.text-muted; vertical-alignment: center; font-size: 12px; }
+                if ChatState.is-dm : HorizontalLayout {
+                    alignment: center;
+                    ActionButton {
+                        text: ChatState.dm-key-warning != "" ? @tr("Encryption needs attention") : ChatState.e2ee-enabled ? @tr("End-to-end encrypted") : @tr("Preparing encryption…");
+                        icon: "shield-check"; quiet: true; danger: ChatState.dm-key-warning != "";
+                        clicked => { encryption.show(); }
+                        encryption := PopupWindow { x: 0px; y: parent.height + 8px; EncryptionDetails { } }
+                    }
+                }
                 Rectangle { horizontal-stretch: 1; }
-                if !ChatState.is-dm : VerticalLayout { alignment: center; ActionButton { text: @tr("Webhooks"); icon: "webhook"; quiet: true; clicked => { ChatState.open-webhooks(); } } }
-                if !ChatState.is-dm : VerticalLayout { alignment: center; ActionButton { text: @tr("Members"); icon: "users"; active: (ChatState.members-visible && root.window-width > 1100px); clicked => { ChatState.members-visible = !ChatState.members-visible; } } }
+                if !ChatState.is-dm : VerticalLayout { alignment: center; ActionButton { text: @tr("Members"); icon: "users"; active: root.window-width < 1240px ? root.members-overlay-open : ChatState.members-visible; clicked => { if root.window-width < 1240px { root.members-overlay-open = !root.members-overlay-open; } else { ChatState.members-visible = !ChatState.members-visible; } } } }
             }
         }
         HorizontalLayout {
@@ -57,7 +110,8 @@ export component ChatPanel inherits Rectangle {
                         }
                     }
                 }
-                if ChatState.messages.length > 0 : Flickable {
+                messages := Flickable {
+                    visible: ChatState.messages.length > 0;
                     content-width: self.width;
                     VerticalLayout {
                         spacing: 0;
@@ -65,7 +119,7 @@ export component ChatPanel inherits Rectangle {
                             message: msg;
                             own-avatar: SessionState.own-avatar;
                             has-own-avatar: SessionState.has-avatar;
-                            actions-enabled: !ChatState.is-dm;
+                            actions-enabled: true;
                             is-dm: ChatState.is-dm;
                             menu-bottom: root.absolute-position.y + root.height;
                             leave-text(value) => { editor.focus(); if value != "" { ChatState.input-text += value; ChatState.input-edited(ChatState.input-text); } }
@@ -77,17 +131,22 @@ export component ChatPanel inherits Rectangle {
                         Rectangle { vertical-stretch: 1; }
                     }
                 }
-                if ChatState.has-pending-image || ChatState.image-status != "" : Rectangle {
-                    height: ChatState.has-pending-image ? 132px : 36px;
-                    background: Theme.bg-elevated;
+                if ChatState.is-dm && (ChatState.dm-error != "" || ChatState.dm-key-warning != "") : Rectangle {
+                    height: failure.preferred-height + 24px; background: Theme.bg-elevated;
+                    failure := VerticalLayout {
+                        padding: 12px; spacing: 6px;
+                        if ChatState.dm-key-warning != "" : Text { text: ChatState.dm-key-warning; color: Theme.danger; wrap: word-wrap; }
+                        if ChatState.dm-error != "" : Text { text: ChatState.dm-error; color: Theme.danger; wrap: word-wrap; }
+                        if ChatState.dm-key-warning != "" : ActionButton { text: @tr("Review changed key"); quiet: true; danger: true; clicked => { key-review.show(); } }
+                    }
+                }
+                if ChatState.is-dm && ChatState.dm-failed-count > 1 : Rectangle {
+                    height: 44px; background: Theme.bg-elevated;
                     HorizontalLayout {
-                        padding: 10px; spacing: 12px;
-                        if ChatState.has-pending-image : Image { source: ChatState.pending-image; width: 140px; image-fit: contain; }
-                        Text { text: ChatState.image-status; wrap: word-wrap; color: Theme.text-secondary; vertical-alignment: center; horizontal-stretch: 1; }
-                        VerticalLayout { alignment: center;
-                            if ChatState.has-pending-image && !ChatState.image-uploading : ActionButton { text: @tr("Send image"); icon: "send"; primary: true; clicked => { ChatState.send-image(); } }
-                            if !ChatState.image-uploading : ActionButton { text: @tr("Cancel"); icon: "x"; quiet: true; clicked => { ChatState.cancel-image(); } }
-                        }
+                        padding-left: 16px; padding-right: 16px; spacing: 8px;
+                        Text { text: @tr("{n} message not sent" | "{n} messages not sent" % ChatState.dm-failed-count); color: Theme.danger; horizontal-stretch: 1; vertical-alignment: center; }
+                        ActionButton { text: @tr("Retry all"); quiet: true; opacity: ChatState.dm-send-ready ? 1 : 0.45; clicked => { if ChatState.dm-send-ready { ChatState.retry-all-dm(); } } }
+                        ActionButton { text: @tr("Delete all"); quiet: true; danger: true; clicked => { ChatState.discard-all-dm(); } }
                     }
                 }
                 if ChatState.replying-to-message != "" : Rectangle {
@@ -104,32 +163,31 @@ export component ChatPanel inherits Rectangle {
                     composer := Rectangle {
                         x: 20px; y: 8px;
                         width: parent.width - 40px;
-                        height: Math.min(150px, Math.max(48px, editor.preferred-height + 22px));
+                        private property <length> preview-height: !ChatState.is-dm && (ChatState.has-pending-image || ChatState.image-status != "") ? 120px : 0px;
+                        height: Math.min(150px, Math.max(48px, editor.preferred-height + 22px)) + self.preview-height;
                         background: Theme.bg-interactive; border-radius: 9px;
                         border-width: 1px; border-color: editor.has-focus ? Theme.accent : Theme.line;
                         HorizontalLayout {
+                            y: composer.preview-height; height: parent.height - composer.preview-height;
                             padding-left: 14px; padding-right: 8px; padding-top: 11px; padding-bottom: 11px; spacing: 6px;
-                            editor := TextInput {
+                            editor := ComposerInput {
                                 text <=> ChatState.input-text;
                                 single-line: false;
                                 color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375);
                                 horizontal-stretch: 1; wrap: word-wrap;
                                 selection-background-color: Theme.selected; selection-foreground-color: Theme.text-primary;
                                 edited => { ChatState.input-edited(self.text); }
-                                key-pressed(event) => {
-                                    if event.modifiers.control && (event.text == "v" || event.text == "V" || event.text == "м" || event.text == "М") {
-                                        if ChatState.paste-image() { return accept; }
-                                    }
-                                    if event.text == "\n" && !event.modifiers.shift {
-                                        ChatState.send-message(ChatState.is-dm ? "" : (ChatState.is-dm ? "" : NavState.active-channel-id), ChatState.input-text);
-                                        return accept;
-                                    }
-                                    return reject;
+                                submission-blocked: ChatState.is-dm && !ChatState.dm-send-ready;
+                                allow-image-paste: !ChatState.is-dm;
+                                paste-image => { return ChatState.paste-image(); }
+                                submitted => { ChatState.send-message(ChatState.is-dm ? "" : NavState.active-channel-id, ChatState.input-text); }
+                                emoji => { emoji-popup.show(); }
+                                edit-last => {
+                                    if !ChatState.is-dm { root.edit-scan-index = ChatState.messages.length - 1; }
                                 }
-                            }
-                            VerticalLayout {
-                                alignment: end;
-                                ActionButton { text: @tr("Paste image"); icon: "image"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { ChatState.paste-image(); } }
+                                cancelled => { if ChatState.replying-to-message != "" { ChatState.cancel-reply(); } else if ChatState.editing { ChatState.cancel-edit(); } else { root.latest(); } }
+                                scroll-page(delta) => { root.page(delta); }
+                                latest => { root.latest(); }
                             }
                             VerticalLayout {
                                 alignment: end;
@@ -137,14 +195,24 @@ export component ChatPanel inherits Rectangle {
                             }
                             VerticalLayout {
                                 alignment: end;
-                                ActionButton { text: @tr("Send"); icon: "send"; primary: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { ChatState.send-message(ChatState.is-dm ? "" : (ChatState.is-dm ? "" : NavState.active-channel-id), ChatState.input-text); } }
+                                ActionButton { text: @tr("Send"); icon: "send"; primary: true; opacity: ChatState.is-dm && !ChatState.dm-send-ready ? 0.45 : 1; width: Theme.hit-size; height: Theme.hit-size; clicked => { if !ChatState.is-dm || ChatState.dm-send-ready { ChatState.send-message(ChatState.is-dm ? "" : NavState.active-channel-id, ChatState.input-text); } } }
                             }
                         }
                         Text {
-                            x: 14px; y: 11px; width: parent.width - 100px;
+                            x: 14px; y: 11px + composer.preview-height; width: parent.width - 100px;
                             visible: ChatState.input-text == "";
-                            text: @tr("Message");
+                            text: ChatState.is-dm ? @tr("Encrypted message for {}", ChatState.dm-partner-name) : @tr("Message");
                             color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.9375);
+                        }
+                        if composer.preview-height > 0px : HorizontalLayout {
+                            height: composer.preview-height; padding: 12px; spacing: 10px;
+                            if ChatState.has-pending-image : Image { source: ChatState.pending-image; width: 100px; image-fit: contain; }
+                            Text { text: ChatState.image-status; color: Theme.text-secondary; wrap: word-wrap; horizontal-stretch: 1; }
+                            VerticalLayout {
+                                alignment: center;
+                                if ChatState.has-pending-image && !ChatState.image-uploading : ActionButton { text: @tr("Send image"); icon: "send"; clicked => { ChatState.send-image(); } }
+                                if !ChatState.image-uploading : ActionButton { text: @tr("Cancel"); icon: "x"; clicked => { ChatState.cancel-image(); } }
+                            }
                         }
                         emoji-popup := PopupWindow {
                             close-policy: PopupClosePolicy.close-on-click-outside;
@@ -152,6 +220,8 @@ export component ChatPanel inherits Rectangle {
                             x: parent.width - self.width - 8px;
                             y: -self.height - 8px;
                             composer-picker := EmojiPicker {
+                                dismissed => { emoji-popup.close(); }
+                                picked-keep-open(glyph) => { editor.text += glyph; ChatState.input-edited(editor.text); }
                                 picked(glyph) => {
                                     editor.text = editor.text + glyph;
                                     ChatState.input-edited(editor.text);
@@ -163,35 +233,21 @@ export component ChatPanel inherits Rectangle {
                     }
                 }
             }
-            if (ChatState.members-visible && root.window-width > 1100px) && !ChatState.is-dm : Rectangle {
-                width: 211px; background: Theme.bg-surface;
-                Rectangle { x: 0px; width: 1px; background: Theme.line; }
-                Flickable {
-                    content-width: self.width;
-                    VerticalLayout {
-                        padding: 16px; spacing: 10px;
-                        Text { text: @tr("{n} member" | "{n} members" % ChatState.members.length); color: Theme.text-secondary; font-size: Math.max(12px, Theme.font-size * 0.8125); font-weight: 700; height: 28px; }
-                        for member in ChatState.members: HorizontalLayout {
-                            height: 40px; spacing: 10px;
-                            Rectangle {
-                                width: 30px;
-                                AvatarView {
-                                    width: 30px; height: 30px; y: (parent.height - self.height) / 2;
-                                    source: member.avatar; has-source: member.has_avatar;
-                                    initials: member.avatar_text; mask: Theme.bg-surface;
-                                }
-                                PresenceDot { x: 19px; y: parent.height / 2 + 4px; presence: member.presence; ring: Theme.bg-surface; }
-                            }
-                            VerticalLayout {
-                                spacing: 1px; alignment: center;
-                                Text { text: member.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.8125); overflow: elide; }
-                                Text { text: member.status; color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); overflow: elide; }
-                            }
-                        }
-                        Rectangle { vertical-stretch: 1; }
-                    }
-                }
+            if ChatState.members-visible && root.window-width >= 1240px && !ChatState.is-dm : MembersPanel {
+                width: 240px;
             }
         }
+    }
+    if root.members-overlay-open && root.window-width < 1240px && !ChatState.is-dm : Rectangle {
+        background: #00000060;
+        TouchArea { clicked => { root.members-overlay-open = false; } }
+        MembersPanel { x: parent.width - self.width; width: 240px; overlay: true; dismissed => { root.members-overlay-open = false; } }
+    }
+    key-review := PopupWindow { x: 20px; y: root.height - self.height - 90px; EncryptionDetails { } }
+    if HomeState.dm-picker-open : DmPicker { }
+    profile-popup := PopupWindow {
+        x: 0px; y: 0px; width: root.width; height: root.height; close-policy: no-auto-close;
+        PersonCard { }
+    }
     }
 }

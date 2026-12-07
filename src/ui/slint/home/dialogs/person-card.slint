@@ -1,0 +1,34 @@
+import { HomeState } from "../home-state.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { AvatarView } from "../../common/avatar/avatar-view.slint";
+
+export component PersonCard inherits Rectangle {
+    background: #00000080;
+    FocusScope {
+    init => { self.focus(); }
+    capture-key-pressed(event) => {
+        if event.text == Key.Escape { HomeState.profile-id = ""; return accept; }
+        return reject;
+    }
+    TouchArea { clicked => { HomeState.profile-id = ""; } }
+    Rectangle {
+        width: Math.min(340px, parent.width - 24px); height: Math.min(430px, parent.height - 24px);
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        background: Theme.bg-elevated; border-radius: 12px;
+        TouchArea { }
+        VerticalLayout {
+            padding: 20px; spacing: 12px;
+            HorizontalLayout { alignment: center; AvatarView { width: 64px; height: 64px; source: HomeState.profile-avatar; has-source: HomeState.profile-has-avatar; initials: HomeState.profile-initials; } }
+            TextInput { text: HomeState.profile-name; read-only: true; color: Theme.text-primary; font-size: 18px; }
+            if HomeState.profile-status != "" : Text { text: HomeState.profile-status; color: Theme.text-muted; }
+            TextInput { text: HomeState.profile-id; read-only: true; color: Theme.text-secondary; wrap: word-wrap; }
+            ActionButton { text: @tr("Copy ID"); clicked => { HomeState.copy-id(HomeState.profile-id); } }
+            if HomeState.profile-dm-available && !HomeState.profile-is-own : ActionButton { text: @tr("Message"); primary: true; clicked => { HomeState.start-dm(HomeState.profile-id); HomeState.profile-id = ""; } }
+            if HomeState.profile-dm-available && !HomeState.profile-is-own && !HomeState.profile-is-friend : ActionButton { text: @tr("Add friend"); quiet: true; clicked => { HomeState.add-friend(HomeState.profile-id); } }
+            if !HomeState.profile-dm-available : Text { text: @tr("This node does not report the user's account. Direct messages are unavailable."); color: Theme.text-muted; wrap: word-wrap; }
+            ActionButton { text: @tr("Close"); quiet: true; clicked => { HomeState.profile-id = ""; } }
+        }
+    }
+}
+}

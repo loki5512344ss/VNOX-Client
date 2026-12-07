@@ -4,6 +4,16 @@ type MainWindow = crate::ui::slint::MainWindow;
 type BookmarkItem = crate::ui::slint::BookmarkItem;
 use crate::ui::app::bridge::model::replace_model;
 pub(in crate::ui) fn sync_connect(window: &MainWindow, state: &UiState) {
+    let (kind, text) = state
+        .connection
+        .feedback
+        .presentation(std::time::Instant::now());
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_connection_kind(kind.into());
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_connection_text(text.into());
     let bookmarks: Vec<BookmarkItem> = state
         .bookmarks
         .iter()

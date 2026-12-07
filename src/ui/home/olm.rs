@@ -1,6 +1,11 @@
+pub(crate) use super::send::queue_olm_send;
+pub(in crate::ui) use super::send::scope::{begin_olm_scope, reset_olm_connection};
+pub(crate) use super::send::validation::olm_send_command;
 use crate::ui::state::{ChatMessage, ConnState, UiState};
 use std::collections::HashMap;
-use vnox_client::proto::types::{NetCommand, NetEvent};
+#[cfg(test)]
+use vnox_client::proto::types::NetCommand;
+use vnox_client::proto::types::NetEvent;
 pub(in crate::ui) fn canonical_account(value: &str) -> bool {
     uuid::Uuid::parse_str(value).is_ok_and(|id| !id.is_nil() && id.to_string() == value)
 }
@@ -34,11 +39,6 @@ pub(in crate::ui) fn cache_olm_drafts(ui: &mut UiState) {
     }
 }
 
-pub(in crate::ui) fn begin_olm_scope(ui: &mut UiState, gateway: String, auth: String) {
-    reset_olm_connection(ui, false);
-    ui.olm_scope = Some((gateway, auth));
-}
-
 pub(in crate::ui) fn restore_olm_drafts(ui: &mut UiState) {
     let Some((gateway, auth)) = &ui.olm_scope else {
         return;
@@ -56,7 +56,7 @@ pub(in crate::ui) fn restore_olm_drafts(ui: &mut UiState) {
             ui.dm_conversations.push(crate::ui::state::DmConversation {
                 dm_id: id.clone(),
                 other_account_id: account.clone(),
-                other_nickname: account.clone(),
+                other_nickname: super::display::names::account_name(ui, account),
                 unread_count: 0,
                 e2ee_enabled: true,
                 pending_message: None,
@@ -72,74 +72,12 @@ pub(in crate::ui) fn restore_olm_drafts(ui: &mut UiState) {
     }
 }
 
-pub(in crate::ui) fn reset_olm_connection(ui: &mut UiState, restored: bool) {
-    cache_olm_drafts(ui);
-    ui.olm_ready = None;
-    for conversation in &mut ui.dm_conversations {
-        conversation.e2ee_enabled = false;
-        conversation.pending_message = None;
-    }
-    if !restored {
-        if ui.active_dm_id.is_some() {
-            ui.chat_input.clear();
-        }
-        ui.dm_conversations.clear();
-        ui.dm_messages.clear();
-        ui.active_dm_id = None;
-        ui.drafts.retain(|key, _| !key.starts_with("dm:"));
-    }
-}
-
-pub(crate) fn olm_send_command(
-    ui: &UiState,
-    id: &str,
-    content: &str,
-) -> Result<NetCommand, &'static str> {
-    let ConnState::Connected { session_id, .. } = &ui.conn else {
-        return Err("Not connected. Your draft has been kept.");
-    };
-    let Some((ready_session, own)) = &ui.olm_ready else {
-        return Err("Encrypted messaging is not ready. Your draft has been kept.");
-    };
-    if ready_session != session_id || !canonical_account(own) {
-        return Err("Encrypted session changed. Your draft has been kept.");
-    }
-    let conversation = ui
-        .active_dm_id
-        .as_ref()
-        .and_then(|id| {
-            ui.dm_conversations
-                .iter()
-                .find(|conversation| &conversation.dm_id == id)
-        })
-        .ok_or("No encrypted conversation selected. Your draft has been kept.")?;
-    if !canonical_account(&conversation.other_account_id)
-        || conversation.dm_id != format!("olm:{}", conversation.other_account_id)
-        || !canonical_account(id)
-    {
-        return Err(
-            "This gateway has not supplied a verified recipient account. Your draft has been kept.",
-        );
-    }
-    if conversation.pending_message.is_some() {
-        return Err("An encrypted send is still being prepared. Your draft has been kept.");
-    }
-    Ok(NetCommand::ForSession {
-        session_id: session_id.clone(),
-        command: Box::new(NetCommand::OlmSend {
-            recipient_account_id: conversation.other_account_id.clone(),
-            message_id: id.into(),
-            content: content.into(),
-            timestamp: std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis() as i64,
-        }),
-    })
-}
-
 pub(in crate::ui) fn process_olm_event(ui: &mut UiState, event: &NetEvent) {
-    let (NetEvent::OlmReady { session_id, .. }
+    let (NetEvent::OlmSendFailed { session_id, .. }
+    | NetEvent::OlmSendState { session_id, .. }
+    | NetEvent::OlmIdentityChanged { session_id, .. }
+    | NetEvent::OlmTrustResult { session_id, .. }
+    | NetEvent::OlmReady { session_id, .. }
     | NetEvent::OlmUnavailable { session_id }
     | NetEvent::OlmMessage { session_id, .. }
     | NetEvent::OlmWarning { session_id, .. }
@@ -152,8 +90,71 @@ pub(in crate::ui) fn process_olm_event(ui: &mut UiState, event: &NetEvent) {
         return;
     }
     match event {
+        NetEvent::OlmSendFailed {
+            recipient_account_id,
+            message_id,
+            reason,
+            ..
+        } => {
+            if let Some(pending) = ui.olm_outbox.get_mut(message_id)
+                && pending.conversation_id == format!("olm:{recipient_account_id}")
+                && pending.state != crate::ui::state::dm::DmDelivery::Sent
+            {
+                pending.state =
+                    crate::ui::state::dm::DmDelivery::Failed(super::send::failure_text(reason));
+            }
+        }
+        NetEvent::OlmSendState {
+            recipient_account_id,
+            message_id,
+            state,
+            ..
+        } => {
+            if let Some(pending) = ui.olm_outbox.get_mut(message_id)
+                && pending.conversation_id == format!("olm:{recipient_account_id}")
+                && pending.state != crate::ui::state::dm::DmDelivery::Sent
+            {
+                pending.state =
+                    if matches!(state, vnox_client::proto::types::OlmDeliveryState::Sent) {
+                        crate::ui::state::dm::DmDelivery::Sent
+                    } else {
+                        crate::ui::state::dm::DmDelivery::Sending
+                    };
+            }
+        }
+        NetEvent::OlmIdentityChanged {
+            expected,
+            replacement,
+            ..
+        } => {
+            ui.olm_key_changes.insert(
+                format!("{}:{}", replacement.account_id, replacement.device_id),
+                (expected.clone(), replacement.clone()),
+            );
+        }
+        NetEvent::OlmTrustResult {
+            device, accepted, ..
+        } => {
+            let key = format!("{}:{}", device.account_id, device.device_id);
+            if *accepted
+                && ui
+                    .olm_key_changes
+                    .get(&key)
+                    .is_some_and(|(_, replacement)| replacement == device)
+            {
+                ui.olm_key_changes.remove(&key);
+                ui.dm_error = None;
+            } else if !accepted {
+                ui.dm_error = Some("The new key could not be trusted. Unconfirmed encrypted messages must be resolved first.".into());
+            }
+        }
         NetEvent::OlmReady { account_id, .. } if canonical_account(account_id) => {
             ui.olm_ready = Some((session_id.clone(), account_id.clone()));
+            if ui.dm_error.as_deref()
+                == Some("Encrypted messaging is not ready. Your draft has been kept.")
+            {
+                ui.dm_error = None;
+            }
             restore_olm_drafts(ui);
             for conversation in &mut ui.dm_conversations {
                 conversation.e2ee_enabled = canonical_account(&conversation.other_account_id);
@@ -161,15 +162,25 @@ pub(in crate::ui) fn process_olm_event(ui: &mut UiState, event: &NetEvent) {
         }
         NetEvent::OlmUnavailable { .. } => {
             ui.olm_ready = None;
+            ui.dm_error.get_or_insert_with(|| {
+                "Encrypted messaging is not ready. Your draft has been kept.".into()
+            });
             for conversation in &mut ui.dm_conversations {
                 conversation.e2ee_enabled = false;
                 conversation.pending_message = None;
             }
         }
         NetEvent::OlmWarning { message, .. } => {
-            ui.status_msg = Some(message.clone().into());
+            tracing::warn!(warning = %message, "Olm maintenance warning");
         }
         NetEvent::OlmSendRejected { message_id, .. } => {
+            if let Some(pending) = ui.olm_outbox.get_mut(message_id)
+                && pending.state == crate::ui::state::dm::DmDelivery::Sending
+            {
+                pending.state = crate::ui::state::dm::DmDelivery::Failed(
+                    "The node rejected this encrypted message.".into(),
+                );
+            }
             for conversation in &mut ui.dm_conversations {
                 if conversation
                     .pending_message
@@ -208,7 +219,7 @@ pub(in crate::ui) fn process_olm_event(ui: &mut UiState, event: &NetEvent) {
                 ui.dm_conversations.push(crate::ui::state::DmConversation {
                     dm_id: id.clone(),
                     other_account_id: account.clone(),
-                    other_nickname: account.clone(),
+                    other_nickname: super::display::names::account_name(ui, account),
                     unread_count: 0,
                     e2ee_enabled: true,
                     pending_message: None,
@@ -250,7 +261,7 @@ pub(in crate::ui) fn process_olm_event(ui: &mut UiState, event: &NetEvent) {
             }
             history.push(ChatMessage {
                 message_id: message.message_id.clone(),
-                sender_id: message.sender_device_id.clone(),
+                sender_id: message.sender_account_id.clone(),
                 content: message.content.clone(),
                 timestamp: message.timestamp,
                 edited: false,
@@ -269,6 +280,10 @@ pub(in crate::ui) fn process_olm_event(ui: &mut UiState, event: &NetEvent) {
             ui.scroll_bottom = true;
         }
         _ => {}
+    }
+    if let Err(error) = super::send::persistence::save(ui) {
+        tracing::error!(%error, "could not persist encrypted delivery state");
+        ui.dm_error = Some("Could not save encrypted delivery state.".into());
     }
 }
 

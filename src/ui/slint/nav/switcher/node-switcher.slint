@@ -1,0 +1,33 @@
+import { SessionState } from "../../app/session-state.slint";
+import { NavState } from "../nav-state.slint";
+import { VoiceState } from "../../voice/voice-state.slint";
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { Theme } from "../../common/theme/theme.slint";
+
+export component NodeSwitcher inherits Rectangle {
+    background: Theme.overlay;
+    TouchArea { clicked => { NavState.node-switcher-open = false; } }
+    FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => { if event.text == Key.Escape { NavState.node-switcher-open = false; return accept; } return reject; }
+        Rectangle {
+            x: 72px; y: Math.max(16px, parent.height - self.height - 16px); width: 280px;
+            height: Math.min(parent.height - 32px, list.preferred-height + 24px);
+            background: Theme.bg-elevated; border-radius: 10px; border-width: 1px; border-color: Theme.border;
+            TouchArea { }
+            Flickable {
+                content-width: self.width;
+                list := VerticalLayout {
+                    padding: 12px; spacing: 8px; alignment: start;
+                    Text { text: SessionState.node-name; color: Theme.text-primary; font-size: 15px; font-weight: 600; overflow: elide; }
+                    Text { text: @tr("Connected"); color: Theme.success; font-size: 12px; }
+                    if VoiceState.voice-connected : Text { text: @tr("Switching nodes will disconnect voice."); color: Theme.warning; font-size: 12px; wrap: word-wrap; }
+                    ActionButton { text: @tr("Disconnect from server"); icon: "log-out"; labeled: true; danger: true; clicked => { NavState.node-switcher-open = false; SessionState.disconnect(); } }
+                    Rectangle { height: 1px; background: Theme.line-soft; }
+                    for node in SessionState.bookmarks : ActionButton { text: node.name; tooltip: node.address; horizontal-stretch: 1; clicked => { NavState.node-switcher-open = false; SessionState.connect(node.address); } }
+                    ActionButton { text: @tr("Connect to another node…"); horizontal-stretch: 1; clicked => { NavState.node-switcher-open = false; SessionState.node-list-open = true; } }
+                }
+            }
+        }
+    }
+}

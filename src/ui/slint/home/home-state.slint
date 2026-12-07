@@ -1,6 +1,26 @@
 import { FriendItem, DmItem } from "../common/types/structs.slint";
 
 export global HomeState {
+    callback open-new-dm();
+    callback set-blocked(string, bool);
+    pure callback filter-dm-candidates([FriendItem], string) -> [FriendItem];
+    in-out property <[FriendItem]> blocked-accounts;
+    in-out property <bool> dm-picker-open;
+    in-out property <[FriendItem]> dm-candidates;
+    in-out property <string> own-account-id;
+    in-out property <string> pending-remove-id;
+    in-out property <string> profile-id;
+    in-out property <string> profile-name;
+    in-out property <image> profile-avatar;
+    in-out property <bool> profile-has-avatar;
+    in-out property <string> profile-initials;
+    in-out property <string> profile-status;
+    in-out property <bool> profile-is-friend;
+    in-out property <bool> profile-is-own;
+    in-out property <bool> profile-dm-available;
+    callback copy-id(string);
+    callback show-profile(string);
+    pure callback member-account-id(string) -> string;
     in-out property <[DmItem]> dm-conversations;
     in-out property <string> active-dm-id;
     in-out property <[FriendItem]> friends;

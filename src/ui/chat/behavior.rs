@@ -45,9 +45,36 @@ pub fn message_actions(
     MessageActions {
         copy_text: true,
         copy_selected: has_selection,
-        reply: channel,
+        reply: actions_enabled,
         react: channel,
         edit: channel && is_own,
         delete: channel && is_own,
     }
+}
+
+/// Quote plaintext before encryption; snippets never introduce additional lines.
+pub fn quoted_dm_text(sender: &str, original: &str, body: &str) -> String {
+    let sender: String = sender
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(80)
+        .collect();
+    let excerpt: String = original
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(80)
+        .collect();
+    format!("> {sender}: {excerpt}\n{body}")
+}
+
+/// Recognize only the local first-line quote convention, without changing payloads.
+pub fn split_dm_quote(content: &str) -> Option<(&str, &str)> {
+    let (line, body) = content.split_once('\n')?;
+    let quote = line.strip_prefix("> ")?;
+    let (sender, _) = quote.split_once(": ")?;
+    (!sender.trim().is_empty()).then_some((quote, body))
 }

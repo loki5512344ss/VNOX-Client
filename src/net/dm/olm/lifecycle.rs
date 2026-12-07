@@ -27,10 +27,28 @@ impl Machine {
                     return Ok(vec![Action::Warning("encrypted prekey publication outcome is uncertain; checking count before generating fresh keys".into())]);
                 }
                 pending.failures = pending.failures.saturating_add(1);
+                if pending.failures >= 3 && matches!(pending.work.purpose, Purpose::Directory(_)) {
+                    let Some(Pending {
+                        work:
+                            Work {
+                                purpose: Purpose::Directory(job),
+                                ..
+                            },
+                        ..
+                    }) = self.pending.take()
+                    else {
+                        anyhow::bail!("pending directory disappeared during timeout handling");
+                    };
+                    let mut actions = vec![Self::fail_job(&job, super::OlmSendFailure::Timeout)];
+                    actions.extend(self.tick(now)?);
+                    return Ok(actions);
+                }
                 pending.retry_at = Some(now + retry_delay(pending.failures));
-                return Ok(vec![Action::Warning(
+                let mut actions = self.pending_progress(super::OlmDeliveryState::Retrying);
+                actions.push(Action::Warning(
                     "encrypted messaging request timed out; durable operation will retry".into(),
-                )]);
+                ));
+                return Ok(actions);
             }
             return Ok(Vec::new());
         }
@@ -62,7 +80,29 @@ impl Machine {
                 }
             }
         }
-        if let Some(work) = self.work.pop_front() {
+        while let Some(work) = self.work.pop_front() {
+            let blocked_account = match &work.purpose {
+                Purpose::Recover(request) => match &request.body {
+                    Some(wire::device_request::Body::ClaimPrekey(claim)) => Some(&claim.account_id),
+                    _ => None,
+                },
+                _ => None,
+            }
+            .or(match &work.request {
+                Request::Delivery(request) => match &request.body {
+                    Some(wire::to_device_request::Body::Send(send)) => {
+                        Some(&send.recipient_account_id)
+                    }
+                    _ => None,
+                },
+                Request::Device(request) => match &request.body {
+                    Some(wire::device_request::Body::ClaimPrekey(claim)) => Some(&claim.account_id),
+                    _ => None,
+                },
+            });
+            if blocked_account.is_some_and(|account| self.account_blocked(account)) {
+                continue;
+            }
             let request = work.request.clone();
             self.check_transmission(&request)?;
             self.pending = Some(Pending {
@@ -156,6 +196,9 @@ impl Machine {
                 continue;
             }
             if let Some(wire::device_request::Body::ClaimPrekey(target)) = claim.body.as_ref() {
+                if self.account_blocked(&target.account_id) {
+                    continue;
+                }
                 self.device(
                     wire::device_request::Body::List(wire::DeviceList {
                         account_id: target.account_id.clone(),
@@ -165,6 +208,11 @@ impl Machine {
             }
         }
         for request in self.store.pending() {
+            if let Some(wire::to_device_request::Body::Send(send)) = &request.body
+                && self.account_blocked(&send.recipient_account_id)
+            {
+                continue;
+            }
             if self.work.len() >= MAX_JOBS {
                 break;
             }
@@ -194,17 +242,19 @@ impl Machine {
                 | wire::Phase1ErrorCode::Conflict
                 | wire::Phase1ErrorCode::InvalidRequest)
         ) {
+            let mut actions = self.failed_jobs(super::OlmSendFailure::GatewayRejected);
             self.ready = false;
             self.pending = None;
             self.work.clear();
             self.jobs.clear();
-            return Ok(vec![
+            actions.extend([
                 Action::Unavailable,
                 Action::Warning(format!(
                     "encrypted messaging stopped (gateway error {})",
                     error.code
                 )),
             ]);
+            return Ok(actions);
         }
         let pending = self
             .pending
@@ -227,6 +277,14 @@ impl Machine {
 
     /// Stop cryptographic work on an invalid response while keeping the ordinary session usable.
     pub(crate) fn stop(&mut self) {
+        self.terminal_jobs = self
+            .failed_jobs(super::OlmSendFailure::StorageUnavailable)
+            .into_iter()
+            .filter_map(|action| match action {
+                Action::Failed { account, id, .. } => Some((account, id)),
+                _ => None,
+            })
+            .collect();
         self.ready = false;
         self.pending = None;
         self.work.clear();

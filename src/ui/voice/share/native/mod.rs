@@ -1,5 +1,5 @@
-use crate::ui::slint::ScreenShareWindow;
 use crate::ui::slint::ScreenViewerWindow;
+use crate::ui::slint::{MainWindow, ScreenShareWindow, VoiceState};
 use slint::ComponentHandle;
 use std::{
     cell::{Cell, RefCell},
@@ -13,7 +13,6 @@ use vnox_client::media::AudioSource;
 
 use vnox_client::media::CaptureSession;
 
-use vnox_client::media::peer::broadcast::AvailableShare;
 use vnox_client::media::peer::broadcast::BroadcastManager;
 
 use vnox_client::proto::wire::MediaEvent;
@@ -28,6 +27,11 @@ pub fn route(event: MediaEvent) {
             && let Err(error) = controller.manager.borrow_mut().on_event(event)
         {
             controller.set_error(&error);
+            if controller.viewing.borrow().is_some()
+                && let Some(main) = controller.main.upgrade()
+            {
+                controller.watch_error(&main, &error);
+            }
         }
     });
 }
@@ -36,6 +40,11 @@ pub fn reject(error: &str) {
         if let Some(controller) = active.borrow().upgrade() {
             controller.manager.borrow_mut().stop();
             controller.set_error(error);
+            if controller.viewing.borrow().is_some()
+                && let Some(main) = controller.main.upgrade()
+            {
+                controller.watch_error(&main, error);
+            }
         }
     });
 }
@@ -44,11 +53,11 @@ enum Event {
     Capture(u64, Result<CaptureSession, String>),
 }
 pub struct Controller {
+    main: slint::Weak<MainWindow>,
     window: ScreenShareWindow,
     viewer: ScreenViewerWindow,
     state: Weak<RefCell<crate::AppState>>,
     manager: RefCell<BroadcastManager>,
-    shares: RefCell<Vec<AvailableShare>>,
     viewing: RefCell<Option<String>>,
     sources: RefCell<Vec<AudioSource>>,
     selected: RefCell<Vec<AudioSource>>,
@@ -64,6 +73,7 @@ pub struct Controller {
 
 impl Controller {
     pub fn new(
+        main: &MainWindow,
         window: ScreenShareWindow,
         state: &Rc<RefCell<crate::AppState>>,
     ) -> Result<Rc<Self>, slint::PlatformError> {
@@ -77,11 +87,11 @@ impl Controller {
             })
             .err();
         let this = Rc::new(Self {
+            main: main.as_weak(),
             window,
             viewer: ScreenViewerWindow::new()?,
             state: Rc::downgrade(state),
             manager: RefCell::new(manager),
-            shares: RefCell::new(Vec::new()),
             viewing: RefCell::new(None),
             sources: RefCell::new(Vec::new()),
             selected: RefCell::new(Vec::new()),
@@ -140,9 +150,9 @@ impl Controller {
             }
         });
         let weak = Rc::downgrade(&this);
-        this.window.on_watch_broadcast(move || {
+        main.global::<VoiceState>().on_watch_broadcast(move |id| {
             if let Some(this) = weak.upgrade() {
-                this.watch();
+                this.watch(id.as_str());
             }
         });
         let weak = Rc::downgrade(&this);

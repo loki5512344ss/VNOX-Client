@@ -11,11 +11,10 @@ import { SettingsState } from "settings-state.slint";
 
 component SettingsNav inherits Rectangle {
     in property <string> label;
-    in property <string> detail;
     in property <string> mark;
     in property <bool> active;
     callback clicked();
-    height: 58px;
+    height: 40px;
     border-radius: 7px;
     background: root.active ? Theme.selected : touch.has-hover ? Theme.bg-hover : transparent;
     border-width: keyboard.has-focus ? 1px : 0px;
@@ -28,7 +27,6 @@ component SettingsNav inherits Rectangle {
         VerticalLayout {
             spacing: 2px; alignment: center;
             Text { text: root.label; color: Theme.text-primary; font-size: Math.max(Theme.font-size - 2px, 11px); font-weight: root.active ? 600 : 400; overflow: elide; }
-            Text { text: root.detail; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 5px, 11px); overflow: elide; }
         }
     }
     touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
@@ -48,17 +46,15 @@ export component SettingsWindow inherits Rectangle {
             VerticalLayout {
                 padding-left: 12px; padding-right: 12px; padding-top: 24px; padding-bottom: 16px; spacing: 6px;
                 Text { text: @tr("Settings"); color: Theme.text-primary; font-size: Theme.font-size + 6px; font-weight: 700; height: 46px; horizontal-stretch: 1; overflow: elide; }
-                SettingsNav { label: @tr("Audio & microphone"); detail: @tr("Devices and voice input"); mark: "mic"; active: SettingsState.active-tab == "audio"; clicked => { SettingsState.active-tab = "audio"; } }
-                SettingsNav { label: @tr("Appearance"); detail: @tr("Themes, colours and text"); mark: "palette"; active: SettingsState.active-tab == "appearance"; clicked => { SettingsState.active-tab = "appearance"; } }
-                SettingsNav { label: @tr("Profile and keys"); detail: @tr("Security and backup"); mark: "user"; active: SettingsState.active-tab == "identity"; clicked => { SettingsState.active-tab = "identity"; } }
-                SettingsNav { label: @tr("Updates"); detail: @tr("Version and updates"); mark: "shield-check"; active: SettingsState.active-tab == "updates"; clicked => { SettingsState.active-tab = "updates"; } }
+                SettingsNav { label: @tr("Audio & microphone"); mark: "mic"; active: SettingsState.active-tab == "audio"; clicked => { SettingsState.active-tab = "audio"; } }
+                SettingsNav { label: @tr("Sounds"); mark: "volume-2"; active: SettingsState.active-tab == "sounds"; clicked => { SettingsState.active-tab = "sounds"; } }
+                SettingsNav { label: @tr("Appearance"); mark: "palette"; active: SettingsState.active-tab == "appearance"; clicked => { SettingsState.active-tab = "appearance"; } }
+                SettingsNav { label: @tr("Profile and keys"); mark: "user"; active: SettingsState.active-tab == "identity"; clicked => { SettingsState.active-tab = "identity"; } }
+                SettingsNav { label: @tr("Updates"); mark: "shield-check"; active: SettingsState.active-tab == "updates"; clicked => { SettingsState.active-tab = "updates"; } }
                 Rectangle { vertical-stretch: 1; }
                 Rectangle { height: 1px; background: Theme.border; }
                 Text { text: "VNOX"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 3px, 11px); font-weight: 700; height: 30px; vertical-alignment: bottom; }
-                Text { text: @tr("Settings for this device"); color: Theme.text-disabled; font-size: Math.max(Theme.font-size - 5px, 11px); }
                 if SessionState.account-name != "" : Text { text: SessionState.account-name; color: Theme.text-primary; font-size: 13px; overflow: elide; }
-                if SessionState.account-name != "" : ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; labeled: true; clicked => { SessionState.account-sign-out(); SettingsState.close-settings(); } }
-                ActionButton { text: @tr("Back to the app"); quiet: true; clicked => { SettingsState.close-settings(); } }
             }
         }
         Rectangle { width: 1px; background: Theme.border; }
@@ -70,8 +66,7 @@ export component SettingsWindow inherits Rectangle {
                     padding-left: root.pane-pad; padding-right: 28px; padding-top: 29px; padding-bottom: 20px; spacing: 18px;
                     VerticalLayout {
                         spacing: 6px;
-                        Text { text: SettingsState.active-tab == "appearance" ? @tr("Appearance") : SettingsState.active-tab == "identity" ? @tr("Profile and keys") : SettingsState.active-tab == "updates" ? @tr("Updates") : @tr("Audio & microphone"); color: Theme.text-primary; font-size: Theme.font-size + 12px; font-weight: 700; }
-                        Text { text: SettingsState.active-tab == "appearance" ? @tr("Make Vnox yours.") : SettingsState.active-tab == "identity" ? @tr("Your profile, kept safe.") : SettingsState.active-tab == "updates" ? @tr("Stay current, safely.") : @tr("Make yourself heard, your way."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); }
+                        Text { text: SettingsState.active-tab == "appearance" ? @tr("Appearance") : SettingsState.active-tab == "identity" ? @tr("Profile and keys") : SettingsState.active-tab == "updates" ? @tr("Updates") : SettingsState.active-tab == "sounds" ? @tr("Sounds") : @tr("Audio & microphone"); color: Theme.text-primary; font-size: Theme.font-size + 12px; font-weight: 700; }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     VerticalLayout { alignment: start; ActionButton { text: @tr("Close settings"); icon: "x"; width: 34px; height: 34px; quiet: true; clicked => { SettingsState.close-settings(); } } }
@@ -85,9 +80,9 @@ export component SettingsWindow inherits Rectangle {
                 content-width: self.width;
                 VerticalLayout {
                     padding-left: root.pane-pad; padding-right: root.pane-pad; padding-top: 28px; padding-bottom: 16px; spacing: 0;
-                    if SettingsState.active-tab == "audio" || (SettingsState.active-tab != "appearance" && SettingsState.active-tab != "identity" && SettingsState.active-tab != "updates") : AudioSettings {
+                    if SettingsState.active-tab == "audio" || (SettingsState.active-tab != "sounds" && SettingsState.active-tab != "appearance" && SettingsState.active-tab != "identity" && SettingsState.active-tab != "updates") : AudioSettings {
                     }
-                    if SettingsState.active-tab == "audio" || (SettingsState.active-tab != "appearance" && SettingsState.active-tab != "identity" && SettingsState.active-tab != "updates") : SoundSettings {
+                    if SettingsState.active-tab == "sounds" : SoundSettings {
                     }
                     if SettingsState.active-tab == "appearance" : AppearanceSettings {
                     }

@@ -1,8 +1,22 @@
 //! Local UI interactions only; callbacks never invoke application services.
-use crate::{MainWindow, cli::Screen, fixtures, model};
+use crate::{MainWindow, cli::Screen, fixtures};
 use slint::{ComponentHandle, Model};
 #[path = "bindings/messages.rs"]
 mod message_bindings;
+#[path = "voice/share.rs"]
+mod share;
+#[path = "bindings/switcher.rs"]
+mod switcher;
+use crate::generated as keyboard_types;
+#[path = "../../src/ui/nav/keyboard/mod.rs"]
+mod keyboard;
+use crate::generated as emoji_types;
+#[path = "../../src/ui/emoji/mod.rs"]
+#[allow(
+    dead_code,
+    reason = "The preview reuses the production picker without its message glyph lookup callers."
+)]
+mod emoji;
 
 pub fn show(window: &MainWindow, screen: Screen) {
     if screen == Screen::Connect {
@@ -50,7 +64,7 @@ pub fn show(window: &MainWindow, screen: Screen) {
         .set_dm_partner_name("Maya Chen".into());
     window
         .global::<crate::generated::HomeState>()
-        .set_active_dm_id("person-1".into());
+        .set_active_dm_id(if screen == Screen::Dm { "person-1" } else { "" }.into());
     window
         .global::<crate::generated::VoiceState>()
         .set_voice_connected(screen == Screen::Voice);
@@ -65,7 +79,19 @@ pub fn show(window: &MainWindow, screen: Screen) {
                 .global::<crate::generated::ChatState>()
                 .get_forum_channel_name(),
         ),
-        Screen::Chat => Some("general".into()),
+        Screen::Chat => Some({
+            let name = window
+                .global::<crate::generated::NavState>()
+                .get_active_channel_name();
+            if !fixtures::channels()
+                .iter()
+                .any(|channel| channel.name == name && channel.kind == "text")
+            {
+                "general".into()
+            } else {
+                name
+            }
+        }),
         _ => None,
     };
     if let Some(channel) = channel_name.and_then(|name| {
@@ -83,12 +109,27 @@ pub fn show(window: &MainWindow, screen: Screen) {
 }
 
 pub fn bind(window: &MainWindow) {
+    keyboard::wire(window);
+    emoji::wire(window);
+    if let Some(dialog) = share::prepare(window, crate::generated::ScreenShareWindow::new()) {
+        let weak = window.as_weak();
+        window
+            .global::<crate::generated::VoiceState>()
+            .on_open_screen_share(move || {
+                if let Some(main) = weak.upgrade() {
+                    share::show(&main, &dialog);
+                }
+            });
+    }
     message_bindings::bind(window);
+    switcher::bind(window);
     let weak = window.as_weak();
     window
         .global::<crate::generated::SessionState>()
         .on_connect(move |_| {
             if let Some(w) = weak.upgrade() {
+                w.global::<crate::generated::SessionState>()
+                    .set_node_list_open(false);
                 show(&w, Screen::Chat);
             }
         });
@@ -98,14 +139,6 @@ pub fn bind(window: &MainWindow) {
         .on_disconnect(move || {
             if let Some(w) = weak.upgrade() {
                 show(&w, Screen::Connect);
-            }
-        });
-    let weak = window.as_weak();
-    window
-        .global::<crate::generated::NavState>()
-        .on_show_friends_view(move || {
-            if let Some(w) = weak.upgrade() {
-                show(&w, Screen::Home);
             }
         });
     let weak = window.as_weak();
@@ -167,23 +200,6 @@ pub fn bind(window: &MainWindow) {
                         .set_voice_channel_name(channel.name);
                 }
             }
-        });
-    let weak = window.as_weak();
-    window
-        .global::<crate::generated::NavState>()
-        .on_guild_selected(move |index| {
-            let Some(w) = weak.upgrade() else { return };
-            let guilds = fixtures::guilds(index);
-            let Some(guild) = usize::try_from(index).ok().and_then(|i| guilds.get(i)) else {
-                return;
-            };
-            show(&w, Screen::Chat);
-            w.global::<crate::generated::SessionState>()
-                .set_node_name(guild.name.clone());
-            w.global::<crate::generated::NavState>()
-                .set_active_guild_idx(index);
-            w.global::<crate::generated::NavState>()
-                .set_guilds(model(guilds));
         });
     let weak = window.as_weak();
     window
@@ -266,6 +282,9 @@ pub fn bind(window: &MainWindow) {
             if text.trim().is_empty() {
                 return;
             }
+            let text = message_bindings::reply_plaintext(&w, text);
+            w.global::<crate::generated::ChatState>()
+                .set_replying_to_message("".into());
             let messages = w.global::<crate::generated::ChatState>().get_messages();
             let Some(messages) = messages
                 .as_any()
@@ -288,4 +307,5 @@ pub fn bind(window: &MainWindow) {
             w.global::<crate::generated::ChatState>()
                 .set_input_text("".into());
         });
+    switcher::memory::bind(window);
 }

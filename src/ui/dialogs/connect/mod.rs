@@ -9,6 +9,8 @@ use vnox_client::util::platform::paths;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
+    #[serde(skip)]
+    pub feedback: crate::ui::nav::feedback::FeedbackState,
     last_server: Option<String>,
     auto_reconnect: bool,
     manually_disconnected: bool,
@@ -20,6 +22,7 @@ pub struct Preferences {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
+            feedback: Default::default(),
             last_server: None,
             auto_reconnect: true,
             manually_disconnected: false,
@@ -137,6 +140,12 @@ pub fn connect(state: &mut AppState, address: String) {
         address.clone(),
         state.identity.pubkey_hex.clone(),
     );
+    if let Err(error) = crate::ui::home::send::persistence::open(&mut state.ui, &state.identity) {
+        tracing::error!(%error, "could not restore pending encrypted messages");
+        state.ui.dm_error =
+            Some("Could not open the saved encrypted messages. Sending is stopped.".into());
+        return;
+    }
     state.ui.connection.pending = Some(address.clone());
     state.ui.connection.authentication_required = false;
     state.ui.conn = ConnState::Connecting;

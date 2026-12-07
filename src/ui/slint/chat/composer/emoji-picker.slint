@@ -18,6 +18,21 @@ component CategoryTab inherits Rectangle {
 
 export component EmojiPicker inherits Rectangle {
     callback picked(string);
+    callback picked-keep-open(string);
+    callback dismissed();
+    in property <bool> reaction-mode;
+    private property <int> selected;
+    function reset-selection() { root.selected = 0; emoji-scroll.content-y = 0px; }
+    function reveal-selected() {
+        if root.selected < 0 || root.selected >= EmojiCatalog.shown.length { return; }
+        let top = Math.floor(root.selected / 8) * 37px;
+        let bottom = top + 36px;
+        if top + emoji-scroll.content-y < 0px {
+            emoji-scroll.content-y = Math.clamp(-top, Math.min(0px, emoji-scroll.height - emoji-scroll.content-height), 0px);
+        } else if bottom + emoji-scroll.content-y > emoji-scroll.height {
+            emoji-scroll.content-y = Math.clamp(emoji-scroll.height - bottom, Math.min(0px, emoji-scroll.height - emoji-scroll.content-height), 0px);
+        }
+    }
     in-out property <int> category: 0;
     width: 336px;
     height: 320px;
@@ -26,6 +41,28 @@ export component EmojiPicker inherits Rectangle {
     border-width: 1px;
     border-color: Theme.border;
     init => { search-input.focus(); }
+    FocusScope {
+    capture-key-pressed(event) => {
+        if event.text == Key.Escape { root.dismissed(); return accept; }
+        if !event.modifiers.control && !event.modifiers.alt && root.reaction-mode {
+            if event.text == "1" && EmojiCatalog.shown.length > 0 { root.picked(EmojiCatalog.shown[0].glyph); return accept; }
+            if event.text == "2" && EmojiCatalog.shown.length > 1 { root.picked(EmojiCatalog.shown[1].glyph); return accept; }
+            if event.text == "3" && EmojiCatalog.shown.length > 2 { root.picked(EmojiCatalog.shown[2].glyph); return accept; }
+            if event.text == "4" && EmojiCatalog.shown.length > 3 { root.picked(EmojiCatalog.shown[3].glyph); return accept; }
+            if event.text == "5" && EmojiCatalog.shown.length > 4 { root.picked(EmojiCatalog.shown[4].glyph); return accept; }
+            if event.text == "6" && EmojiCatalog.shown.length > 5 { root.picked(EmojiCatalog.shown[5].glyph); return accept; }
+            if event.text == "7" && EmojiCatalog.shown.length > 6 { root.picked(EmojiCatalog.shown[6].glyph); return accept; }
+            if event.text == "8" && EmojiCatalog.shown.length > 7 { root.picked(EmojiCatalog.shown[7].glyph); return accept; }
+        }
+        if event.text == Key.RightArrow || event.text == Key.DownArrow { root.selected = Math.min(Math.max(0, EmojiCatalog.shown.length - 1), root.selected + (event.text == Key.DownArrow ? 8 : 1)); root.reveal-selected(); return accept; }
+        if event.text == Key.LeftArrow || event.text == Key.UpArrow { root.selected = Math.max(0, root.selected - (event.text == Key.UpArrow ? 8 : 1)); root.reveal-selected(); return accept; }
+        if event.text == "\n" && EmojiCatalog.shown.length > root.selected {
+            if event.modifiers.shift && !root.reaction-mode { root.picked-keep-open(EmojiCatalog.shown[root.selected].glyph); }
+            else { root.picked(EmojiCatalog.shown[root.selected].glyph); }
+            return accept;
+        }
+        return reject;
+    }
     VerticalLayout {
         padding: 10px; spacing: 8px;
         Rectangle {
@@ -47,24 +84,24 @@ export component EmojiPicker inherits Rectangle {
                 single-line: true; color: Theme.text-primary;
                 font-size: Math.max(11px, Theme.font-size * 0.8125);
                 selection-background-color: Theme.selected; selection-foreground-color: Theme.text-primary;
-                edited => { EmojiCatalog.query(root.category, self.text); }
+                edited => { EmojiCatalog.query(root.category, self.text); root.reset-selection(); }
             }
         }
         HorizontalLayout {
             spacing: 4px;
-            CategoryTab { label: @tr("Smileys"); glyph: @image-url("../../assets/emoji/1f600.png"); selected: root.category == 0 && search-input.text == ""; clicked => { root.category = 0; search-input.text = ""; EmojiCatalog.query(0, ""); } }
-            CategoryTab { label: @tr("Gestures"); glyph: @image-url("../../assets/emoji/1f44d.png"); selected: root.category == 1 && search-input.text == ""; clicked => { root.category = 1; search-input.text = ""; EmojiCatalog.query(1, ""); } }
-            CategoryTab { label: @tr("Hearts and symbols"); glyph: @image-url("../../assets/emoji/2764-fe0f.png"); selected: root.category == 2 && search-input.text == ""; clicked => { root.category = 2; search-input.text = ""; EmojiCatalog.query(2, ""); } }
-            CategoryTab { label: @tr("Animals and food"); glyph: @image-url("../../assets/emoji/1f436.png"); selected: root.category == 3 && search-input.text == ""; clicked => { root.category = 3; search-input.text = ""; EmojiCatalog.query(3, ""); } }
-            CategoryTab { label: @tr("Objects and activities"); glyph: @image-url("../../assets/emoji/1f3ae.png"); selected: root.category == 4 && search-input.text == ""; clicked => { root.category = 4; search-input.text = ""; EmojiCatalog.query(4, ""); } }
+            CategoryTab { label: @tr("Smileys"); glyph: @image-url("../../assets/emoji/1f600.png"); selected: root.category == 0 && search-input.text == ""; clicked => { root.category = 0; search-input.text = ""; EmojiCatalog.query(0, ""); root.reset-selection(); } }
+            CategoryTab { label: @tr("Gestures"); glyph: @image-url("../../assets/emoji/1f44d.png"); selected: root.category == 1 && search-input.text == ""; clicked => { root.category = 1; search-input.text = ""; EmojiCatalog.query(1, ""); root.reset-selection(); } }
+            CategoryTab { label: @tr("Hearts and symbols"); glyph: @image-url("../../assets/emoji/2764-fe0f.png"); selected: root.category == 2 && search-input.text == ""; clicked => { root.category = 2; search-input.text = ""; EmojiCatalog.query(2, ""); root.reset-selection(); } }
+            CategoryTab { label: @tr("Animals and food"); glyph: @image-url("../../assets/emoji/1f436.png"); selected: root.category == 3 && search-input.text == ""; clicked => { root.category = 3; search-input.text = ""; EmojiCatalog.query(3, ""); root.reset-selection(); } }
+            CategoryTab { label: @tr("Objects and activities"); glyph: @image-url("../../assets/emoji/1f3ae.png"); selected: root.category == 4 && search-input.text == ""; clicked => { root.category = 4; search-input.text = ""; EmojiCatalog.query(4, ""); root.reset-selection(); } }
         }
-        Flickable {
+        emoji-scroll := Flickable {
             content-width: self.width;
             content-height: Math.max(self.height, Math.ceil(EmojiCatalog.shown.length / 8) * 37px);
             for item[index] in EmojiCatalog.shown: Rectangle {
                 x: Math.mod(index, 8) * 37px; y: Math.floor(index / 8) * 37px;
                 width: 36px; height: 36px; border-radius: 6px;
-                background: cell.has-hover ? Theme.bg-hover : transparent;
+                background: index == root.selected ? Theme.selected : cell.has-hover ? Theme.bg-hover : transparent;
                 accessible-role: button;
                 accessible-label: item.name;
                 Image { source: item.image; width: 26px; height: 26px; x: 5px; y: 5px; }
@@ -76,5 +113,6 @@ export component EmojiPicker inherits Rectangle {
                 horizontal-alignment: center; width: parent.width; y: 20px;
             }
         }
+    }
     }
 }

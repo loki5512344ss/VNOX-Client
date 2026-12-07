@@ -1,6 +1,7 @@
 //! Bounded durable Olm lifecycle driven by the existing authenticated session loop.
 mod delivery;
 mod device;
+mod flow;
 mod lifecycle;
 
 use std::{
@@ -9,6 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::proto::types::{OlmDeliveryState, OlmSendFailure};
 use crate::{
     crypto::identity::Identity,
     crypto::store::{OlmMessage, OlmStore},
@@ -44,6 +46,24 @@ pub(crate) enum Action {
     Unavailable,
     Message(OlmMessage),
     Warning(String),
+    Failed {
+        account: String,
+        id: String,
+        reason: OlmSendFailure,
+    },
+    State {
+        account: String,
+        id: String,
+        state: OlmDeliveryState,
+    },
+    IdentityChanged {
+        expected: wire::PublicDevice,
+        replacement: wire::PublicDevice,
+    },
+    TrustResult {
+        device: wire::PublicDevice,
+        accepted: bool,
+    },
 }
 
 #[derive(Clone)]
@@ -98,8 +118,11 @@ pub(crate) struct Machine {
     pending: Option<Pending>,
     work: VecDeque<Work>,
     jobs: VecDeque<Job>,
+    // Identities only: retain terminal work after a response consumes its Job.
+    terminal_jobs: Vec<(String, String)>,
     next_poll: Instant,
     next_refill: Instant,
+    blocked: std::collections::HashMap<String, (wire::PublicDevice, wire::PublicDevice)>,
 }
 
 impl Machine {
@@ -112,8 +135,10 @@ impl Machine {
             pending: None,
             work: VecDeque::new(),
             jobs: VecDeque::new(),
+            terminal_jobs: Vec::new(),
             next_poll: Instant::now(),
             next_refill: Instant::now(),
+            blocked: std::collections::HashMap::new(),
         })
     }
 
@@ -155,18 +180,19 @@ impl Machine {
         timestamp: i64,
         now: Instant,
     ) -> Result<Vec<Action>> {
-        ensure!(self.is_ready(), "encrypted messaging is not ready");
+        ensure!(self.is_ready(), OlmSendFailure::NotReady);
         ensure!(
             canonical_uuid(account) && canonical_uuid(id),
-            "invalid encrypted message account or ID"
+            OlmSendFailure::InvalidRecipient
         );
         ensure!(
             !content.trim().is_empty() && content.len() <= 8_192,
-            "encrypted message must contain 1..8192 bytes"
+            OlmSendFailure::TooLarge
         );
+        ensure!(self.queued_jobs() < MAX_JOBS, OlmSendFailure::QueueFull);
         ensure!(
-            self.jobs.len() < MAX_JOBS,
-            "too many pending encrypted messages"
+            !self.account_blocked(account),
+            OlmSendFailure::IdentityChanged
         );
         self.jobs.push_back(Job {
             account: account.into(),
@@ -181,6 +207,10 @@ impl Machine {
 fn canonical_uuid(value: &str) -> bool {
     uuid::Uuid::parse_str(value).is_ok_and(|id| !id.is_nil() && id.to_string() == value)
 }
+
+#[cfg(all(test, debug_assertions))]
+#[path = "../../../../tests/unit/olm_terminal.rs"]
+mod terminal_tests;
 
 #[cfg(all(test, debug_assertions))]
 mod retention_tests {

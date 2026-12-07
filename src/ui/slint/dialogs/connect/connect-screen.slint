@@ -18,7 +18,7 @@ export component ConnectScreen inherits Rectangle {
             HorizontalLayout {
                 spacing: 8px; alignment: end;
                 if SessionState.account-name != "" : Text { text: SessionState.account-name; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); overflow: elide; vertical-alignment: center; max-width: 240px; }
-                ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; quiet: true; width: 32px; height: 32px; clicked => { SessionState.account-sign-out(); } }
+                if SessionState.node-name != "" : ActionButton { text: @tr("Close node list"); icon: "x"; quiet: true; clicked => { SessionState.node-list-open = false; } }
                 ActionButton { text: @tr("Settings"); icon: "settings"; quiet: true; width: 32px; height: 32px; clicked => { SettingsState.open-settings(); } }
             }
         }
@@ -101,7 +101,6 @@ export component ConnectScreen inherits Rectangle {
             Rectangle { horizontal-stretch: 1; }
         }
         Rectangle { vertical-stretch: 1; }
-        Text { text: @tr("Your server. Your community."); color: Theme.text-disabled; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; }
     }
     if SessionState.trust-kind != 0 : Rectangle {
         background: Theme.overlay;

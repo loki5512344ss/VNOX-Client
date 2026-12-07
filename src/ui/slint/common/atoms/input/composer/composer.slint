@@ -1,0 +1,54 @@
+import { Theme } from "../../../theme/theme.slint";
+import { ActionButton } from "../../buttons/action-button.slint";
+import { ComposerInput } from "composer-input.slint";
+import { NavState } from "../../../../nav/nav-state.slint";
+
+// Generic text composer: transport, draft ownership and submission belong to its caller.
+export component Composer inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <string> submit-label: @tr("Send");
+    in property <bool> busy;
+    in property <bool> submit-with-control;
+    private property <int> observed-focus: NavState.focus-region;
+    changed observed-focus => { if root.observed-focus == 3 { editor.focus(); } }
+    callback edited(string);
+    callback submitted();
+    callback scroll-page(int);
+    callback latest();
+    forward-focus: editor;
+    public function focus-end() {
+        editor.focus(); editor.select-all();
+        editor.set-selection-offsets(editor.cursor-position-byte-offset, editor.cursor-position-byte-offset);
+    }
+    min-height: 96px;
+    background: Theme.bg-interactive; border-radius: 8px;
+    border-width: 1px; border-color: editor.has-focus ? Theme.accent : Theme.border;
+    HorizontalLayout {
+        padding: 12px; spacing: 10px;
+        Rectangle {
+            horizontal-stretch: 1;
+            Text { text: root.placeholder; visible: root.text == ""; color: Theme.text-muted; font-size: Theme.font-size; }
+            Flickable {
+                content-width: self.width;
+                content-height: Math.max(self.height, editor.preferred-height);
+                editor := ComposerInput {
+                    width: parent.width; height: Math.max(parent.height, self.preferred-height);
+                    text <=> root.text; read-only: root.busy; single-line: false; wrap: word-wrap;
+                    color: Theme.text-primary; font-size: Theme.font-size;
+                    selection-background-color: Theme.selected; selection-foreground-color: Theme.text-primary;
+                    edited => { root.edited(self.text); }
+                    submission-blocked: root.busy;
+                    submit-with-control: root.submit-with-control;
+                    submitted => { root.submitted(); }
+                    scroll-page(delta) => { root.scroll-page(delta); }
+                    latest => { root.latest(); }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: end;
+            ActionButton { text: root.submit-label; icon: "send"; labeled: true; primary: true; opacity: root.busy ? 0.5 : 1; clicked => { if !root.busy && root.text != "" { root.submitted(); } } }
+        }
+    }
+}

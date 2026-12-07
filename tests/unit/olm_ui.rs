@@ -7,6 +7,9 @@ use crate::ui::state::DmConversation;
 const ACCOUNT: &str = "22222222-2222-4222-8222-222222222222";
 const OWN: &str = "11111111-1111-4111-8111-111111111111";
 
+#[path = "olm_wave2.rs"]
+mod wave2;
+
 fn ready_ui() -> UiState {
     let mut ui = UiState {
         olm_scope: Some(("one.example:7600".into(), "aa".repeat(32))),

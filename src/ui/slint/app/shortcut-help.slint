@@ -1,0 +1,38 @@
+import { Theme } from "../common/theme/theme.slint";
+import { ActionButton } from "../common/atoms/buttons/action-button.slint";
+
+export component ShortcutHelp inherits Rectangle {
+    callback dismissed();
+    background: Theme.overlay;
+    TouchArea { clicked => { root.dismissed(); } }
+    FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => { if event.text == Key.Escape { root.dismissed(); return accept; } return reject; }
+        dialog := Rectangle {
+            width: Math.min(660px, root.width - 48px); height: Math.min(650px, root.height - 48px);
+            x: (root.width - self.width) / 2; y: (root.height - self.height) / 2;
+            background: Theme.bg-surface; border-radius: 12px;
+            accessible-role: groupbox; accessible-label: @tr("Keyboard shortcuts");
+            TouchArea { }
+            VerticalLayout {
+                padding: 24px; spacing: 16px;
+                HorizontalLayout {
+                    Text { text: @tr("Keyboard shortcuts"); color: Theme.text-primary; font-size: Theme.font-size + 4px; font-weight: 600; horizontal-stretch: 1; }
+                    ActionButton { text: @tr("Close"); icon: "x"; clicked => { root.dismissed(); } }
+                }
+                help-scroll := Flickable {
+                    width: dialog.width - 48px;
+                    content-width: self.width;
+                    content-height: help-text.preferred-height;
+                    vertical-stretch: 1;
+                    help-text := Text {
+                        height: self.preferred-height;
+                        width: dialog.width - 48px; wrap: word-wrap; color: Theme.text-primary; font-size: Theme.font-size;
+                        text: @tr("Everywhere\nCtrl+K — Find or jump\nCtrl+, — Settings\nCtrl+/ — Keyboard shortcuts\nCtrl+= / Ctrl+- / Ctrl+0 — Text size\nCtrl+Shift+M — Microphone\nCtrl+Shift+D — Deafen\nCtrl+Shift+H — Leave voice\n\nNavigation\nCtrl+Alt+H — Home\nAlt+Up / Down — Channel or direct message\nAlt+Shift+Up / Down — Unread direct message\nCtrl+Alt+Up / Down — Server\nF6 / Shift+F6 — Next / previous area\nCtrl+. — Channel members\n\nComposer and messages\nEnter / Shift+Enter — Send / new line\nCtrl+E — Emoji\nUp in empty channel composer — Edit last own message\nPageUp / PageDown — Scroll conversation\nCtrl+End — Latest messages\nR / E / Delete — Reply / edit / request deletion on focused message\n+ — Reactions on focused message\n1–8 — Choose a reaction in the picker\nCtrl+C — Copy selected text or focused message\nEsc — Close the current layer or cancel reply / edit\n\nOther contexts\nCtrl+Enter — Submit forum topic or reply\nAlt+Left — Back from forum topic\nShift+F10 — Context menu or audio devices\nEnter on your avatar — Presence\nSpace on the voice grid — Microphone\nF8 held — Push-to-talk in PTT mode");
+                    }
+                }
+                Text { text: @tr("Letter shortcuts also support the Russian layout. Use Ctrl+Ю for members; Ctrl+/ opens this help in the English layout."); wrap: word-wrap; color: Theme.text-muted; font-size: Theme.font-size - 2px; }
+            }
+        }
+    }
+}

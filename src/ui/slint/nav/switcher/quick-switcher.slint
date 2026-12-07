@@ -1,0 +1,57 @@
+import { SwitcherState } from "switcher-state.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { Symbol } from "../../common/atoms/display/symbol.slint";
+
+export component QuickSwitcher inherits Rectangle {
+    background: Theme.overlay;
+    TouchArea { clicked => { SwitcherState.close(); } }
+    Rectangle {
+        x: (parent.width - self.width) / 2; y: 96px;
+        width: Math.min(560px,parent.width - 40px); height: 56px + Math.min(8, Math.max(1, SwitcherState.results.length)) * 40px;
+        background: Theme.bg-elevated; border-radius: 10px; border-width: 1px; border-color: Theme.border;
+        TouchArea { }
+        trap := FocusScope {
+            capture-key-pressed(event) => {
+                if event.text == Key.Escape { SwitcherState.close(); return accept; }
+                if event.text == Key.UpArrow { SwitcherState.move-selection(-1); return accept; }
+                if event.text == Key.DownArrow || event.text == Key.Tab { SwitcherState.move-selection(event.modifiers.shift ? -1 : 1); return accept; }
+                if event.text == "\n" { SwitcherState.activate(SwitcherState.selected); return accept; }
+                return reject;
+            }
+            VerticalLayout {
+                spacing: 0;
+                Rectangle {
+                    height: 56px;
+                    HorizontalLayout {
+                        padding: 14px; spacing: 10px;
+                        Symbol { kind: "search"; width: 20px; height: 20px; ink: Theme.text-muted; }
+                        input := TextInput {
+                            init => { self.focus(); }
+                            text <=> SwitcherState.query; single-line: true; font-size: 16px; color: Theme.text-primary;
+                            accessible-label: @tr("Where do you want to go?");
+                            edited => { SwitcherState.query-edited(self.text); }
+                        }
+                    }
+                }
+                if SwitcherState.results.length == 0 : Text { text: @tr("Nothing found."); height: 40px; color: Theme.text-muted; horizontal-alignment: center; vertical-alignment: center; }
+                Flickable {
+                    content-width: self.width;
+                    content-y: -Math.max(0, SwitcherState.selected - 7) * 40px;
+                    VerticalLayout {
+                        spacing: 0; alignment: start;
+                        for result[index] in SwitcherState.results : Rectangle {
+                            height: 40px; background: SwitcherState.selected == index ? Theme.selected : hover.has-hover ? Theme.bg-hover : transparent;
+                            HorizontalLayout {
+                                padding-left: 14px; padding-right: 14px; spacing: 10px;
+                                Symbol { kind: result.kind; width: 18px; height: 18px; y: (parent.height - self.height) / 2; }
+                                Text { text: result.label; font-size: 15px; color: Theme.text-primary; font-weight: SwitcherState.query != "" ? 600 : 400; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                                Text { text: result.context; font-size: 12px; color: Theme.text-muted; vertical-alignment: center; overflow: elide; max-width: 180px; }
+                            }
+                            hover := TouchArea { clicked => { SwitcherState.activate(index); } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

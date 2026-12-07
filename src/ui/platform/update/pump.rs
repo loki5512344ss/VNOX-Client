@@ -21,6 +21,20 @@ pub fn process_net_events(state: &mut AppState) {
             continue;
         }
         process_olm_event(&mut state.ui, &event);
+        if matches!(event, NetEvent::OlmReady { .. }) {
+            let commands = crate::ui::home::send::resume(&mut state.ui);
+            let net = state.net.clone();
+            tokio::spawn(async move {
+                for command in commands {
+                    net.send(command).await;
+                }
+            });
+        }
+        state
+            .ui
+            .connection
+            .feedback
+            .observe(&event, std::time::Instant::now());
         crate::ui::dialogs::server::channels::receive(&mut state.ui, &event);
         crate::ui::dialogs::server::settings::receive(&mut state.ui, &event);
         if let Some(sound) = crate::ui::platform::sounds::sound_for_event(
@@ -80,7 +94,9 @@ pub fn process_net_events(state: &mut AppState) {
                 forums,
                 ..
             } => {
-                reset_olm_connection(&mut state.ui, restored);
+                // Scope changes are cleared by begin_olm_scope; a fresh server session
+                // for the same scope must retain local conversation history.
+                reset_olm_connection(&mut state.ui, true);
                 crate::ui::dialogs::connect::connected(state);
                 state.connection_generation = state.connection_generation.wrapping_add(1);
                 state.ui.conn = ConnState::Connected {

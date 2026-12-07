@@ -8,8 +8,20 @@ msgstr " · изменено"
 msgid "A Central account is required to connect to servers. Your private identity key stays on this device."
 msgstr "Для подключения к серверам нужен аккаунт Central. Секретный ключ вашей identity остаётся на этом устройстве."
 
+msgid "A changed key may mean a new device or interception. Compare fingerprints with this person using another trusted channel before continuing."
+msgstr "Изменение ключа может означать новое устройство или перехват. Перед продолжением сравните отпечатки с собеседником через другой доверенный канал."
+
 msgid "Accept"
 msgstr "Принять"
+
+msgid "Account"
+msgstr "Аккаунт"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "Add a friend to start a conversation."
+msgstr "Добавьте друга, чтобы начать разговор."
 
 msgid "Add a passphrase to encrypt your saved secret key."
 msgstr "Добавь пароль, чтобы зашифровать сохранённый секретный ключ."
@@ -19,6 +31,9 @@ msgstr "Добавить интеграцию"
 
 msgid "Add by ID"
 msgstr "Добавить по ID"
+
+msgid "Add friend"
+msgstr "Добавить друга"
 
 msgid "Add passphrase"
 msgstr "Добавить пароль"
@@ -50,6 +65,9 @@ msgstr "Внешний вид"
 msgid "Apply"
 msgstr "Применить"
 
+msgid "Ask your friend for their ID and paste it above."
+msgstr "Узнайте ID друга и вставьте его выше."
+
 msgid "Aubergine"
 msgstr "Баклажан"
 
@@ -59,11 +77,8 @@ msgstr "Звук и микрофон"
 msgid "Audio transmits continuously while the microphone is enabled."
 msgstr "Звук передаётся постоянно, пока микрофон включён."
 
-msgid "Back to the app"
-msgstr "Вернуться в приложение"
-
-msgid "Back to topics"
-msgstr "Назад к темам"
+msgid "Back to topics · Alt+Left"
+msgstr "К темам · Alt+Left"
 
 msgid "Backup"
 msgstr "Резервная копия"
@@ -73,6 +88,9 @@ msgstr "Пароль копии · необязательно"
 
 msgid "Backup passphrase, if set"
 msgstr "Пароль резервной копии, если он задан"
+
+msgid "Block"
+msgstr "Заблокировать"
 
 msgid "Blocked"
 msgstr "Блокировки"
@@ -122,14 +140,14 @@ msgstr "Вебхуки канала"
 msgid "Channels"
 msgstr "Каналы"
 
-msgid "Channels and categories"
-msgstr "Каналы и категории"
-
 msgid "Check and download in the background, install on the next start. Never during a voice call."
 msgstr "Проверка и загрузка в фоне, установка при следующем запуске. Никогда во время голосового звонка."
 
 msgid "Check for updates"
 msgstr "Проверить обновления"
+
+msgid "Choose a friend or a member of this node."
+msgstr "Выберите друга или участника этого узла."
 
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Выбери экран или окно в системном диалоге…"
@@ -161,17 +179,29 @@ msgstr "Выбери, откуда брать голос и куда вывод�
 msgid "Close"
 msgstr "Закрыть"
 
+msgid "Close node list"
+msgstr "Закрыть список узлов"
+
 msgid "Close settings"
 msgstr "Закрыть настройки"
 
 msgid "Collapse"
 msgstr "Свернуть"
 
+msgid "Confirm removal"
+msgstr "Подтвердить удаление"
+
 msgid "Connect"
 msgstr "Подключиться"
 
 msgid "Connect to a server"
 msgstr "Подключиться к серверу"
+
+msgid "Connect to another node…"
+msgstr "Подключиться к другому узлу…"
+
+msgid "Connected"
+msgstr "Подключено"
 
 msgid "Connecting to broadcast…"
 msgstr "Подключение к трансляции…"
@@ -181,6 +211,9 @@ msgstr "Подключение…"
 
 msgid "Copied"
 msgstr "Скопировано"
+
+msgid "Copy ID"
+msgstr "Скопировать ID"
 
 msgid "Copy and hide"
 msgstr "Скопировать и скрыть"
@@ -221,9 +254,6 @@ msgstr "Создать голосовую комнату"
 msgid "Create webhook"
 msgstr "Создать вебхук"
 
-msgid "Creating…"
-msgstr "Создание…"
-
 msgid "Crop photo"
 msgstr "Выбрать область фото"
 
@@ -245,6 +275,9 @@ msgstr "Отклонить"
 msgid "Delete"
 msgstr "Удалить"
 
+msgid "Delete all"
+msgstr "Удалить все"
+
 msgid "Delete channel"
 msgstr "Удалить канал"
 
@@ -260,14 +293,14 @@ msgstr "Удалить «{}»? Канал будет удалён для все�
 msgid "Description"
 msgstr "Описание"
 
+msgid "Device fingerprints are not available in this view."
+msgstr "Отпечатки устройств пока недоступны в этом представлении."
+
 msgid "Device security"
 msgstr "Защита на устройстве"
 
 msgid "Devices"
 msgstr "Устройства"
-
-msgid "Devices and voice input"
-msgstr "Устройства и передача"
 
 msgid "Direct messages"
 msgstr "Личные сообщения"
@@ -275,11 +308,11 @@ msgstr "Личные сообщения"
 msgid "Disconnect from server"
 msgstr "Отключиться от сервера"
 
-msgid "Dismiss"
-msgstr "Скрыть"
-
 msgid "Display name"
 msgstr "Отображаемое имя"
+
+msgid "Do not disturb"
+msgstr "Не беспокоить"
 
 msgid "Download"
 msgstr "Скачать"
@@ -292,6 +325,15 @@ msgstr "Править"
 
 msgid "Emoji"
 msgstr "Эмодзи"
+
+msgid "Encrypted message for {}"
+msgstr "Зашифрованное сообщение для {}"
+
+msgid "Encryption needs attention"
+msgstr "Проверьте шифрование"
+
+msgid "Encryption: Olm (per device)"
+msgstr "Шифрование: Olm (для каждого устройства)"
 
 msgid "End-to-end encrypted"
 msgstr "Сквозное шифрование"
@@ -308,11 +350,17 @@ msgstr "Введи адрес своего сервера или выбери с
 msgid "Espresso"
 msgstr "Эспрессо"
 
+msgid "Everywhere\nCtrl+K — Find or jump\nCtrl+, — Settings\nCtrl+/ — Keyboard shortcuts\nCtrl+= / Ctrl+- / Ctrl+0 — Text size\nCtrl+Shift+M — Microphone\nCtrl+Shift+D — Deafen\nCtrl+Shift+H — Leave voice\n\nNavigation\nCtrl+Alt+H — Home\nAlt+Up / Down — Channel or direct message\nAlt+Shift+Up / Down — Unread direct message\nCtrl+Alt+Up / Down — Server\nF6 / Shift+F6 — Next / previous area\nCtrl+. — Channel members\n\nComposer and messages\nEnter / Shift+Enter — Send / new line\nCtrl+E — Emoji\nUp in empty channel composer — Edit last own message\nPageUp / PageDown — Scroll conversation\nCtrl+End — Latest messages\nR / E / Delete — Reply / edit / request deletion on focused message\n+ — Reactions on focused message\n1–8 — Choose a reaction in the picker\nCtrl+C — Copy selected text or focused message\nEsc — Close the current layer or cancel reply / edit\n\nOther contexts\nCtrl+Enter — Submit forum topic or reply\nAlt+Left — Back from forum topic\nShift+F10 — Context menu or audio devices\nEnter on your avatar — Presence\nSpace on the voice grid — Microphone\nF8 held — Push-to-talk in PTT mode"
+msgstr "Везде\nCtrl+K — Найти или перейти\nCtrl+, — Настройки\nCtrl+/ — Горячие клавиши\nCtrl+= / Ctrl+- / Ctrl+0 — Размер текста\nCtrl+Shift+M — Микрофон\nCtrl+Shift+D — Выключить звук\nCtrl+Shift+H — Покинуть голос\n\nНавигация\nCtrl+Alt+H — Главная\nAlt+↑ / ↓ — Канал или личные сообщения\nAlt+Shift+↑ / ↓ — Непрочитанные личные сообщения\nCtrl+Alt+↑ / ↓ — Сервер\nF6 / Shift+F6 — Следующая / предыдущая область\nCtrl+. — Участники канала\n\nВвод и сообщения\nEnter / Shift+Enter — Отправить / новая строка\nCtrl+E — Эмодзи\n↑ в пустом поле канала — Править своё последнее сообщение\nPageUp / PageDown — Прокрутка беседы\nCtrl+End — Последние сообщения\nR / E / Delete — Ответ / правка / запрос удаления выбранного сообщения\n+ — Реакции выбранного сообщения\n1–8 — Выбрать реакцию в пикере\nCtrl+C — Копировать выделенный текст или выбранное сообщение\nEsc — Закрыть текущий слой или отменить ответ / правку\n\nДругие контексты\nCtrl+Enter — Отправить тему форума или ответ\nAlt+← — Назад из темы форума\nShift+F10 — Контекстное меню или аудиоустройства\nEnter на своём аватаре — Статус присутствия\nПробел на сетке голосовой комнаты — Микрофон\nУдержание F8 — Передача голоса в режиме рации"
+
 msgid "Export"
 msgstr "Экспортировать"
 
 msgid "Export keys"
 msgstr "Экспортировать ключи"
+
+msgid "Find or jump · Ctrl K"
+msgstr "Найти или перейти · Ctrl K"
 
 msgid "Fingerprint (SHA-256)"
 msgstr "Отпечаток (SHA-256)"
@@ -326,17 +374,11 @@ msgstr "Например: /home/user/themes/my-vnox.css"
 msgid "Forget this server"
 msgstr "Забыть этот сервер"
 
-msgid "Forum"
-msgstr "Форум"
-
 msgid "Friend ID"
 msgstr "ID друга"
 
 msgid "Friends"
 msgstr "Друзья"
-
-msgid "Friends are added by ID. Open Settings > Profile and keys, copy your own ID and share it, then paste a friend's ID above."
-msgstr "Друзья добавляются по ID. Открой Настройки > Профиль и ключи, скопируй свой ID и поделись им, затем вставь ID друга выше."
 
 msgid "Gestures"
 msgstr "Жесты"
@@ -359,11 +401,20 @@ msgstr "Сердца и символы"
 msgid "Hide secret"
 msgstr "Скрыть секрет"
 
-msgid "Hold here to talk"
-msgstr "Удерживай здесь, чтобы говорить"
-
 msgid "Hold the talk button in a voice room. Release it to stop transmitting."
 msgstr "Удерживай кнопку разговора в голосовой комнате. Отпусти - микрофон перестанет передавать звук."
+
+msgid "Home"
+msgstr "Главная"
+
+msgid "I compared the fingerprints using another trusted channel"
+msgstr "Я сравнил отпечатки через другой доверенный канал"
+
+msgid "Identity verification will come later. Keys are remembered on first contact."
+msgstr "Проверка личности появится позже. Ключи запоминаются при первом контакте."
+
+msgid "Idle"
+msgstr "Нет на месте"
 
 msgid "Import"
 msgstr "Импортировать"
@@ -392,6 +443,9 @@ msgstr "Установленная версия"
 msgid "Integration name"
 msgstr "Название интеграции"
 
+msgid "Invisible"
+msgstr "Невидимый"
+
 msgid "Invite friends to join this voice channel."
 msgstr "Пригласи друзей в этот голосовой канал."
 
@@ -413,6 +467,9 @@ msgstr "Вход, выход, микрофон и включение или вы
 msgid "Keep your keys in a safe place to restore your profile on another device."
 msgstr "Сохрани ключи в безопасном месте, чтобы восстановить профиль на другом устройстве."
 
+msgid "Keyboard shortcuts"
+msgstr "Горячие клавиши"
+
 msgid "LIVE"
 msgstr "В ЭФИРЕ"
 
@@ -428,14 +485,17 @@ msgstr "Последняя на сервере"
 msgid "Laugh"
 msgstr "Смех"
 
-msgid "Leave"
-msgstr "Выйти"
-
 msgid "Leave room"
 msgstr "Покинуть комнату"
 
+msgid "Leave voice"
+msgstr "Выйти из голосового канала"
+
 msgid "Less bandwidth"
 msgstr "Меньше трафика"
+
+msgid "Letter shortcuts also support the Russian layout. Use Ctrl+Ю for members; Ctrl+/ opens this help in the English layout."
+msgstr "Буквенные сочетания работают и в русской раскладке. Ctrl+Ю открывает участников; Ctrl+/ открывает эту справку в английской раскладке."
 
 msgid "Light"
 msgstr "Светлая"
@@ -448,12 +508,6 @@ msgstr "Загрузка…"
 
 msgid "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 msgstr "Основные переменные: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. Полный список описан в документации тем."
-
-msgid "Make Vnox yours."
-msgstr "Сделай Vnox своим."
-
-msgid "Make yourself heard, your way."
-msgstr "Голос должен звучать так, как тебе удобно."
 
 msgid "Master switch, also covers connection and error tones"
 msgstr "Общий переключатель, включая сигналы связи и ошибок"
@@ -476,11 +530,11 @@ msgstr "Действия с сообщением"
 msgid "Messages"
 msgstr "Сообщения"
 
+msgid "Messages are encrypted on your devices."
+msgstr "Сообщения шифруются на ваших устройствах."
+
 msgid "Microphone"
 msgstr "Микрофон"
-
-msgid "Microphone is transmitting"
-msgstr "Микрофон передаёт звук"
 
 msgid "Microphone test"
 msgstr "Проверка микрофона"
@@ -497,6 +551,9 @@ msgstr "Полночь"
 msgid "Mist"
 msgstr "Дымка"
 
+msgid "More"
+msgstr "Ещё"
+
 msgid "More replies"
 msgstr "Ещё ответы"
 
@@ -509,8 +566,14 @@ msgstr "Выключить звук трансляции"
 msgid "Mute microphone"
 msgstr "Выключить микрофон"
 
+msgid "My ID"
+msgstr "Мой ID"
+
 msgid "New deliveries stop. Existing messages stay in the channel."
 msgstr "Новые доставки прекратятся. Отправленные сообщения останутся в канале."
+
+msgid "New message"
+msgstr "Новое сообщение"
 
 msgid "New messages in chats you are not looking at"
 msgstr "Новые сообщения в чатах, которые вы сейчас не смотрите"
@@ -524,8 +587,14 @@ msgstr "Новая тема"
 msgid "No audio"
 msgstr "Без звука"
 
+msgid "No available accounts. Add a friend by ID first."
+msgstr "Нет доступных аккаунтов. Сначала добавьте друга по ID."
+
 msgid "No blocked users"
 msgstr "Заблокированных нет"
+
+msgid "No channels yet."
+msgstr "Каналов пока нет."
 
 msgid "No devices found - using default device"
 msgstr "Устройства не найдены — используется устройство по умолчанию"
@@ -554,6 +623,9 @@ msgstr "Вебхуков пока нет. Добавьте интеграцию 
 msgid "Nobody is online"
 msgstr "Сейчас никого нет в сети"
 
+msgid "Node list"
+msgstr "Список узлов"
+
 msgid "Noise suppression"
 msgstr "Шумоподавление"
 
@@ -565,6 +637,9 @@ msgstr "Никто из друзей сейчас не в сети. Открой
 
 msgid "Nothing found"
 msgstr "Ничего не найдено"
+
+msgid "Nothing found."
+msgstr "Ничего не найдено."
 
 msgid "Nothing is being broadcast"
 msgstr "Трансляция не ведётся"
@@ -596,12 +671,6 @@ msgstr "Только публичные HTTPS-адреса. События: mess
 msgid "Only the server owner or members with Manage Webhooks can change integrations."
 msgstr "Изменять интеграции могут владелец сервера и участники с правом «Управление вебхуками»."
 
-msgid "Open"
-msgstr "Открыть"
-
-msgid "Open a friend's profile to send a message."
-msgstr "Открой профиль друга, чтобы написать ему."
-
 msgid "Open link"
 msgstr "Открыть ссылку"
 
@@ -611,6 +680,9 @@ msgstr "Открытый микрофон"
 msgid "Open sign-in page"
 msgstr "Открыть страницу входа"
 
+msgid "Open voice room"
+msgstr "Открыть голосовой канал"
+
 msgid "Outgoing events"
 msgstr "Исходящие события"
 
@@ -619,9 +691,6 @@ msgstr "Защищено паролем"
 
 msgid "Paste a friend's ID"
 msgstr "Вставь ID друга"
-
-msgid "Paste image"
-msgstr "Вставить изображение"
 
 msgid "Photo crop area. Drag the image to adjust the crop."
 msgstr "Область фото. Перетаскивай изображение, чтобы изменить кадрирование."
@@ -638,6 +707,12 @@ msgstr "Воспроизводить звуки"
 msgid "Playback volume for voice rooms."
 msgstr "Общий уровень воспроизведения голосовых комнат."
 
+msgid "Preparing encryption…"
+msgstr "Подготовка шифрования…"
+
+msgid "Presence"
+msgstr "Статус присутствия"
+
 msgid "Preview"
 msgstr "Предпросмотр"
 
@@ -649,6 +724,9 @@ msgstr "Предпросмотр остаётся локальным, пока �
 
 msgid "Previously trusted fingerprint"
 msgstr "Ранее доверенный отпечаток"
+
+msgid "Profile"
+msgstr "Профиль"
 
 msgid "Profile and keys"
 msgstr "Профиль и ключи"
@@ -683,11 +761,17 @@ msgstr "Обновить"
 msgid "Reload"
 msgstr "Обновить"
 
+msgid "Remove friend"
+msgstr "Удалить друга"
+
 msgid "Remove passphrase"
 msgstr "Убрать пароль"
 
 msgid "Remove saved server"
 msgstr "Убрать сохранённый сервер"
+
+msgid "Remove this friend?"
+msgstr "Удалить этого друга?"
 
 msgid "Rename channel"
 msgstr "Переименовать канал"
@@ -710,11 +794,29 @@ msgstr "Ответ {}"
 msgid "Requests"
 msgstr "Запросы"
 
+msgid "Requests ({})"
+msgstr "Запросы ({})"
+
 msgid "Reset"
 msgstr "Сбросить"
 
 msgid "Reset crop"
 msgstr "Сбросить кадр"
+
+msgid "Retry"
+msgstr "Повторить"
+
+msgid "Retry all"
+msgstr "Повторить все"
+
+msgid "Retry now"
+msgstr "Повторить сейчас"
+
+msgid "Review changed key"
+msgstr "Проверить изменившийся ключ"
+
+msgid "Review trust decision"
+msgstr "Проверить решение о доверии"
 
 msgid "Revoke"
 msgstr "Отозвать"
@@ -782,8 +884,11 @@ msgstr "Предпросмотр экрана"
 msgid "Search emoji"
 msgstr "Поиск эмодзи"
 
-msgid "Security and backup"
-msgstr "Защита и резервная копия"
+msgid "Search friends"
+msgstr "Найти друзей"
+
+msgid "Search friends and members"
+msgstr "Найти друзей и участников"
 
 msgid "Select all"
 msgstr "Выделить всё"
@@ -795,7 +900,10 @@ msgid "Send image"
 msgstr "Отправить изображение"
 
 msgid "Sending…"
-msgstr "Отправка…"
+msgstr "Отправляется…"
+
+msgid "Sent to node"
+msgstr "Передано узлу"
 
 msgid "Server address"
 msgstr "Адрес сервера"
@@ -818,11 +926,11 @@ msgstr "Настройки сервера"
 msgid "Settings"
 msgstr "Настройки"
 
-msgid "Settings for this device"
-msgstr "Настройки этого устройства"
-
 msgid "Share audio"
 msgstr "Звук демонстрации"
+
+msgid "Share screen"
+msgstr "Поделиться экраном"
 
 msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 msgstr "Короткие сигналы для голосовых комнат, сообщений и смены состояния связи. Пока звук выключен, они молчат."
@@ -863,9 +971,6 @@ msgstr "Начать с пресета"
 msgid "Starting broadcast…"
 msgstr "Запуск трансляции…"
 
-msgid "Stay current, safely."
-msgstr "Всегда актуальная версия, безопасно."
-
 msgid "Stop"
 msgstr "Остановить"
 
@@ -877,6 +982,12 @@ msgstr "Остановить проверку"
 
 msgid "Stop watching"
 msgstr "Закрыть просмотр"
+
+msgid "Switch node"
+msgstr "Сменить узел"
+
+msgid "Switching nodes will disconnect voice."
+msgstr "При смене узла голосовая связь прервётся."
 
 msgid "Synced with your Central account and other devices."
 msgstr "Синхронизируется с аккаунтом Central и другими устройствами."
@@ -892,9 +1003,6 @@ msgstr "Системный звук включает уведомления и �
 
 msgid "Test microphone"
 msgstr "Проверить микрофон"
-
-msgid "Text"
-msgstr "Текстовый"
 
 msgid "Text size"
 msgstr "Размер текста"
@@ -917,9 +1025,6 @@ msgstr "Редактор темы"
 msgid "Theme file"
 msgstr "Файл темы"
 
-msgid "Themes, colours and text"
-msgstr "Темы, цвета и текст"
-
 msgid "This cannot be undone."
 msgstr "Это действие нельзя отменить."
 
@@ -928,6 +1033,9 @@ msgstr "Это первое подключение к этому серверу.
 
 msgid "This is the start of the channel. Send the first message below."
 msgstr "Это начало канала. Отправь первое сообщение ниже."
+
+msgid "This node does not report the user's account. Direct messages are unavailable."
+msgstr "Узел не сообщает аккаунт пользователя. Личные сообщения недоступны."
 
 msgid "This server does not support forums yet."
 msgstr "Этот сервер пока не поддерживает форумы."
@@ -938,11 +1046,17 @@ msgstr "Название темы"
 msgid "Trust and connect"
 msgstr "Доверять и подключиться"
 
+msgid "Trust this key"
+msgstr "Доверять этому ключу"
+
 msgid "Trust this server?"
 msgstr "Доверять этому серверу?"
 
 msgid "Type an address above and choose Save address to keep it here for next time."
 msgstr "Введи адрес выше и нажми «Сохранить адрес», чтобы он остался здесь."
+
+msgid "Unblock"
+msgstr "Разблокировать"
 
 msgid "Undeafen"
 msgstr "Включить звук"
@@ -992,14 +1106,8 @@ msgstr "При запуске Vnox потребуется пароль для д
 msgid "Vnox: unlock"
 msgstr "Vnox: разблокировка"
 
-msgid "Voice"
-msgstr "Голосовой"
-
 msgid "Voice activation"
 msgstr "Активация голосом"
-
-msgid "Voice connected"
-msgstr "Голос подключён"
 
 msgid "Voice input"
 msgstr "Передача голоса"
@@ -1022,14 +1130,14 @@ msgstr "Смотреть трансляцию"
 msgid "Webhook secret"
 msgstr "Секрет вебхука"
 
-msgid "Webhooks"
-msgstr "Вебхуки"
-
 msgid "Welcome to #{}"
 msgstr "Добро пожаловать в #{}"
 
 msgid "When someone sends you their friend request, it will show up here for you to accept or decline."
 msgstr "Когда кто-то отправит тебе запрос в друзья, он появится здесь, и ты сможешь принять или отклонить его."
+
+msgid "Where do you want to go?"
+msgstr "Куда перейти?"
 
 msgid "You haven't blocked anyone. Blocked people will be listed here."
 msgstr "Ты никого не блокировал. Заблокированные пользователи появятся здесь."
@@ -1049,23 +1157,14 @@ msgstr "Ключи на этом устройстве защищены паро�
 msgid "Your microphone transmits when speech is detected."
 msgstr "Микрофон передаёт звук, когда обнаружен голос."
 
-msgid "Your own ID is in Settings > Profile and keys. Copy it and share it, or paste a friend's ID here."
-msgstr "Твой ID находится в Настройки > Профиль и ключи. Скопируй его и поделись или вставь сюда ID друга."
-
 msgid "Your preview appears here after you choose a source."
 msgstr "После выбора источника здесь появится предпросмотр."
-
-msgid "Your profile, kept safe."
-msgstr "Твой профиль и его сохранность."
 
 msgid "Your public key identifies this device. Your Central account keeps your name and photo in sync."
 msgstr "Открытый ключ идентифицирует это устройство. Имя и фото синхронизируются через аккаунт Central."
 
 msgid "Your reply"
 msgstr "Ваш ответ"
-
-msgid "Your server. Your community."
-msgstr "Твой сервер. Твоё сообщество."
 
 msgid "Zoom {}%"
 msgstr "Масштаб {}%"
@@ -1075,6 +1174,12 @@ msgid_plural "{n} members"
 msgstr[0] "{n} участник"
 msgstr[1] "{n} участника"
 msgstr[2] "{n} участников"
+
+msgid "{n} message not sent"
+msgid_plural "{n} messages not sent"
+msgstr[0] "{n} сообщение не отправлено"
+msgstr[1] "{n} сообщения не отправлены"
+msgstr[2] "{n} сообщений не отправлено"
 
 msgid "{n} participant"
 msgid_plural "{n} participants"

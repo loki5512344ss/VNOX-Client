@@ -5,6 +5,16 @@ pub(in crate::ui) mod messages;
 pub fn wire(window: &crate::ui::slint::MainWindow) {
     use slint::ComponentHandle;
     let chat = window.global::<crate::ui::slint::ChatState>();
+    chat.on_dm_quote(|content| {
+        super::behavior::split_dm_quote(&content)
+            .map_or("", |(quote, _)| quote)
+            .into()
+    });
+    chat.on_dm_body(|content| {
+        super::behavior::split_dm_quote(&content)
+            .map_or(content.as_str(), |(_, body)| body)
+            .into()
+    });
     chat.on_message_menu_actions(|actions| {
         use slint::Model;
         std::rc::Rc::new(slint::VecModel::from(

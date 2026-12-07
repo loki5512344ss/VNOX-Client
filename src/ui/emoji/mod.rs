@@ -11,7 +11,7 @@ use std::rc::Rc;
 
 use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer, SharedString, VecModel};
 
-use crate::ui::slint::{EmojiCatalog, EmojiItem, MainWindow};
+use super::emoji_types::{EmojiCatalog, EmojiItem, MainWindow};
 
 /// One catalog row of `catalog.tsv`: code, category, glyph, English keywords, Russian keywords.
 struct Entry {

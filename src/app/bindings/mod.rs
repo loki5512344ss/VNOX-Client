@@ -14,7 +14,6 @@ use std::{cell::RefCell, rc::Rc};
 pub(super) use audio::sync_device_models;
 
 pub(crate) fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
-    shell::webhooks(window, state);
     audio::devices(window, state);
     ui::emoji::wire(window);
     ui::dialogs::server::channels::wire(window, state);
@@ -27,6 +26,7 @@ pub(crate) fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
     audio::ptt(window, state);
     audio::settings(window, state);
     navigation::wire(window, state);
+    ui::nav::bindings::wire(window, state);
     connection::session(window, state);
     chat::send(window, state);
     home::wire(window, state);

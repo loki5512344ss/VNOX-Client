@@ -4,6 +4,7 @@ pub mod avatar;
 pub mod chat;
 pub mod dialogs;
 pub mod emoji;
+use self::slint as emoji_types;
 pub mod forum;
 pub mod home;
 pub mod i18n;

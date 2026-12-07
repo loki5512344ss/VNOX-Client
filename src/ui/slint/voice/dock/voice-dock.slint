@@ -1,0 +1,15 @@
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { NavState } from "../../nav/nav-state.slint";
+import { VoiceState } from "../voice-state.slint";
+
+export component VoiceDock inherits Rectangle {
+    height: 64px;
+    background: Theme.voice-bg;
+    HorizontalLayout {
+        padding: 8px; spacing: 5px;
+        ActionButton { text: VoiceState.voice-channel-name; tooltip: @tr("Open voice room"); active: true; horizontal-stretch: 1; clicked => { NavState.show-voice-view(); } }
+        ActionButton { text: @tr("Share screen"); icon: "screen-share"; width: 32px; quiet: true; clicked => { VoiceState.open-screen-share(); } }
+        ActionButton { text: @tr("Leave voice"); icon: "phone-off"; width: 32px; danger: true; quiet: true; clicked => { VoiceState.leave-voice(); } }
+    }
+}

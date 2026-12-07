@@ -11,6 +11,7 @@ export component ServerSettingsDialog inherits Rectangle {
     TouchArea { }
     keyboard := FocusScope {
         init => { self.focus(); }
+        capture-key-pressed(event) => { if event.modifiers.control && event.text == "\n" && NavState.server-settings-loaded && !NavState.server-settings-busy { NavState.server-settings-save(); return accept; } return reject; }
         key-pressed(event) => {if event.text == Key.Escape {NavState.server-settings-close();return accept;} return reject;}
         Rectangle {
             x: (root.width - self.width) / 2; y: 24px;
@@ -38,26 +39,6 @@ export component ServerSettingsDialog inherits Rectangle {
                             if NavState.server-settings-loaded && !NavState.server-settings-busy :ActionButton{text:@tr("Save changes");icon:"check";labeled:true;primary:true;clicked=>{NavState.server-settings-save();}}
                         }
                         Text{text:NavState.server-settings-busy ? @tr("Waiting for the server…") :NavState.server-settings-error;color:NavState.server-settings-error!=""?Theme.danger:Theme.text-muted;font-size:Theme.font-size - 3px;wrap:word-wrap;}
-                        Rectangle{height:1px;background:Theme.border;}
-                        Text{text:@tr("Channels and categories");color:Theme.text-primary;font-size:Theme.font-size + 1px;font-weight:600;}
-                        HorizontalLayout {
-                            spacing:8px;
-                            ActionButton{text:@tr("Text");icon:"hash";labeled:true;clicked=>{NavState.create-global-channel("text");}}
-                            ActionButton{text:@tr("Voice");icon:"volume-2";labeled:true;clicked=>{NavState.create-global-channel("voice");}}
-                            if NavState.node-structure:ActionButton{text:@tr("Category");icon:"folder";labeled:true;clicked=>{NavState.create-global-channel("category");}}
-                            if NavState.node-forums:ActionButton{text:@tr("Forum");icon:"messages-square";labeled:true;clicked=>{NavState.create-global-channel("forum");}}
-                            Rectangle{horizontal-stretch:1;}
-                        }
-                        for channel in NavState.channels:Rectangle {
-                            visible:channel.is-global;height:self.visible?38px:0px;
-                            background:Theme.bg-interactive;border-radius:5px;
-                            HorizontalLayout {
-                                padding-left:10px;padding-right:6px;spacing:8px;
-                                Text{text:channel.name;color:Theme.text-primary;vertical-alignment:center;overflow:elide;horizontal-stretch:1;font-size:Theme.font-size - 2px;}
-                                ActionButton{text:@tr("Rename channel");icon:"pencil";quiet:true;clicked=>{NavState.rename-global-channel(channel.channel_id);}}
-                                ActionButton{text:@tr("Delete channel");icon:"trash-2";danger:true;quiet:true;clicked=>{NavState.delete-global-channel(channel.channel_id);}}
-                            }
-                        }
                     }
                 }
             }

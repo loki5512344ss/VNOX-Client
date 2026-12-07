@@ -4,6 +4,28 @@ macro_rules! network_events {
     ($($features:tt)*) => {
         #[derive(Debug, Clone)]
         pub enum NetEvent {
+            OlmSendFailed {
+                session_id: String,
+                recipient_account_id: String,
+                message_id: String,
+                reason: crate::proto::types::OlmSendFailure,
+            },
+            OlmSendState {
+                session_id: String,
+                recipient_account_id: String,
+                message_id: String,
+                state: crate::proto::types::OlmDeliveryState,
+            },
+            OlmIdentityChanged {
+                session_id: String,
+                expected: crate::proto::wire::PublicDevice,
+                replacement: crate::proto::wire::PublicDevice,
+            },
+            OlmTrustResult {
+                session_id: String,
+                device: crate::proto::wire::PublicDevice,
+                accepted: bool,
+            },
             OlmSendRejected {
                 session_id: String,
                 message_id: String,

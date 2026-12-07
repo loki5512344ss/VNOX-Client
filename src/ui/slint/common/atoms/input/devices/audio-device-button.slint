@@ -1,7 +1,7 @@
 import { ActionButton } from "../../buttons/action-button.slint";
 import { DeviceList } from "device-list.slint";
 
-export component AudioDeviceButton inherits Rectangle {
+export component AudioDeviceButton inherits FocusScope {
     in property <string> text;
     in property <string> icon;
     in property <bool> danger;
@@ -12,6 +12,11 @@ export component AudioDeviceButton inherits Rectangle {
     callback refresh();
     callback chosen(int);
     width: 46px; height: 32px;
+    focus-on-click: false;
+    capture-key-pressed(event) => {
+        if (event.modifiers.shift && event.text == Key.F10) || event.text == Key.Menu { root.refresh(); devices.show(); return accept; }
+        return reject;
+    }
     HorizontalLayout {
         spacing: 0;
         ActionButton { text: root.text; icon: root.icon; danger: root.danger; width: 30px; clicked => { root.clicked(); } right-clicked => { root.refresh(); devices.show(); } }

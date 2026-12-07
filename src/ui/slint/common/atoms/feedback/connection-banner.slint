@@ -1,0 +1,15 @@
+import { SessionState } from "../../../app/session-state.slint";
+import { ActionButton } from "../buttons/action-button.slint";
+import { Theme } from "../../theme/theme.slint";
+
+export component ConnectionBanner inherits Rectangle {
+    height: SessionState.connection-kind == "" ? 0px : 36px;
+    visible: SessionState.connection-kind != "";
+    background: SessionState.connection-kind == "restored" ? Theme.success.with-alpha(0.16) : Theme.warning.with-alpha(0.16);
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 8px; spacing: 8px;
+        Text { text: SessionState.connection-text; color: Theme.text-primary; font-size: 12px; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        if SessionState.connection-kind == "reconnecting" || SessionState.connection-kind == "offline" : ActionButton { text: @tr("Retry now"); quiet: true; height: 30px; clicked => { SessionState.retry-connection(); } }
+        if SessionState.connection-kind == "rejected" : ActionButton { text: @tr("Node list"); quiet: true; height: 30px; clicked => { SessionState.node-list-open = true; } }
+    }
+}

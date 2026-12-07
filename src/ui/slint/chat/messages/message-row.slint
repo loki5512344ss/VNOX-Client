@@ -26,6 +26,20 @@ component ReactionChip inherits Rectangle {
     in property <ReactionItem> reaction;
     in property <bool> enabled: true;
     callback clicked();
+    callback moved(int);
+    callback dismissed();
+    in property <int> position;
+    in property <int> selected: -1;
+    changed selected => { if root.selected == root.position { keyboard.focus(); } }
+    keyboard := FocusScope {
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" { if root.enabled { root.clicked(); } return accept; }
+            if event.text == Key.LeftArrow { root.moved(-1); return accept; }
+            if event.text == Key.RightArrow { root.moved(1); return accept; }
+            if event.text == Key.Escape { root.dismissed(); return accept; }
+            return reject;
+        }
+    }
     height: 24px;
     width: content.preferred-width + 16px;
     border-radius: 12px;
@@ -52,6 +66,7 @@ export component MessageRow inherits Rectangle {
     private property <length> menu-x: 0px;
     private property <length> menu-y: 0px;
     private property <bool> copied: false;
+    private property <int> reaction-index: -1;
     private property <bool> text-selected: message-text.has-selection;
     private property <bool> text-focused: message-text.has-focus;
     private property <bool> can-mutate: ChatState.message-actions(root.message.is_own, root.is-dm, root.text-selected, root.actions-enabled).react;
@@ -70,6 +85,11 @@ export component MessageRow inherits Rectangle {
     public function show-menu() { message-menu.show(); }
     row-focus := FocusScope { focus-on-click: false; key-pressed(event) => {
         if event.text == Key.Menu || (event.modifiers.shift && event.text == Key.F10) { root.show-menu(); return accept; }
+        if !event.modifiers.control && !event.modifiers.alt && (event.text == "r" || event.text == "R" || event.text == "к" || event.text == "К") { if ChatState.message-actions(root.message.is_own, root.is-dm, root.text-selected, root.actions-enabled).reply { root.reply-to-msg(root.message.message_id); } return accept; }
+        if !event.modifiers.control && !event.modifiers.alt && (event.text == "e" || event.text == "E" || event.text == "у" || event.text == "У") { if ChatState.message-actions(root.message.is_own, root.is-dm, root.text-selected, root.actions-enabled).edit { root.edit-msg(root.message.message_id); } return accept; }
+        if event.text == Key.Delete { if ChatState.message-actions(root.message.is_own, root.is-dm, root.text-selected, root.actions-enabled).delete { root.delete-msg(root.message.message_id); } return accept; }
+        if event.text == "+" && !event.modifiers.control && !event.modifiers.alt { if root.can-mutate { reaction-popup.show(); } return accept; }
+        if event.modifiers.control && (event.text == "c" || event.text == "C" || event.text == "с" || event.text == "С") { message-text.copy-all(); return accept; }
         return reject;
     } }
     if root.message.date_label != "" : HorizontalLayout {
@@ -115,10 +135,14 @@ export component MessageRow inherits Rectangle {
                     Text { text: root.message.timestamp + (root.message.edited ? @tr(" · edited") : ""); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); vertical-alignment: center; }
                     Rectangle { horizontal-stretch: 1; }
                 }
+                if root.is-dm && ChatState.dm-quote(root.message.content) != "" : Text {
+                    text: ChatState.dm-quote(root.message.content); color: Theme.text-muted;
+                    font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap;
+                }
                 message-text := SelectableText {
-                    text: root.message.content;
+                    text: root.is-dm ? ChatState.dm-body(root.message.content) : root.message.content;
                     original: root.message.media_source != "" ? root.message.media_source : root.message.content;
-                    prepare-copy(original, anchor, cursor) => { return ChatState.message-copy-text(original, anchor, cursor); }
+                    prepare-copy(original, anchor, cursor) => { return ChatState.message-copy-text(root.is-dm && anchor != cursor ? ChatState.dm-body(original) : original, anchor, cursor); }
                     context-menu => { root.show-menu(); }
                     leave-text(value) => { root.leave-text(value); }
                     copied => { root.copied = true; }
@@ -145,12 +169,25 @@ export component MessageRow inherits Rectangle {
                     text: root.message.media_status; color: Theme.text-muted;
                     font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap;
                 }
+                if root.is-dm && root.message.is_own && root.message.delivery_state != "" : HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: root.message.delivery_state == "failed" ? root.message.delivery_error : root.message.delivery_state == "sent" ? @tr("Sent to node") : @tr("Sending…");
+                        color: root.message.delivery_state == "failed" ? Theme.danger : Theme.text-muted;
+                        font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; horizontal-stretch: 1;
+                    }
+                    if root.message.delivery_state == "failed" : ActionButton { text: @tr("Retry"); quiet: true; clicked => { ChatState.retry-dm(root.message.message_id); } }
+                    if root.message.delivery_state == "failed" : ActionButton { text: @tr("Delete"); quiet: true; danger: true; clicked => { ChatState.discard-dm(root.message.message_id); } }
+                }
                 if root.message.reactions.length > 0 : HorizontalLayout {
                     spacing: 6px; alignment: start; padding-top: 2px;
-                    for reaction in root.message.reactions: ReactionChip {
+                    for reaction[index] in root.message.reactions: ReactionChip {
                         reaction: reaction;
+                        position: index; selected: root.reaction-index;
                         enabled: root.can-mutate;
                         clicked => { root.react(root.message.message_id, reaction.emoji); }
+                        moved(delta) => { root.reaction-index = Math.mod(index + delta + root.message.reactions.length, root.message.reactions.length); }
+                        dismissed => { root.reaction-index = -1; row-focus.focus(); }
                     }
                 }
             }
@@ -166,7 +203,7 @@ export component MessageRow inherits Rectangle {
                 if root.can-mutate : QuickReaction { label: @tr("Heart"); glyph: @image-url("../../assets/emoji/2764-fe0f.png"); clicked => { root.react(root.message.message_id, "❤️"); } }
                 if root.can-mutate : QuickReaction { label: @tr("Laugh"); glyph: @image-url("../../assets/emoji/1f602.png"); clicked => { root.react(root.message.message_id, "😂"); } }
                 if root.can-mutate : ActionButton { text: @tr("Add reaction"); icon: "smile-plus"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { reaction-popup.show(); } }
-                if root.can-mutate : ActionButton { text: @tr("Reply"); icon: "reply"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.reply-to-msg(root.message.message_id); } }
+                if ChatState.message-actions(root.message.is_own, root.is-dm, root.text-selected, root.actions-enabled).reply : ActionButton { text: @tr("Reply"); icon: "reply"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.reply-to-msg(root.message.message_id); } }
                 if root.can-mutate && root.message.is_own : ActionButton { text: @tr("Edit"); icon: "pencil"; quiet: true; width: Theme.hit-size; height: Theme.hit-size; clicked => { root.edit-msg(root.message.message_id); } }
                 if !root.can-mutate : ActionButton { text: @tr("Copy text"); icon: "clipboard"; quiet: true; clicked => { message-text.copy-all(); root.copied = true; } }
                 ActionButton { text: @tr("Message actions"); icon: "more-horizontal"; quiet: true; clicked => { root.menu-x = root.width - 256px; root.menu-y = 38px; root.show-menu(); } }
@@ -215,6 +252,8 @@ export component MessageRow inherits Rectangle {
         x: root.width - self.width - 16px;
         y: root.absolute-position.y > 420px ? -self.height - 4px : 38px;
         reaction-picker := EmojiPicker {
+            reaction-mode: true;
+            dismissed => { reaction-popup.close(); }
             picked(glyph) => { reaction-popup.close(); root.react(root.message.message_id, glyph); }
         }
     }

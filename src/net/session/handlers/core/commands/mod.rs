@@ -1,3 +1,4 @@
+mod encrypted;
 mod queued;
 
 use super::super::super::switch::ReconnectRequested;
@@ -46,6 +47,9 @@ pub(super) async fn handle(
     context: Context<'_, impl tokio::io::AsyncWrite + Unpin>,
 ) -> Result<bool> {
     let cmd = match cmd {
+        Some(command @ (NetCommand::OlmSend { .. } | NetCommand::OlmTrustDevice { .. })) => {
+            return encrypted::handle(command, context).await;
+        }
         Some(
             command @ (NetCommand::JoinChannel { .. }
             | NetCommand::SendChat { .. }
@@ -56,13 +60,13 @@ pub(super) async fn handle(
     };
     let Context {
         identity,
-        options,
-        session_id,
+        options: _,
+        session_id: _,
         stream,
         seq,
         event_tx,
         channels,
-        olm,
+        olm: _,
         lnex_phase1,
         node_settings,
         voice_state,
@@ -74,47 +78,6 @@ pub(super) async fn handle(
         last_profile_refresh: _,
     } = context;
     match cmd {
-        Some(NetCommand::OlmSend {
-            recipient_account_id,
-            message_id,
-            content,
-            timestamp,
-        }) => {
-            if let Some(machine) = olm.as_mut() {
-                let actions = machine.send(
-                    &recipient_account_id,
-                    &message_id,
-                    &content,
-                    timestamp,
-                    std::time::Instant::now(),
-                );
-                match actions {
-                    Ok(actions) => {
-                        drive_olm(
-                            machine,
-                            Ok(actions),
-                            session_id,
-                            stream,
-                            seq,
-                            event_tx,
-                            options,
-                        )
-                        .await?
-                    }
-                    Err(_) => {
-                        reject_olm_send(machine, &message_id, session_id, event_tx).await;
-                    }
-                }
-            } else {
-                let _ = event_tx
-                    .send(NetEvent::OlmSendRejected {
-                        session_id: session_id.to_owned(),
-                        message_id,
-                    })
-                    .await;
-                let _ = event_tx.send(NetEvent::OlmWarning { session_id:session_id.to_owned(), message:"This gateway does not support encrypted messaging; your draft has been kept".into() }).await;
-            }
-        }
         Some(
             command @ (NetCommand::DeviceRequest(_)
             | NetCommand::ToDeviceRequest(_)
@@ -274,6 +237,7 @@ pub(super) fn command_for_session(command: NetCommand, current: &str) -> Option<
                 &*command,
                 NetCommand::ForumRequest(_)
                     | NetCommand::OlmSend { .. }
+                    | NetCommand::OlmTrustDevice { .. }
                     | NetCommand::DmStart { .. }
                     | NetCommand::JoinChannel { .. }
                     | NetCommand::ChannelCreate { .. }
@@ -282,7 +246,7 @@ pub(super) fn command_for_session(command: NetCommand, current: &str) -> Option<
                     | NetCommand::NodeSettingsRequest(_)
             ))
         .then_some(*command),
-        NetCommand::OlmSend { .. } => None,
+        NetCommand::OlmSend { .. } | NetCommand::OlmTrustDevice { .. } => None,
         command => Some(command),
     }
 }

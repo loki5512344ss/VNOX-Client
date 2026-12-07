@@ -65,6 +65,10 @@ pub(in crate::ui) fn process_net_event(ui: &mut UiState, net: &NetHandle, event:
         | NetEvent::NodeSettingsResult { .. }
         | NetEvent::WebhookError(_) => unreachable!("handled before generic UI dispatch"),
         NetEvent::OlmReady { .. }
+        | NetEvent::OlmSendFailed { .. }
+        | NetEvent::OlmSendState { .. }
+        | NetEvent::OlmIdentityChanged { .. }
+        | NetEvent::OlmTrustResult { .. }
         | NetEvent::OlmSendRejected { .. }
         | NetEvent::OlmUnavailable { .. }
         | NetEvent::OlmMessage { .. }

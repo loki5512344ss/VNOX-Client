@@ -6,6 +6,8 @@ import { Theme } from "../../common/theme/theme.slint";
 import { VoiceMemberItem } from "../../common/types/structs.slint";
 import { SettingsState } from "../../settings/settings-state.slint";
 import { VoiceState } from "../voice-state.slint";
+import { BroadcastList } from "broadcast-list.slint";
+import { NavState } from "../../nav/nav-state.slint";
 
 component RoundControl inherits Rectangle {
     in property <string> icon;
@@ -82,6 +84,8 @@ export component VoicePanel inherits Rectangle {
     private property <length> origin-x: Math.max(0px, (grid.width - root.block-width) / 2);
     private property <length> origin-y: Math.max(0px, (grid.height - root.block-height) / 2);
     background: @linear-gradient(180deg, Theme.bg-base 0%, Theme.bg-surface 100%);
+    private property <int> observed-focus: NavState.focus-region;
+    changed observed-focus => { if root.observed-focus == 2 { grid-focus.focus(); } }
     VerticalLayout {
         spacing: 0;
         Rectangle {
@@ -96,10 +100,15 @@ export component VoicePanel inherits Rectangle {
         }
         VerticalLayout {
             padding: 24px; spacing: 16px;
+            if VoiceState.broadcasts.length > 0 || VoiceState.broadcast-error != "" : BroadcastList { }
             grid := Flickable {
                 vertical-stretch: 1;
                 content-width: self.width;
                 content-height: Math.max(self.height, root.block-height);
+                grid-focus := FocusScope {
+                    key-pressed(event) => { if event.text == " " && !event.modifiers.control && !event.modifiers.alt { VoiceState.toggle-mic(); return accept; } return reject; }
+                }
+                TouchArea { clicked => { grid-focus.focus(); } }
                 for member[index] in VoiceState.voice-members: ParticipantCard {
                     x: root.origin-x + Math.mod(index, root.columns) * (root.card-width + root.gap);
                     y: root.origin-y + Math.floor(index / root.columns) * (root.card-height + root.gap);
@@ -122,26 +131,6 @@ export component VoicePanel inherits Rectangle {
                     Text { text: @tr("Invite friends to join this voice channel."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125); horizontal-alignment: center; wrap: word-wrap; }
                 }
             }
-            if (SettingsState.vad-mode == 0) : Rectangle {
-                height: 46px; background: ptt-area.pressed ? Theme.voice-bg : Theme.bg-interactive;
-                border-radius: 10px; border-width: ptt-focus.has-focus ? 1px : 0px; border-color: Theme.accent;
-                accessible-role: button; accessible-label: @tr("Push to talk");
-                HorizontalLayout {
-                    alignment: center; spacing: 10px;
-                    Symbol { kind: "mic"; ink: ptt-area.pressed ? Theme.success : Theme.text-secondary; width: 18px; height: 18px; y: (parent.height - self.height) / 2; }
-                    Text { text: ptt-area.pressed ? @tr("Microphone is transmitting") : @tr("Hold here to talk"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); vertical-alignment: center; }
-                }
-                ptt-area := TouchArea {
-                    clicked => { ptt-focus.focus(); }
-                    changed pressed => { VoiceState.ptt-held(self.pressed); }
-                }
-                ptt-focus := FocusScope {
-                    focus-on-click: false;
-                    key-pressed(event) => { if event.text == " " { VoiceState.ptt-held(true); return accept; } return reject; }
-                    key-released(event) => { if event.text == " " { VoiceState.ptt-held(false); return accept; } return reject; }
-                    changed has-focus => { if !self.has-focus { VoiceState.ptt-held(false); } }
-                }
-            }
             HorizontalLayout {
                 alignment: center; vertical-stretch: 0;
                 Rectangle {
@@ -162,7 +151,7 @@ export component VoicePanel inherits Rectangle {
                             alignment: center; spacing: 14px;
                             RoundControl { icon: VoiceState.mic-enabled ? "mic" : "mic-off"; off: !VoiceState.mic-enabled; tooltip: VoiceState.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); clicked => { VoiceState.toggle-mic(); } }
                             RoundControl { icon: VoiceState.deafened ? "headphone-off" : "headphones"; off: VoiceState.deafened; tooltip: VoiceState.deafened ? @tr("Undeafen") : @tr("Deafen"); clicked => { VoiceState.toggle-deafen(); } }
-                            RoundControl { icon: "screen-share"; tooltip: @tr("Screen preview"); clicked => { VoiceState.open-screen-share(); } }
+                            RoundControl { icon: "screen-share"; tooltip: @tr("Share screen"); clicked => { VoiceState.open-screen-share(); } }
                             Rectangle { width: 6px; }
                             RoundControl { icon: "phone-off"; leave: true; tooltip: @tr("Leave room"); clicked => { VoiceState.leave-voice(); } }
                         }

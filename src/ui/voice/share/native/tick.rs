@@ -1,5 +1,5 @@
 use crate::ui::state::ConnState;
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use std::{
     rc::Rc,
     time::{Duration, Instant},
@@ -95,13 +95,28 @@ impl Controller {
                 .into_iter()
                 .filter(|share| share.publisher_session != session)
                 .collect();
-            let labels: Vec<slint::SharedString> = shares
+            let rows: Vec<crate::ui::slint::BroadcastItem> = shares
                 .iter()
-                .map(|share| state.ui.nick_for(&share.publisher_user).into())
+                .map(|share| crate::ui::slint::BroadcastItem {
+                    id: share.id.as_str().into(),
+                    name: state.ui.nick_for(&share.publisher_user).into(),
+                })
                 .collect();
-            self.window
-                .set_broadcasts(Rc::new(slint::VecModel::from(labels)).into());
-            *self.shares.borrow_mut() = shares;
+            if let Some(main) = self.main.upgrade() {
+                let voice = main.global::<crate::ui::slint::VoiceState>();
+                let current = voice.get_broadcasts();
+                if current.row_count() != rows.len()
+                    || !current
+                        .iter()
+                        .zip(&rows)
+                        .all(|(a, b)| a.id == b.id && a.name == b.name)
+                {
+                    voice.set_broadcasts(Rc::new(slint::VecModel::from(rows)).into());
+                }
+                if channel.is_none() {
+                    voice.set_broadcast_error("".into());
+                }
+            }
             let mut commands = Vec::new();
             while let Some(control) = manager.take_control() {
                 commands.push(NetCommand::MediaControl(control));
@@ -116,6 +131,11 @@ impl Controller {
             }
             while let Some(error) = manager.take_error() {
                 self.set_error(&error);
+                if self.viewing.borrow().is_some()
+                    && let Some(main) = self.main.upgrade()
+                {
+                    self.watch_error(&main, &error);
+                }
             }
             let viewing = self.viewing.borrow().clone();
             if let Some(id) = viewing {

@@ -37,6 +37,7 @@ impl Machine {
             .pending
             .take()
             .ok_or_else(|| anyhow::anyhow!("missing delivery request"))?;
+        let mut actions = Vec::new();
         match (pending.work.purpose, result.body) {
             (Purpose::Send, Some(wire::to_device_reply::Body::Send(reply))) => {
                 ensure!(
@@ -44,6 +45,15 @@ impl Machine {
                     "invalid durable delivery receipt"
                 );
                 self.store.confirm_sent(pending.work.request.id())?;
+                if let Some(message) = self.store.message_for_request(pending.work.request.id())
+                    && self.store.message_confirmed(&message)
+                {
+                    actions.push(Action::State {
+                        account: message.recipient_account_id,
+                        id: message.message_id,
+                        state: super::OlmDeliveryState::Sent,
+                    });
+                }
             }
             (Purpose::Pull, Some(wire::to_device_reply::Body::Pull(reply))) => {
                 ensure!(
@@ -95,7 +105,8 @@ impl Machine {
             }
             _ => anyhow::bail!("delivery reply operation mismatch"),
         }
-        self.tick(now)
+        actions.extend(self.tick(now)?);
+        Ok(actions)
     }
 }
 

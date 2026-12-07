@@ -8,10 +8,12 @@ use crate::AppState;
 use crate::ui::appearance::{AppearancePreferences, default_theme_path, parse_css};
 use crate::ui::slint::MainWindow;
 
+mod font;
 mod palette;
 mod selection;
 pub use palette::{apply_main, apply_unlock};
 pub fn restore(window: &MainWindow, prefs: &AppearancePreferences) {
+    font::sync_editor(window, prefs);
     if let Ok(spec) = prefs.resolve() {
         apply_main(window, &spec);
     }
@@ -59,6 +61,7 @@ fn commit(
         })?;
     }
     state.borrow_mut().ui.appearance = prefs.clone();
+    font::sync_editor(window, &prefs);
     apply_main(window, &spec);
     window
         .global::<crate::ui::slint::SettingsState>()
@@ -117,6 +120,7 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
     window
         .global::<crate::ui::slint::SettingsState>()
         .set_theme_css(editor_css.as_str().into());
+    font::sync_editor(window, &prefs);
     window
         .global::<crate::ui::slint::SettingsState>()
         .set_theme_file_path(default_theme_path().to_string_lossy().as_ref().into());
@@ -141,41 +145,13 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
             .global::<crate::ui::slint::SettingsState>()
             .on_text_size_changed(move |size| {
                 if let Some(window) = weak.upgrade() {
-                    if !size.is_finite() || !(12.0..=22.0).contains(&size) {
-                        report(
-                            &window,
-                            Err(crate::ui::i18n::text(
-                                "Text size must be between 12px and 22px.",
-                            )),
-                        );
-                        return;
+                    let result = font::change(&window, &state, size, persist);
+                    if result.is_err() {
+                        window
+                            .global::<crate::ui::slint::SettingsState>()
+                            .set_text_size(state.borrow().ui.appearance.font_size);
                     }
-                    if window
-                        .global::<crate::ui::slint::SettingsState>()
-                        .get_theme_mode()
-                        == "custom"
-                    {
-                        match parse_css(
-                            window
-                                .global::<crate::ui::slint::SettingsState>()
-                                .get_theme_css()
-                                .as_str(),
-                        ) {
-                            Ok(mut spec) => {
-                                spec.font_size = size;
-                                let css = spec.to_css();
-                                window
-                                    .global::<crate::ui::slint::SettingsState>()
-                                    .set_theme_css(css.as_str().into());
-                                report(&window, preview(&window, &css));
-                            }
-                            Err(error) => report(&window, Err(error)),
-                        }
-                    } else {
-                        let mut prefs = state.borrow().ui.appearance.clone();
-                        prefs.font_size = size;
-                        report(&window, commit(&window, &state, prefs, persist));
-                    }
+                    report(&window, result);
                 }
             });
     }
@@ -199,10 +175,15 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
                     let result = parse_css(css.as_str()).and_then(|spec| {
                         let prefs = AppearancePreferences {
                             mode: "custom".into(),
-                            custom_css: css.to_string(),
+                            custom_css: spec.to_css(),
                             font_size: spec.font_size,
                         };
-                        commit(&window, &state, prefs, persist)
+                        let canonical = prefs.custom_css.clone();
+                        commit(&window, &state, prefs, persist)?;
+                        window
+                            .global::<crate::ui::slint::SettingsState>()
+                            .set_theme_css(canonical.into());
+                        Ok(())
                     });
                     report(&window, result);
                 }
@@ -288,3 +269,6 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
             });
     }
 }
+#[cfg(test)]
+#[path = "../../../../tests/unit/ui__appearance__bindings__font_tests.rs"]
+mod font_tests;

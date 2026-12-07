@@ -1,0 +1,22 @@
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { VoiceState } from "../voice-state.slint";
+
+export component BroadcastList inherits Rectangle {
+    height: Math.min(156px, streams.preferred-height + 16px);
+    background: Theme.bg-elevated;
+    border-radius: Theme.radius;
+    Flickable {
+        x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
+        content-width: self.width;
+        streams := VerticalLayout {
+            spacing: 8px;
+            for stream in VoiceState.broadcasts : HorizontalLayout {
+                spacing: 12px;
+                Text { text: stream.name; color: Theme.text-primary; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; }
+                ActionButton { text: @tr("Watch broadcast"); icon: "monitor"; labeled: true; clicked => { VoiceState.watch-broadcast(stream.id); } }
+            }
+            if VoiceState.broadcast-error != "" : Text { text: VoiceState.broadcast-error; color: Theme.danger; wrap: word-wrap; }
+        }
+    }
+}

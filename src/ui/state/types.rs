@@ -47,6 +47,16 @@ pub struct UiState {
     pub olm_ready: Option<(String, String)>,
     pub olm_scope: Option<(String, String)>,
     pub olm_saved_drafts: HashMap<(String, String, String), String>,
+    pub olm_outbox: HashMap<String, super::dm::PendingDm>,
+    pub dm_error: Option<String>,
+    pub olm_key_changes: HashMap<
+        String,
+        (
+            vnox_client::proto::wire::PublicDevice,
+            vnox_client::proto::wire::PublicDevice,
+        ),
+    >,
+    pub olm_pending_store: Option<vnox_client::crypto::pending::PendingStore>,
     pub central_account: Option<crate::net::account::AccountSummary>,
     pub appearance: crate::ui::appearance::AppearancePreferences,
     pub conn: ConnState,
@@ -63,6 +73,8 @@ pub struct UiState {
     pub chat_input: String,
     pub drafts: HashMap<String, String>,
     pub browsing_dms: bool,
+    pub last_home_dm_id: Option<String>,
+    pub last_server_channels: HashMap<Option<String>, String>,
     pub showing_voice: bool,
     pub voice_target: Option<String>,
     /// Voice room whose join was requested and not yet acknowledged. The current session, if

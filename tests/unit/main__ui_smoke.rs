@@ -420,19 +420,23 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
     });
     render(&window, &surface, "native-chat-hover");
     // At 1280x800 the 32px date divider puts the bar at y=88..126 (see native-chat-hover).
+    // The 240px members panel anchors the bar to x=1040. The former 211px panel's
+    // coordinates now hit Edit instead of Reply; keep these clicks relative to its right edge.
+    let message_right = 1280.0 - 240.0;
     // The bar must stay reachable and react to the first click on its buttons.
     window.window().dispatch_event(WindowEvent::PointerMoved {
-        position: slint::LogicalPosition::new(966.0, 106.0),
+        position: slint::LogicalPosition::new(message_right - 103.0, 106.0),
     });
-    click(&window, 966.0, 106.0);
+    click(&window, message_right - 103.0, 106.0);
     assert_eq!(
         state.borrow().ui.replying_to_message.as_deref(),
         Some("fixture-message"),
         "reply in the message action bar"
     );
+    assert!(state.borrow().ui.editing_message_id.is_none());
     state.borrow_mut().ui.replying_to_message = None;
     // The actual popup gives keyboard focus to its first supported action, Reply.
-    click(&window, 1035.0, 106.0);
+    click(&window, message_right - 34.0, 106.0);
     render(&window, &surface, "native-chat-message-menu");
     window
         .window()
@@ -446,7 +450,7 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         "reply through the message menu keyboard interaction"
     );
     state.borrow_mut().ui.replying_to_message = None;
-    click(&window, 934.0, 106.0);
+    click(&window, message_right - 135.0, 106.0);
     render(&window, &surface, "native-chat-reaction-picker");
     assert!(
         window
@@ -457,25 +461,34 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         "the picker must list the bundled emoji"
     );
     // Choosing an emoji closes the picker, so the next click lands on the page again.
-    click(&window, 752.0, 229.0);
+    click(&window, message_right - 317.0, 229.0);
+    render(&window, &surface, "native-chat-before-settings");
 
     // Regression for the "works from the second click" defect: a button must react to its very
     // first click, even though nothing inside the window has focus yet. The settings button of
-    // the user panel sits at the bottom right of the sidebar.
-    click(&window, 308.0, 767.0);
+    // the user panel sits at the bottom right of the sidebar (x=65..305).
+    click(&window, 284.0, 774.0);
     assert!(
         state.borrow().ui.settings_open,
         "the first click on a button must activate it"
     );
     state.borrow_mut().ui.settings_open = false;
     sync();
-    // A second, different button right after the first one must also react immediately.
-    click(&window, 32.0, 775.0);
-    assert!(
-        state.borrow().ui.settings_open,
+    // A second, different button must also react immediately. The rail's bottom
+    // button now switches nodes; use the user-panel microphone button instead.
+    // From the sidebar right edge: padding, settings, gap, output selector, gap,
+    // then the input selector's 30px mute button. Its adjacent chevron is not mute.
+    let microphone_center = 305.0 - 6.0 - 32.0 - 3.0 - 46.0 - 3.0 - 46.0 + 15.0;
+    let mic_before_click = state.borrow().ui.mic_enabled;
+    click(&window, microphone_center, 774.0);
+    assert_eq!(
+        state.borrow().ui.mic_enabled,
+        !mic_before_click,
         "a click on another button must not be swallowed by focus handling"
     );
-    state.borrow_mut().ui.settings_open = false;
+    // Restore through the same real control, without leaving later checks muted.
+    click(&window, microphone_center, 774.0);
+    assert_eq!(state.borrow().ui.mic_enabled, mic_before_click);
     sync();
 
     // Drive the real native editor, not only the generated callback surface.
@@ -876,8 +889,12 @@ fn native_shell_keeps_drafts_settings_and_models_between_ticks() {
         "encrypted draft",
         "unsupported encrypted sends must retain the draft rather than downgrade"
     );
-    assert!(state.borrow().ui.status_msg.is_some());
-    state.borrow_mut().ui.status_msg = None;
+    assert_eq!(
+        state.borrow().ui.dm_error.as_deref(),
+        Some("Encrypted messaging is not ready. Your draft has been kept."),
+        "the encrypted send failure must be visible in the DM error surface"
+    );
+    state.borrow_mut().ui.dm_error = None;
     state.borrow_mut().ui.dm_conversations[0].e2ee_enabled = false;
     window
         .global::<crate::ui::slint::NavState>()

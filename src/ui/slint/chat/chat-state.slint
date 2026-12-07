@@ -1,6 +1,11 @@
 import { MessageItem, MemberItem, ForumTopicItem, MessageActions, ManagementAction } from "../common/types/structs.slint";
 
 export global ChatState {
+    in-out property <int> dm-failed-count;
+    callback retry-all-dm();
+    callback discard-all-dm();
+    pure callback dm-quote(string) -> string;
+    pure callback dm-body(string) -> string;
     callback open-message-link(string);
     callback message-copy-text(string, int, int) -> string;
     pure callback message-actions(bool, bool, bool, bool) -> MessageActions;
@@ -9,12 +14,20 @@ export global ChatState {
     in-out property <[MemberItem]> members;
     in-out property <string> input-text;
     in-out property <bool> is-dm;
+    in-out property <string> dm-error;
+    in-out property <bool> dm-send-ready: true;
+    in-out property <string> dm-key-warning;
     in-out property <bool> e2ee-enabled;
     in-out property <string> dm-partner-name;
+    in-out property <string> dm-partner-id;
+    in-out property <string> dm-partner-initials;
+    in-out property <string> dm-partner-presence;
+    in-out property <string> dm-partner-status;
     in-out property <string> replying-to-message;
     in-out property <string> replying-to-sender;
     in-out property <string> replying-to-content;
     in-out property <bool> members-visible: true;
+    in-out property <bool> members-overlay-visible;
     in-out property <image> pending-image;
     in-out property <bool> has-pending-image;
     in-out property <bool> image-uploading;
@@ -23,7 +36,6 @@ export global ChatState {
     callback cancel-image();
     callback send-image();
     callback input-edited(string);
-    callback open-webhooks();
     callback send-message(string, string);
     callback load-more(string);
     callback react(string, string);
@@ -31,6 +43,12 @@ export global ChatState {
     callback edit-msg(string);
     callback delete-msg(string);
     callback cancel-reply();
+    in-out property <bool> editing;
+    callback cancel-edit();
+    callback retry-dm(string);
+    callback discard-dm(string);
+    callback trust-dm-key(string);
+    in-out property <string> dm-key-token;
     in-out property <string> pending-delete-id;
     in-out property <string> forum-channel-name;
     in-out property <[ForumTopicItem]> forum-topics;

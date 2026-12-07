@@ -1,5 +1,4 @@
 import { SessionState } from "session-state.slint";
-import { ChatPanel } from "../chat/chat-panel.slint";
 import { ChatState } from "../chat/chat-state.slint";
 import { ActionButton } from "../common/atoms/buttons/action-button.slint";
 import { ManagementMenu } from "../common/atoms/overlay/management-menu.slint";
@@ -9,53 +8,89 @@ import { AccountAuth } from "../dialogs/auth/account-auth.slint";
 import { ConnectScreen } from "../dialogs/connect/connect-screen.slint";
 import { ChannelAdminDialog } from "../dialogs/server/channel-admin-dialog.slint";
 import { ServerSettingsDialog } from "../dialogs/server/server-settings-dialog.slint";
-import { ForumPanel } from "../forum/forum-panel.slint";
-import { FriendsPanel } from "../home/friends/friends-panel.slint";
 import { NavState } from "../nav/nav-state.slint";
-import { Sidebar } from "../nav/sidebar/sidebar.slint";
 import { SettingsState } from "../settings/settings-state.slint";
 import { SettingsWindow } from "../settings/settings-window.slint";
-import { VoicePanel } from "../voice/room/voice-panel.slint";
+import { Shell } from "shell.slint";
+import { VoiceState } from "../voice/voice-state.slint";
+import { SwitcherState } from "../nav/switcher/switcher-state.slint";
+import { QuickSwitcher } from "../nav/switcher/quick-switcher.slint";
+import { NodeSwitcher } from "../nav/switcher/node-switcher.slint";
+import { PttGuard } from "../voice/dock/ptt-guard.slint";
+import { ShortcutHelp } from "shortcut-help.slint";
 
 export component MainWindow inherits Window {
     // 0 none, 1 first use, 2 certificate fingerprint changed, 3 server identity changed
     preferred-width: 1280px;
     preferred-height: 800px;
-    min-width: 920px;
-    min-height: 640px;
+    min-width: 900px;
+    min-height: 600px;
     title: "Vnox";
     icon: @image-url("../assets/vnox-mark.svg");
     background: Theme.bg-base;
+    private property <bool> help-open;
+    changed help-open => { if root.help-open { help-popup.show(); } else { help-popup.close(); } }
+    help-popup := PopupWindow {
+        width: root.width; height: root.height; close-policy: no-auto-close;
+        ShortcutHelp { dismissed => { root.help-open = false; } }
+    }
+    private property <bool> observed-switcher: SwitcherState.open;
+    changed observed-switcher => {
+        if SwitcherState.open { switcher-popup.show(); } else { switcher-popup.close(); }
+    }
+    switcher-popup := PopupWindow {
+        width: root.width; height: root.height;
+        close-policy: no-auto-close;
+        QuickSwitcher { }
+    }
 
+    shortcuts := FocusScope {
+    init => { self.focus(); }
+    capture-key-pressed(event) => {
+        if event.text == Key.Escape && root.help-open { root.help-open = false; return accept; }
+        if event.modifiers.control && event.text == "/" { root.help-open = !root.help-open; return accept; }
+        if root.help-open { return reject; }
+        if event.modifiers.control && !event.modifiers.alt && (event.text == "." || event.text == "ю" || event.text == "Ю") && (NavState.show-chat || NavState.show-forum) && !ChatState.is-dm {
+            if root.width < 1240px { ChatState.members-overlay-visible = !ChatState.members-overlay-visible; }
+            else { ChatState.members-visible = !ChatState.members-visible; }
+            return accept;
+        }
+        if event.text == Key.F6 && SessionState.node-name != "" && !SettingsState.settings-open {
+            NavState.focus-region = NavState.focus-region < 0 ? (event.modifiers.shift ? 4 : 0) : Math.mod(NavState.focus-region + (event.modifiers.shift ? 4 : 1), 5);
+            if NavState.focus-region == 3 && !(NavState.show-chat || (NavState.show-forum && ChatState.forum-supported && (ChatState.forum-creating || ChatState.forum-topic-open))) { NavState.focus-region = event.modifiers.shift ? 2 : 4; }
+            if NavState.focus-region == 4 && (!NavState.show-chat || ChatState.is-dm || !ChatState.members-visible || root.width < 1240px) { NavState.focus-region = event.modifiers.shift ? (NavState.show-chat || (NavState.show-forum && ChatState.forum-supported && (ChatState.forum-creating || ChatState.forum-topic-open)) ? 3 : 2) : 0; }
+            return accept;
+        }
+        if event.modifiers.control && event.modifiers.alt && event.text == Key.UpArrow { if SessionState.node-name != "" { NavState.cycle-server(-1); } return accept; }
+        if event.modifiers.control && event.modifiers.alt && event.text == Key.DownArrow { if SessionState.node-name != "" { NavState.cycle-server(1); } return accept; }
+        if event.modifiers.alt && event.text == Key.UpArrow { if SessionState.node-name != "" { NavState.navigate-relative(-1,event.modifiers.shift); } return accept; }
+        if event.modifiers.alt && event.text == Key.DownArrow { if SessionState.node-name != "" { NavState.navigate-relative(1,event.modifiers.shift); } return accept; }
+        if event.modifiers.control && !event.modifiers.alt && (event.text == "=" || event.text == "+") { SettingsState.text-size-changed(Math.min(22, SettingsState.text-size + 1)); return accept; }
+        if event.modifiers.control && !event.modifiers.alt && event.text == "-" { SettingsState.text-size-changed(Math.max(12, SettingsState.text-size - 1)); return accept; }
+        if event.modifiers.control && !event.modifiers.alt && event.text == "0" { SettingsState.text-size-changed(16); return accept; }
+        if event.text == Key.F8 && SettingsState.vad-mode == 0 { ptt.begin(); return accept; }
+        if event.modifiers.control && (event.text == "k" || event.text == "K" || event.text == "л" || event.text == "Л") && SessionState.node-name != "" { SwitcherState.show(); return accept; }
+        if event.modifiers.control && (event.text == "," || event.text == "б" || event.text == "Б") { SettingsState.open-settings(); return accept; }
+        if event.modifiers.control && event.modifiers.alt && (event.text == "h" || event.text == "H" || event.text == "р" || event.text == "Р") { NavState.show-home-view(); return accept; }
+        if event.modifiers.control && event.modifiers.shift && !event.modifiers.alt && (event.text == "m" || event.text == "M" || event.text == "ь" || event.text == "Ь") { VoiceState.toggle-mic(); return accept; }
+        if event.modifiers.control && event.modifiers.shift && !event.modifiers.alt && (event.text == "d" || event.text == "D" || event.text == "в" || event.text == "В") { VoiceState.toggle-deafen(); return accept; }
+        if event.modifiers.control && event.modifiers.shift && !event.modifiers.alt && (event.text == "h" || event.text == "H" || event.text == "р" || event.text == "Р") { if VoiceState.voice-connected { VoiceState.leave-voice(); } return accept; }
+        if event.text == Key.Escape && NavState.management-menu-open { NavState.management-menu-close(); return accept; }
+        if event.text == Key.Escape && ChatState.pending-delete-id != "" { ChatState.pending-delete-id = ""; return accept; }
+        if event.text == Key.Escape && NavState.channel-admin-open { NavState.channel-admin-cancel(); return accept; }
+        if event.text == Key.Escape && NavState.server-settings-open { NavState.server-settings-close(); return accept; }
+        if event.text == Key.Escape && NavState.node-switcher-open { NavState.node-switcher-open = false; return accept; }
+        if event.text == Key.Escape && SettingsState.settings-open { SettingsState.close-settings(); return accept; }
+        if event.text == Key.Escape && SessionState.node-list-open { SessionState.node-list-open = false; return accept; }
+        return reject;
+    }
+    key-released(event) => { if event.text == Key.F8 { VoiceState.ptt-held(false); return accept; } return reject; }
+    ptt := PttGuard { }
     if !SessionState.account-authenticated : AccountAuth {
     }
-    if SessionState.node-name == "" && SessionState.account-authenticated : ConnectScreen {
+    if (SessionState.node-name == "" || SessionState.node-list-open) && SessionState.account-authenticated : ConnectScreen {
     }
-    if SessionState.node-name != "" && SessionState.account-authenticated : HorizontalLayout {
-        sidebar := Sidebar {
-        }
-        VerticalLayout {
-            spacing: 0;
-            if SessionState.status-text != "" : Rectangle {
-                height: 42px; background: Theme.bg-elevated;
-                HorizontalLayout {
-                    padding-left: 16px; padding-right: 10px; spacing: 12px;
-                    Text { text: SessionState.status-text; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
-                    VerticalLayout { alignment: center; ActionButton { text: @tr("Dismiss"); icon: "x"; width: 28px; quiet: true; clicked => { SessionState.dismiss-status(); } } }
-                }
-            }
-        if NavState.show-forum : ForumPanel {
-        }
-        if NavState.show-chat && !NavState.show-forum : ChatPanel {
-            window-width: root.width;
-        }
-        if NavState.show-friends : FriendsPanel {
-        }
-        if NavState.show-voice : VoicePanel {
-        }
-
-        }
-    }
+    if SessionState.node-name != "" && !SessionState.node-list-open && SessionState.account-authenticated : Shell { }
     if SettingsState.settings-open : SettingsWindow {
             }
 
@@ -88,6 +123,8 @@ export component MainWindow inherits Window {
 
     if NavState.management-menu-open :ManagementMenu {
         width:parent.width;height:parent.height;
+    }
+    if NavState.node-switcher-open : NodeSwitcher { }
     }
 
 }

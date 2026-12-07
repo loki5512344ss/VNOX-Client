@@ -142,10 +142,11 @@ fn wire_menus(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
     {
         let state = state.clone();
         let weak = window.as_weak();
+        let clipboard = std::cell::RefCell::new(arboard::Clipboard::new().ok());
         window
             .global::<crate::ui::slint::NavState>()
             .on_management_menu_chosen(move |action| {
-                let (command, net, disconnect) = {
+                let (command, net) = {
                     let mut state = state.borrow_mut();
                     let Some(menu) = state.ui.channel_admin.menu.take() else {
                         return;
@@ -159,26 +160,69 @@ fn wire_menus(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
                         return;
                     }
                     let mut command = None;
-                    let mut disconnect = false;
                     match action.as_str() {
+                        "integrations" => {
+                            let Some(channel) = state.ui.channels.iter().find(|channel| {
+                                channel.id == menu.context
+                                    && channel.kind == "text"
+                                    && channel.guild_id.as_ref().is_some_and(|id| !id.is_empty())
+                                    && channel.guild_id == state.ui.active_guild_id
+                            }) else {
+                                return;
+                            };
+                            let scope = vnox_client::net::features::webhooks::Scope {
+                                connection: state.connection_generation,
+                                channel_id: channel.id.clone(),
+                                channel_name: channel.name.clone(),
+                                guild_id: channel.guild_id.clone().unwrap_or_default(),
+                            };
+                            if let Some(window) = weak.upgrade()
+                                && let Some(webhooks) = &state.webhooks
+                                && let Err(error) = webhooks.open(&window, scope, true)
+                            {
+                                tracing::warn!(%error, "Cannot open channel integrations");
+                            }
+                        }
                         "settings" => {
                             command = crate::ui::dialogs::server::settings::open(&mut state.ui)
                         }
-                        "disconnect" => disconnect = true,
+                        "copy-address" => {
+                            let address = state
+                                .ui
+                                .olm_scope
+                                .as_ref()
+                                .map(|scope| scope.0.as_str())
+                                .unwrap_or(&state.ui.connect_input);
+                            let mut owner = clipboard.borrow_mut();
+                            if owner.is_none() {
+                                *owner = arboard::Clipboard::new().ok();
+                            }
+                            match owner
+                                .as_mut()
+                                .map(|clipboard| clipboard.set_text(address.to_owned()))
+                            {
+                                Some(Ok(())) => {
+                                    if let Some(window) = weak.upgrade() {
+                                        window
+                                            .global::<crate::ui::slint::SessionState>()
+                                            .set_toast_text(crate::ui::i18n::text("Copied").into());
+                                    }
+                                }
+                                Some(Err(error)) => {
+                                    tracing::warn!(%error, "could not copy node address")
+                                }
+                                None => tracing::warn!("clipboard is unavailable"),
+                            }
+                        }
                         "rename" | "delete" => open(&mut state.ui, action.as_str(), &menu.context),
                         kind => create_in(&mut state.ui, kind, &menu.context),
                     }
-                    (command, state.net.clone(), disconnect)
+                    (command, state.net.clone())
                 };
                 if let Some(command) = command {
                     tokio::spawn(async move {
                         net.send(command).await;
                     });
-                }
-                if disconnect && let Some(window) = weak.upgrade() {
-                    window
-                        .global::<crate::ui::slint::SessionState>()
-                        .invoke_disconnect();
                 }
             });
     }

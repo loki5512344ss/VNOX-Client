@@ -1,0 +1,37 @@
+import { ChatState } from "../chat-state.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { CheckBox } from "std-widgets.slint";
+
+export component EncryptionDetails inherits Rectangle {
+    private property <bool> confirming;
+    private property <bool> confirmed;
+    private property <string> reviewed-key-token;
+    width: 320px; height: content.preferred-height + 32px;
+    background: Theme.bg-elevated; border-radius: 8px; border-width: 1px; border-color: Theme.line;
+    content := VerticalLayout {
+        padding: 16px; spacing: 12px;
+        Text { text: @tr("Encryption: Olm (per device)"); color: Theme.text-primary; wrap: word-wrap; font-weight: 600; }
+        Text { text: ChatState.dm-key-warning != "" ? ChatState.dm-key-warning : ChatState.dm-error != "" ? ChatState.dm-error : ChatState.e2ee-enabled ? @tr("Messages are encrypted on your devices.") : @tr("Preparing encryption…"); color: ChatState.dm-key-warning != "" ? Theme.danger : Theme.text-secondary; wrap: word-wrap; }
+        Text { text: @tr("Identity verification will come later. Keys are remembered on first contact."); color: Theme.text-muted; wrap: word-wrap; }
+        if ChatState.dm-key-warning == "" : Text { text: @tr("Device fingerprints are not available in this view."); color: Theme.text-muted; wrap: word-wrap; }
+        if ChatState.dm-key-warning != "" && !root.confirming : ActionButton { text: @tr("Review trust decision"); danger: true; clicked => { root.reviewed-key-token = ChatState.dm-key-token; root.confirmed = false; root.confirming = true; } }
+        if root.confirming : VerticalLayout {
+            spacing: 12px;
+            Text { text: @tr("A changed key may mean a new device or interception. Compare fingerprints with this person using another trusted channel before continuing."); color: Theme.danger; wrap: word-wrap; }
+            CheckBox { text: @tr("I compared the fingerprints using another trusted channel"); checked <=> root.confirmed; }
+            FocusScope {
+                height: 38px;
+                cancel-focus := FocusScope {
+                    init => { cancel-focus.focus(); }
+                    key-pressed(event) => {
+                        if event.text == "\n" || event.text == " " || event.text == Key.Escape { root.confirming = false; root.confirmed = false; return accept; }
+                        return reject;
+                    }
+                    ActionButton { text: @tr("Cancel"); clicked => { root.confirming = false; root.confirmed = false; } }
+                }
+            }
+            ActionButton { text: @tr("Trust this key"); danger: true; opacity: root.confirmed ? 1 : 0.45; clicked => { if root.confirmed { root.confirming = false; root.confirmed = false; ChatState.trust-dm-key(root.reviewed-key-token); } } }
+        }
+    }
+}

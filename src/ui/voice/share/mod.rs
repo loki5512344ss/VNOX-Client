@@ -18,7 +18,7 @@ pub fn wire(
     let _ = state;
     let dialog = ScreenShareWindow::new()?;
     #[cfg(all(target_os = "linux", feature = "screen-capture"))]
-    let controller = native::Controller::new(dialog.clone_strong(), state)?;
+    let controller = native::Controller::new(main, dialog.clone_strong(), state)?;
     let main_weak = main.as_weak();
     main.global::<crate::ui::slint::VoiceState>()
         .on_open_screen_share(move || {

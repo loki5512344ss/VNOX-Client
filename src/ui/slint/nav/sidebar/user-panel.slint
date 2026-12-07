@@ -1,0 +1,47 @@
+import { SessionState } from "../../app/session-state.slint";
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { AudioDeviceButton } from "../../common/atoms/input/devices/audio-device-button.slint";
+import { AvatarView } from "../../common/avatar/avatar-view.slint";
+import { PresenceDot } from "../../common/avatar/presence-dot.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { SettingsState } from "../../settings/settings-state.slint";
+import { VoiceState } from "../../voice/voice-state.slint";
+
+export component UserPanel inherits Rectangle {
+    height: 52px;
+    background: Theme.bg-elevated;
+    presence-menu := PopupWindow {
+        width: 190px; height: 176px; y: -180px;
+        Rectangle {
+            background: Theme.bg-elevated; border-radius: 8px; border-width: 1px; border-color: Theme.border;
+            VerticalLayout {
+                padding: 8px; spacing: 4px;
+                ActionButton { text: @tr("Online"); active: SessionState.own-presence == "online"; clicked => { SessionState.presence-selected("online"); presence-menu.close(); } }
+                ActionButton { text: @tr("Idle"); active: SessionState.own-presence == "idle"; clicked => { SessionState.presence-selected("idle"); presence-menu.close(); } }
+                ActionButton { text: @tr("Do not disturb"); active: SessionState.own-presence == "dnd"; clicked => { SessionState.presence-selected("dnd"); presence-menu.close(); } }
+                ActionButton { text: @tr("Invisible"); active: SessionState.own-presence == "offline"; clicked => { SessionState.presence-selected("offline"); presence-menu.close(); } }
+            }
+        }
+    }
+    HorizontalLayout {
+        padding: 6px; spacing: 3px;
+        Rectangle {
+            width: 32px;
+            accessible-role: button; accessible-label: @tr("Presence");
+            presence-focus := FocusScope {
+                key-pressed(event) => { if event.text == "\n" || event.text == " " { presence-menu.show(); return accept; } return reject; }
+            }
+            AvatarView { width: 32px; height: 32px; y: (parent.height - self.height) / 2; source: SessionState.own-avatar; has-source: SessionState.has-avatar; initials: SessionState.own-initials; speaking: VoiceState.local-speaking; mask: Theme.bg-elevated; }
+            PresenceDot { x: 21px; y: parent.height / 2 + 6px; presence: SessionState.own-presence; ring: Theme.bg-elevated; }
+            TouchArea { clicked => { presence-focus.focus(); presence-menu.show(); } }
+        }
+        VerticalLayout {
+            spacing: 1px; horizontal-stretch: 1; alignment: center;
+            Text { text: SessionState.username; color: Theme.text-primary; font-size: 13px; font-weight: 600; overflow: elide; }
+            Text { text: SessionState.user-status; color: Theme.success; font-size: 11px; overflow: elide; }
+        }
+        VerticalLayout { alignment: center; AudioDeviceButton { width: 46px; text: VoiceState.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); icon: VoiceState.mic-enabled ? "mic" : "mic-off"; danger: !VoiceState.mic-enabled; model: SettingsState.input-devices; current-index: SettingsState.input-device-index; heading: @tr("Microphone"); clicked => { VoiceState.toggle-mic(); } refresh => { SettingsState.refresh-audio-devices(); } chosen(index) => { SettingsState.device-selected(index, SettingsState.output-device-index); } } }
+        VerticalLayout { alignment: center; AudioDeviceButton { width: 46px; text: VoiceState.deafened ? @tr("Undeafen") : @tr("Deafen"); icon: VoiceState.deafened ? "headphone-off" : "headphones"; danger: VoiceState.deafened; model: SettingsState.output-devices; current-index: SettingsState.output-device-index; heading: @tr("Headphones or speakers"); clicked => { VoiceState.toggle-deafen(); } refresh => { SettingsState.refresh-audio-devices(); } chosen(index) => { SettingsState.device-selected(SettingsState.input-device-index, index); } } }
+        VerticalLayout { alignment: center; ActionButton { text: @tr("Settings"); icon: "settings"; width: 32px; height: 32px; quiet: true; clicked => { SettingsState.open-settings(); } } }
+    }
+}
