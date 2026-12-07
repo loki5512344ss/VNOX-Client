@@ -114,7 +114,7 @@ pub fn sync(window: &MainWindow, ui: &UiState) {
 }
 
 /// Flatten one-level categories without turning containers into channel subscriptions.
-pub fn sidebar_channels(ui: &UiState) -> Vec<crate::ui::slint::ChannelItem> {
+pub fn sidebar_channels(ui: &UiState, own_user_id: &str) -> Vec<crate::ui::slint::ChannelItem> {
     let mut visible: Vec<_> = ui
         .channels
         .iter()
@@ -139,27 +139,67 @@ pub fn sidebar_channels(ui: &UiState) -> Vec<crate::ui::slint::ChannelItem> {
             indented: indent,
             collapsed: ui.collapsed_categories.contains(&channel.id),
             parent_id: channel.parent_id.as_deref().unwrap_or("").into(),
+            voice_members: voice_members(ui, channel, own_user_id),
         })
     };
     for channel in &visible {
-        if channel.kind != "category"
-            && (channel.parent_id.is_none()
-                || !categories
-                    .iter()
-                    .any(|parent| Some(parent.id.as_str()) == channel.parent_id.as_deref()))
+        if channel.kind == "category"
+            || channel.parent_id.is_none()
+            || !categories
+                .iter()
+                .any(|parent| Some(parent.id.as_str()) == channel.parent_id.as_deref())
         {
             push(channel, false);
-        }
-    }
-    for category in categories {
-        push(category, false);
-        if !ui.collapsed_categories.contains(&category.id) {
-            for channel in &visible {
-                if channel.parent_id.as_deref() == Some(category.id.as_str()) {
-                    push(channel, true);
+            if channel.kind == "category" && !ui.collapsed_categories.contains(&channel.id) {
+                for child in &visible {
+                    if child.parent_id.as_deref() == Some(channel.id.as_str()) {
+                        push(child, true);
+                    }
                 }
             }
         }
     }
     result
+}
+
+/// Only known members are shown. Activity and local mute apply to the live room alone;
+/// LNEx does not currently advertise remote microphone state.
+fn voice_members(
+    ui: &UiState,
+    channel: &crate::ui::state::Channel,
+    own_user_id: &str,
+) -> slint::ModelRc<crate::ui::slint::MemberItem> {
+    if channel.kind != "voice" {
+        return Default::default();
+    }
+    let live = matches!(&ui.voice, crate::ui::state::VoiceUiState::Active { channel: id } if id == &channel.id);
+    let members = channel
+        .members
+        .iter()
+        .map(|device| {
+            let own = device == own_user_id;
+            let status = if live && own && !ui.mic_enabled {
+                "muted"
+            } else if live
+                && ((own && ui.local_speaking)
+                    || (!own && ui.remote_speaking && ui.last_remote_speaker_id == *device))
+            {
+                "speaking"
+            } else {
+                ""
+            };
+            let avatar = crate::ui::app::bridge::model::profile_avatar(ui, device, own_user_id);
+            crate::ui::slint::MemberItem {
+                user_id: device.as_str().into(),
+                nickname: ui.nick_for(device).into(),
+                avatar_text: crate::ui::app::bridge::model::initials(ui.nick_for(device)),
+                has_avatar: avatar.size().width > 0,
+                avatar,
+                is_own: own,
+                status: status.into(),
+                presence: Default::default(),
+            }
+        })
+        .collect::<Vec<_>>();
+    std::rc::Rc::new(slint::VecModel::from(members)).into()
 }

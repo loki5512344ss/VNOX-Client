@@ -8,6 +8,8 @@ import { VoiceState } from "../../voice/voice-state.slint";
 import { VoiceDock } from "../../voice/dock/voice-dock.slint";
 import { UserPanel } from "user-panel.slint";
 import { ChannelRow } from "channel-row.slint";
+import { AvatarView } from "../../common/avatar/avatar-view.slint";
+import { Symbol } from "../../common/atoms/display/symbol.slint";
 
 export component Sidebar inherits Rectangle {
     in property <length> window-width: 1280px;
@@ -33,7 +35,7 @@ export component Sidebar inherits Rectangle {
         Rectangle { height: 1px; background: Theme.line-soft; }
         HorizontalLayout {
             padding: 8px;
-            jump := ActionButton { text: @tr("Find or jump · Ctrl K"); icon: "search"; labeled: true; height: 32px; horizontal-stretch: 1; clicked => { SwitcherState.show(); } }
+            jump := ActionButton { text: @tr("Find or jump"); tooltip: @tr("Find or jump · Ctrl K"); icon: "search"; labeled: true; height: 32px; horizontal-stretch: 1; clicked => { SwitcherState.show(); } }
         }
         Flickable {
             content-width: self.width;
@@ -48,7 +50,7 @@ export component Sidebar inherits Rectangle {
                 }
                 for dm in HomeState.dm-conversations : ChannelRow {
                     visible: NavState.show-dms; label: dm.name; symbol: "at-sign"; unread: dm.unread; selected: HomeState.active-dm-id == dm.dm_id;
-                    avatar: dm.avatar; has-avatar: dm.has_avatar; avatar-text: dm.avatar_text;
+                    avatar: dm.avatar; has-avatar: dm.has_avatar; avatar-text: dm.avatar_text; presence: dm.presence;
                     clicked => { HomeState.dm-selected(dm.dm_id); }
                 }
                 if !NavState.show-dms : HorizontalLayout {
@@ -57,17 +59,31 @@ export component Sidebar inherits Rectangle {
                     if NavState.node-admin && NavState.active-guild-idx < 0 : ActionButton { text: @tr("Create channel"); icon: "plus"; quiet: true; width: 28px; height: 28px; clicked => { NavState.open-channel-menu("",self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px); } }
                 }
                 if !NavState.show-dms && NavState.channels.length == 0 : Text { text: @tr("No channels yet."); color: Theme.text-muted; font-size: 13px; wrap: word-wrap; }
-                for ch in NavState.channels : ChannelRow {
+                for ch in NavState.channels : VerticalLayout {
+                  spacing: 2px;
+                  ChannelRow {
                     visible: !NavState.show-dms;
                     label: ch.name; category: ch.kind == "category"; collapsed: ch.collapsed; indented: ch.indented;
                     symbol: ch.kind == "voice" ? "volume-2" : ch.kind == "forum" ? "messages-square" : "hash";
                     selected: ch.kind == "voice" ? VoiceState.voice-connected && VoiceState.voice-channel-name == ch.name : NavState.active-channel-id == ch.channel_id;
                     clicked => { if ch.kind == "category" { NavState.toggle-category(ch.channel_id); } else { NavState.channel-selected(ch.channel_id); } }
                     context-menu(x,y) => { if NavState.node-admin && NavState.active-guild-idx < 0 { NavState.open-channel-menu(ch.channel_id,x,y); } }
+                  }
+                  for member in ch.voice-members : Rectangle {
+                    visible: !NavState.show-dms; height: self.visible ? 30px : 0px;
+                    accessible-role: text;
+                    accessible-label: member.nickname + (member.status == "speaking" ? " · " + @tr("Speaking") : member.status == "muted" ? " · " + @tr("Microphone muted") : "");
+                    HorizontalLayout {
+                      padding-left: ch.indented ? 40px : 28px; padding-right: 8px; spacing: 7px;
+                      AvatarView { width: 24px; height: 24px; y: (parent.height - self.height)/2; source: member.avatar; has-source: member.has_avatar; initials: member.avatar_text; speaking: member.status == "speaking"; mask: Theme.bg-surface; }
+                      Text { text: member.nickname; min-width: 0px; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; font-size: 12px; color: member.status == "speaking" ? Theme.success : Theme.text-secondary; }
+                      if member.status != "" : Rectangle { width: 16px; Symbol { width: 14px; height: 14px; y: (parent.height - self.height)/2; kind: member.status == "muted" ? "mic-off" : "audio-lines"; ink: member.status == "muted" ? Theme.danger : Theme.success; } }
+                    }
+                  }
                 }
             }
         }
-        if VoiceState.voice-connected : VoiceDock { }
+        if VoiceState.voice-connected && !NavState.show-voice : VoiceDock { }
         UserPanel { }
     }
 }

@@ -1,5 +1,6 @@
 import { Symbol } from "../../common/atoms/display/symbol.slint";
 import { AvatarView } from "../../common/avatar/avatar-view.slint";
+import { PresenceDot } from "../../common/avatar/presence-dot.slint";
 import { Theme } from "../../common/theme/theme.slint";
 
 export component ChannelRow inherits Rectangle {
@@ -13,6 +14,7 @@ export component ChannelRow inherits Rectangle {
     in property <image> avatar;
     in property <bool> has-avatar;
     in property <string> avatar-text;
+    in property <string> presence;
     callback clicked();
     callback context-menu(float, float);
     private property <bool> context-click;
@@ -34,10 +36,18 @@ export component ChannelRow inherits Rectangle {
     }
     HorizontalLayout {
         padding-left: root.indented ? 16px : 8px; padding-right: 8px; spacing: 8px;
-        if root.avatar-text != "" : AvatarView { width: 24px; height: 24px; y: (parent.height - self.height) / 2; source: root.avatar; has-source: root.has-avatar; initials: root.avatar-text; mask: root.background; }
+        if root.avatar-text != "" : Rectangle {
+            width: 24px; height: 24px; y: (parent.height - self.height) / 2;
+            AvatarView { width: parent.width; height: parent.height; source: root.avatar; has-source: root.has-avatar; initials: root.avatar-text; mask: root.background; }
+            PresenceDot { x: parent.width - self.width + 2px; y: parent.height - self.height + 2px; presence: root.presence; ring: root.background; }
+        }
         if root.avatar-text == "" : Symbol { kind: root.category ? (root.collapsed ? "plus" : "minus") : root.symbol; ink: root.selected ? Theme.text-primary : Theme.text-muted; width: 18px; height: 18px; y: (parent.height - self.height) / 2; }
         Text { text: root.label; font-weight: root.category || root.unread > 0 ? 600 : 400; color: root.selected || root.unread > 0 ? Theme.text-primary : Theme.text-secondary; font-size: root.category ? 12px : 15px; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
-        if root.unread > 0 : Text { text: root.unread; color: Theme.accent; font-size: 12px; vertical-alignment: center; }
+        if root.unread > 0 : Rectangle {
+            width: 24px; height: 24px; y: (parent.height - self.height) / 2;
+            border-radius: self.width / 2; background: Theme.accent;
+            Text { text: root.unread > 99 ? "99+" : root.unread; color: Theme.on-accent; font-size: 11px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; }
+        }
     }
     keyboard := FocusScope {
         focus-on-click: false;

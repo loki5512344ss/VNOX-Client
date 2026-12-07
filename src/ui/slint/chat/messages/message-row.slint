@@ -7,7 +7,6 @@ import { ReactionItem, MessageItem } from "../../common/types/structs.slint";
 import { ChatState } from "../chat-state.slint";
 import { SelectableText } from "../../common/atoms/input/selectable-text.slint";
 import { ContextMenu } from "../../common/atoms/overlay/context-menu.slint";
-import { TipBubble } from "../../common/atoms/display/tip-bubble.slint";
 
 component QuickReaction inherits Rectangle {
     in property <image> glyph;
@@ -123,7 +122,9 @@ export component MessageRow inherits Rectangle {
                 if !root.message.show_author && (row-touch.has-hover || root.text-focused) : Text { x: 0px; y: 0px; text: root.message.timestamp; color: Theme.text-muted; font-size: 11px; overflow: elide; width: parent.width; }
             }
             VerticalLayout {
-                spacing: 4px;
+                // Reserve only the avatar and gutters on narrow windows; cap long paragraphs.
+                width: Math.max(0px, Math.min(720px, root.width - 80px));
+                spacing: 4px; horizontal-stretch: 0;
                 if root.message.reply_to != "" : HorizontalLayout {
                     spacing: 6px;
                     Symbol { kind: "corner-down-right"; ink: Theme.text-muted; width: 13px; height: 13px; y: (parent.height - self.height) / 2; }
@@ -147,13 +148,10 @@ export component MessageRow inherits Rectangle {
                     leave-text(value) => { root.leave-text(value); }
                     copied => { root.copied = true; }
                 }
-                for link in root.message.links : Rectangle {
-                    height: 32px; background: link-touch.has-hover ? Theme.bg-hover : transparent;
-                    border-radius: 6px; accessible-role: button; accessible-label: link;
-                    Text { text: link; color: Theme.link; font-size: Math.max(11px, Theme.font-size * 0.8125); overflow: elide; width: parent.width - 16px; x: 8px; vertical-alignment: center; height: parent.height; }
-                    link-touch := TouchArea { clicked => { ChatState.open-message-link(link); } }
-                    FocusScope { key-pressed(event) => { if event.text == "\n" || event.text == " " { ChatState.open-message-link(link); return accept; } return reject; } }
-                    Tooltip { TipBubble { text: link; } }
+                for link in root.message.links : ActionButton {
+                    text: @tr("Open link"); icon: "external-link"; labeled: true;
+                    tooltip: link; quiet: true;
+                    clicked => { ChatState.open-message-link(link); }
                 }
                 if root.message.media_ready : Rectangle {
                     min-width: 0px; preferred-width: 300px; horizontal-stretch: 1;
@@ -191,6 +189,7 @@ export component MessageRow inherits Rectangle {
                     }
                 }
             }
+            Rectangle { horizontal-stretch: 1; }
         }
         if row-touch.has-hover || row-focus.has-focus || root.text-focused || root.menu-open : Rectangle {
             x: parent.width - self.width - 16px; y: 0px;

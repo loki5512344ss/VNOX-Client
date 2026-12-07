@@ -93,3 +93,43 @@ fn status_is_off_while_the_control_connection_is_down() {
     };
     assert_eq!(ui.voice_status(), VoiceStatus::Off);
 }
+
+#[test]
+fn leaving_discards_room_snapshot_that_will_no_longer_receive_updates() {
+    let mut ui = connected();
+    ui.voice_target = Some("old".into());
+    ui.channels.push(crate::ui::state::Channel {
+        id: "old".into(),
+        name: "Old".into(),
+        kind: "voice".into(),
+        guild_id: None,
+        parent_id: None,
+        position: 0,
+        members: vec!["alice".into()],
+    });
+    assert_eq!(ui.take_voice_leave_targets(), ["old"]);
+    assert!(ui.channels[0].members.is_empty());
+}
+
+#[test]
+fn revoked_room_discards_members_and_pending_join_without_touching_other_rooms() {
+    let mut ui = connected();
+    ui.voice_target = Some("revoked".into());
+    ui.pending_voice_join = Some("revoked".into());
+    for id in ["revoked", "unrelated"] {
+        ui.channels.push(crate::ui::state::Channel {
+            id: id.into(),
+            name: id.into(),
+            kind: "voice".into(),
+            guild_id: None,
+            parent_id: None,
+            position: 0,
+            members: vec!["alice".into()],
+        });
+    }
+    ui.revoke_voice_room("revoked");
+    assert!(ui.channels[0].members.is_empty());
+    assert_eq!(ui.channels[1].members, ["alice"]);
+    assert!(ui.voice_target.is_none());
+    assert!(ui.pending_voice_join.is_none());
+}

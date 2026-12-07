@@ -24,7 +24,7 @@ msgid "Add a friend to start a conversation."
 msgstr "Добавьте друга, чтобы начать разговор."
 
 msgid "Add a passphrase to encrypt your saved secret key."
-msgstr "Добавь пароль, чтобы зашифровать сохранённый секретный ключ."
+msgstr "Добавьте пароль, чтобы зашифровать сохранённый секретный ключ."
 
 msgid "Add an integration"
 msgstr "Добавить интеграцию"
@@ -156,13 +156,13 @@ msgid "Choose a local PNG, JPEG, WebP or GIF image up to 16 MB and 4096 × 4096 
 msgstr "Выберите локальную картинку PNG, JPEG, WebP или GIF размером до 16 МБ и 4096 × 4096 пикселей."
 
 msgid "Choose a screen or window in the system dialog…"
-msgstr "Выбери экран или окно в системном диалоге…"
+msgstr "Выберите экран или окно в системном диалоге…"
 
 msgid "Choose a starting palette, then edit and apply your custom theme."
 msgstr "Выберите начальную палитру, затем измените и примените свою тему."
 
 msgid "Choose an image and crop it for your avatar."
-msgstr "Выбери изображение и обрежь его под аватар."
+msgstr "Выберите изображение и обрежьте его под аватар."
 
 msgid "Choose image..."
 msgstr "Выбрать картинку..."
@@ -177,16 +177,16 @@ msgid "Choose tile background image"
 msgstr "Выбрать фон плитки"
 
 msgid "Choose what you share"
-msgstr "Выбери, чем поделиться"
+msgstr "Выберите, чем поделиться"
 
 msgid "Choose when others can hear you."
-msgstr "Определи, когда тебя слышат остальные."
+msgstr "Определите, когда вас слышат остальные."
 
 msgid "Choose your language. Changes apply immediately."
-msgstr "Выбери язык. Изменения применяются сразу."
+msgstr "Выберите язык. Изменения применяются сразу."
 
 msgid "Choose your microphone and audio output."
-msgstr "Выбери, откуда брать голос и куда выводить звук."
+msgstr "Выберите, откуда брать голос и куда выводить звук."
 
 msgid "Close"
 msgstr "Закрыть"
@@ -240,7 +240,7 @@ msgid "Copy text"
 msgstr "Копировать текст"
 
 msgid "Copy this content into a file and keep it separately from this device."
-msgstr "Скопируй содержимое в файл и сохрани отдельно от устройства."
+msgstr "Скопируйте содержимое в файл и сохраните отдельно от устройства."
 
 msgid "Create backup"
 msgstr "Создать копию"
@@ -268,6 +268,9 @@ msgstr "Создать вебхук"
 
 msgid "Crop photo"
 msgstr "Выбрать область фото"
+
+msgid "Current node"
+msgstr "Текущий узел"
 
 msgid "Currently stored only on this device."
 msgstr "Пока хранится только на этом устройстве."
@@ -333,7 +336,7 @@ msgid "Download"
 msgstr "Скачать"
 
 msgid "Drag the photo and adjust the zoom."
-msgstr "Перетащи фото и выбери масштаб."
+msgstr "Перетащите фото и выберите масштаб."
 
 msgid "Edit"
 msgstr "Править"
@@ -357,10 +360,10 @@ msgid "Enter a friend ID"
 msgstr "Ввести ID друга"
 
 msgid "Enter a local .css path to import or export a theme."
-msgstr "Введи локальный путь к .css, чтобы импортировать тему или сохранить её в файл."
+msgstr "Введите локальный путь к .css, чтобы импортировать тему или сохранить её в файл."
 
 msgid "Enter your server address or choose a saved server."
-msgstr "Введи адрес своего сервера или выбери сохранённый."
+msgstr "Введите адрес своего сервера или выберите сохранённый."
 
 msgid "Espresso"
 msgstr "Эспрессо"
@@ -373,6 +376,9 @@ msgstr "Экспортировать"
 
 msgid "Export keys"
 msgstr "Экспортировать ключи"
+
+msgid "Find or jump"
+msgstr "Найти или перейти"
 
 msgid "Find or jump · Ctrl K"
 msgstr "Найти или перейти · Ctrl K"
@@ -420,7 +426,7 @@ msgid "Hide secret"
 msgstr "Скрыть секрет"
 
 msgid "Hold the talk button in a voice room. Release it to stop transmitting."
-msgstr "Удерживай кнопку разговора в голосовой комнате. Отпусти - микрофон перестанет передавать звук."
+msgstr "Удерживайте кнопку разговора в голосовой комнате. Отпустите её, чтобы прекратить передачу звука."
 
 msgid "Home"
 msgstr "Главная"
@@ -444,7 +450,7 @@ msgid "Import and replace"
 msgstr "Импортировать и заменить"
 
 msgid "Importing replaces your saved profile. Back up your current keys first."
-msgstr "Импорт заменит сохранённый профиль. Сначала сделай резервную копию текущих ключей."
+msgstr "Импорт заменит сохранённый профиль. Сначала сделайте резервную копию текущих ключей."
 
 msgid "In voice"
 msgstr "В голосовой комнате"
@@ -468,7 +474,7 @@ msgid "Invisible"
 msgstr "Невидимый"
 
 msgid "Invite friends to join this voice channel."
-msgstr "Пригласи друзей в этот голосовой канал."
+msgstr "Пригласите друзей в этот голосовой канал."
 
 msgid "It is shown once. Closing this window or hiding it removes it from the client."
 msgstr "Секрет показывается один раз. После закрытия окна или скрытия он удаляется из клиента."
@@ -486,7 +492,7 @@ msgid "Joining, leaving, microphone and sound on or off"
 msgstr "Вход, выход, микрофон и включение или выключение звука"
 
 msgid "Keep your keys in a safe place to restore your profile on another device."
-msgstr "Сохрани ключи в безопасном месте, чтобы восстановить профиль на другом устройстве."
+msgstr "Сохраните ключи в безопасном месте, чтобы восстановить профиль на другом устройстве."
 
 msgid "Keyboard shortcuts"
 msgstr "Горячие клавиши"
@@ -556,6 +562,9 @@ msgstr "Сообщения шифруются на ваших устройств
 
 msgid "Microphone"
 msgstr "Микрофон"
+
+msgid "Microphone muted"
+msgstr "Микрофон выключен"
 
 msgid "Microphone test"
 msgstr "Проверка микрофона"
@@ -647,6 +656,9 @@ msgstr "Сейчас никого нет в сети"
 msgid "Node list"
 msgstr "Список узлов"
 
+msgid "Nodes"
+msgstr "Узлы"
+
 msgid "Noise suppression"
 msgstr "Шумоподавление"
 
@@ -654,7 +666,7 @@ msgid "Noise suppression is not included in this build."
 msgstr "Шумоподавление недоступно в этой сборке."
 
 msgid "None of your friends are online right now. Check the All tab to message them anyway."
-msgstr "Никто из друзей сейчас не в сети. Открой вкладку «Все», чтобы всё равно написать им."
+msgstr "Никто из друзей сейчас не в сети. Откройте вкладку «Все», чтобы всё равно написать им."
 
 msgid "Nothing found"
 msgstr "Ничего не найдено"
@@ -711,10 +723,10 @@ msgid "Passphrase protected"
 msgstr "Защищено паролем"
 
 msgid "Paste a friend's ID"
-msgstr "Вставь ID друга"
+msgstr "Вставьте ID друга"
 
 msgid "Photo crop area. Drag the image to adjust the crop."
-msgstr "Область фото. Перетаскивай изображение, чтобы изменить кадрирование."
+msgstr "Область фото. Перетаскивайте изображение, чтобы изменить кадрирование."
 
 msgid "Pine"
 msgstr "Хвоя"
@@ -741,7 +753,7 @@ msgid "Preview active · not broadcasting"
 msgstr "Предпросмотр активен · без трансляции"
 
 msgid "Preview stays local until you start broadcasting. Only members of your voice channel can watch."
-msgstr "Предпросмотр остаётся локальным, пока ты не начнёшь трансляцию. Смотреть её могут только участники твоей голосовой комнаты."
+msgstr "Предпросмотр остаётся локальным, пока вы не начнёте трансляцию. Смотреть её могут только участники вашей голосовой комнаты."
 
 msgid "Previously trusted fingerprint"
 msgstr "Ранее доверенный отпечаток"
@@ -762,7 +774,7 @@ msgid "Protocol version"
 msgstr "Версия протокола"
 
 msgid "Push to talk"
-msgstr "Нажми и говори"
+msgstr "Нажмите и говорите"
 
 msgid "Quick colors"
 msgstr "Готовые цвета"
@@ -801,10 +813,10 @@ msgid "Rename channel"
 msgstr "Переименовать канал"
 
 msgid "Repeat backup passphrase"
-msgstr "Повтори пароль копии"
+msgstr "Повторите пароль копии"
 
 msgid "Repeat passphrase"
-msgstr "Повтори пароль"
+msgstr "Повторите пароль"
 
 msgid "Replies: {}"
 msgstr "Ответов: {}"
@@ -1026,7 +1038,7 @@ msgid "System output"
 msgstr "Системный звук"
 
 msgid "System output includes notifications and other applications. Select it only if you intend to share all of that output."
-msgstr "Системный звук включает уведомления и другие приложения. Выбирай его, только если хочешь передавать весь этот звук."
+msgstr "Системный звук включает уведомления и другие приложения. Выбирайте его, только если хотите передавать весь этот звук."
 
 msgid "Test microphone"
 msgstr "Проверить микрофон"
@@ -1038,13 +1050,13 @@ msgid "The backup passphrase is optional. Without it, your backup contains an un
 msgstr "Пароль резервной копии можно оставить пустым. Такая копия содержит секретный ключ без защиты."
 
 msgid "The certificate of this server is different from the one you trusted before. This can mean an attack on your connection, or the owner reinstalled the server. The connection was blocked and nothing was sent. Ask the owner whether the change is expected."
-msgstr "Сертификат этого сервера отличается от того, которому ты доверял раньше. Это может быть атакой на соединение, или владелец переустановил сервер. Соединение заблокировано, ничего не отправлено. Спроси у владельца, ожидаемо ли это изменение."
+msgstr "Сертификат этого сервера отличается от того, которому вы доверяли раньше. Это может быть атакой на соединение, или владелец переустановил сервер. Соединение заблокировано, ничего не отправлено. Спросите у владельца, ожидаемо ли это изменение."
 
 msgid "The old secret stops working. Update the external integration with the new secret."
 msgstr "Старый секрет перестанет работать. Укажите новый секрет во внешней интеграции."
 
 msgid "The server proved a different identity key than the one you trusted before. The connection was blocked and nothing was sent. Ask the owner whether the change is expected."
-msgstr "Сервер подтвердил другой ключ, чем тот, которому ты доверял раньше. Соединение заблокировано, ничего не отправлено. Спроси у владельца, ожидаемо ли это изменение."
+msgstr "Сервер подтвердил другой ключ, чем тот, которому вы доверяли раньше. Соединение заблокировано, ничего не отправлено. Спросите у владельца, ожидаемо ли это изменение."
 
 msgid "Theme editor"
 msgstr "Редактор темы"
@@ -1056,10 +1068,10 @@ msgid "This cannot be undone."
 msgstr "Это действие нельзя отменить."
 
 msgid "This is the first connection to this server. Its certificate is not issued by a public authority, so Vnox cannot verify it automatically. Compare the fingerprint with the one published by the server owner and trust it only if they match."
-msgstr "Это первое подключение к этому серверу. Его сертификат выдан не публичным центром сертификации, поэтому Vnox не может проверить его автоматически. Сравни отпечаток с тем, что опубликовал владелец сервера, и доверяй, только если они совпадают."
+msgstr "Это первое подключение к этому серверу. Его сертификат выдан не публичным центром сертификации, поэтому Vnox не может проверить его автоматически. Сравните отпечаток с тем, что опубликовал владелец сервера, и доверяйте, только если они совпадают."
 
 msgid "This is the start of the channel. Send the first message below."
-msgstr "Это начало канала. Отправь первое сообщение ниже."
+msgstr "Это начало канала. Отправьте первое сообщение ниже."
 
 msgid "This node does not report the user's account. Direct messages are unavailable."
 msgstr "Узел не сообщает аккаунт пользователя. Личные сообщения недоступны."
@@ -1080,7 +1092,7 @@ msgid "Trust this server?"
 msgstr "Доверять этому серверу?"
 
 msgid "Type an address above and choose Save address to keep it here for next time."
-msgstr "Введи адрес выше и нажми «Сохранить адрес», чтобы он остался здесь."
+msgstr "Введите адрес выше и нажмите «Сохранить адрес», чтобы он остался здесь."
 
 msgid "Unblock"
 msgstr "Разблокировать"
@@ -1170,19 +1182,19 @@ msgid "Welcome to #{}"
 msgstr "Добро пожаловать в #{}"
 
 msgid "When someone sends you their friend request, it will show up here for you to accept or decline."
-msgstr "Когда кто-то отправит тебе запрос в друзья, он появится здесь, и ты сможешь принять или отклонить его."
+msgstr "Когда кто-то отправит вам запрос в друзья, он появится здесь, и вы сможете принять или отклонить его."
 
 msgid "Where do you want to go?"
 msgstr "Куда перейти?"
 
 msgid "You haven't blocked anyone. Blocked people will be listed here."
-msgstr "Ты никого не блокировал. Заблокированные пользователи появятся здесь."
+msgstr "Вы никого не заблокировали. Заблокированные пользователи появятся здесь."
 
 msgid "Your display name"
 msgstr "Ваше отображаемое имя"
 
 msgid "Your key"
-msgstr "Твой ключ"
+msgstr "Ваш ключ"
 
 msgid "Your key will be stored without encryption. Remove the passphrase?"
 msgstr "Ключ будет сохранён без шифрования. Убрать пароль?"

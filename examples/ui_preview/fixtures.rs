@@ -74,6 +74,7 @@ pub fn dms() -> Vec<DmItem> {
                 slint::Image::default()
             },
             avatar_text: person.1.into(),
+            presence: person.2.into(),
         })
         .collect()
 }
@@ -122,22 +123,52 @@ pub fn members() -> Vec<MemberItem> {
 }
 pub fn channels() -> Vec<ChannelItem> {
     [
+        ("community", "Community", "category"),
         ("welcome", "welcome", "text"),
         ("general", "general", "text"),
         ("design", "design-reviews", "text"),
         ("showcase", "showcase", "text"),
         ("forum", "ideas-and-feedback", "forum"),
+        ("voice-rooms", "Voice rooms", "category"),
         ("lounge", "Lounge", "voice"),
         ("workshop", "Workshop", "voice"),
         ("music", "Music & chill", "voice"),
     ]
     .into_iter()
-    .map(|(channel_id, name, kind)| ChannelItem {
-        channel_id: channel_id.into(),
-        name: name.into(),
-        kind: kind.into(),
-        is_global: true,
-        ..Default::default()
+    .map(|(channel_id, name, kind)| {
+        let parent = match kind {
+            "voice" => "voice-rooms",
+            "category" => "",
+            _ => "community",
+        };
+        let room_members: Vec<_> = members()
+            .into_iter()
+            .enumerate()
+            .filter_map(|(index, mut member)| {
+                let included = match channel_id {
+                    "lounge" => index < 3,
+                    "workshop" => (3..5).contains(&index),
+                    _ => false,
+                };
+                member.status = if channel_id == "lounge" && index == 1 {
+                    "speaking"
+                } else {
+                    ""
+                }
+                .into();
+                included.then_some(member)
+            })
+            .collect();
+        ChannelItem {
+            channel_id: channel_id.into(),
+            name: name.into(),
+            kind: kind.into(),
+            is_global: true,
+            parent_id: parent.into(),
+            indented: !parent.is_empty(),
+            voice_members: std::rc::Rc::new(slint::VecModel::from(room_members)).into(),
+            ..Default::default()
+        }
     })
     .collect()
 }
@@ -214,7 +245,8 @@ pub fn topics() -> Vec<ForumTopicItem> {
             id: format!("topic-{index}").into(),
             title: title.into(),
             author: author.into(),
-            updated: "Today · 12:40".into(),
+            // Production forum timestamps show just the local time for today's posts.
+            updated: "12:40".into(),
             excerpt: excerpt.into(),
             replies,
         },

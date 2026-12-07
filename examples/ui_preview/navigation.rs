@@ -1,6 +1,8 @@
 //! Local UI interactions only; callbacks never invoke application services.
 use crate::{MainWindow, cli::Screen, fixtures};
 use slint::{ComponentHandle, Model};
+#[path = "bindings/channels.rs"]
+mod channels;
 #[path = "bindings/messages.rs"]
 mod message_bindings;
 #[path = "voice/share.rs"]
@@ -132,6 +134,7 @@ pub fn bind(window: &MainWindow) {
     }
     message_bindings::bind(window);
     switcher::bind(window);
+    channels::bind(window);
     let weak = window.as_weak();
     window
         .global::<crate::generated::SessionState>()

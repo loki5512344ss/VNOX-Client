@@ -9,6 +9,7 @@ import { DmPicker } from "../dialogs/dm-picker.slint";
 import { PersonCard } from "../dialogs/person-card.slint";
 import { ContextMenu } from "../../common/atoms/overlay/context-menu.slint";
 import { FriendItem } from "../../common/types/structs.slint";
+import { PanelHeader } from "../../common/atoms/display/panel-header.slint";
 
 component FriendsEmptyState inherits Rectangle {
     in property <string> icon;
@@ -48,10 +49,7 @@ export component FriendsPanel inherits Rectangle {
     background: Theme.bg-base;
     VerticalLayout {
         spacing: 0;
-        Rectangle {
-            height: 56px; border-width: 1px; border-color: Theme.border;
-            HorizontalLayout {
-                padding-left: 22px; padding-right: 16px; spacing: 10px;
+        PanelHeader {
                 Symbol { kind: "users"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
                 Text { text: @tr("Friends"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; vertical-alignment: center; }
                 VerticalLayout { alignment: center; ActionButton { text: @tr("Online"); active: HomeState.friends-active-tab == "online"; quiet: true; clicked => { HomeState.friends-tab-changed("online"); } } }
@@ -60,7 +58,6 @@ export component FriendsPanel inherits Rectangle {
                 VerticalLayout { alignment: center; ActionButton { text: @tr("Blocked"); active: HomeState.friends-active-tab == "blocked"; quiet: true; clicked => { HomeState.friends-tab-changed("blocked"); } } }
                 Rectangle { horizontal-stretch: 1; }
                 VerticalLayout { alignment: center; ActionButton { text: @tr("Add"); primary: true; active: HomeState.friends-active-tab == "add"; clicked => { HomeState.friends-tab-changed("add"); } } }
-            }
         }
         VerticalLayout {
             padding: 22px; spacing: 16px;

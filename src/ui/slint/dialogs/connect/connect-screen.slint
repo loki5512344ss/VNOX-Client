@@ -76,8 +76,9 @@ export component ConnectScreen inherits Rectangle {
                     if SessionState.connecting : Text { text: @tr("Connecting…"); color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.8125); }
                     if SessionState.status-text != "" : Text { text: SessionState.status-text; color: Theme.text-secondary; font-size: Math.max(11px, Theme.font-size * 0.8125); wrap: word-wrap; }
                     Rectangle { height: 1px; background: Theme.border; }
-                    HorizontalLayout {
-                        Text { text: @tr("Saved servers"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; }
+                    saved-heading := HorizontalLayout {
+                        height: 36px;
+                        Text { text: @tr("Saved servers"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; vertical-alignment: center; }
                         Rectangle { horizontal-stretch: 1; }
                         ActionButton { text: @tr("Save address"); icon: "plus"; labeled: true; quiet: true; clicked => { SessionState.add-bookmark(SessionState.address-input); } }
                     }

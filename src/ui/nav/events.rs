@@ -27,7 +27,7 @@ pub(in crate::ui) fn handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) 
             ..
         } => {
             let joined = channel_state_confirms_join(ui, &channel_id, &kind, !members.is_empty());
-            let mems: Vec<String> = members
+            let mut mems: Vec<String> = members
                 .iter()
                 .map(|m| {
                     ui.user_names.insert(m.user_id.clone(), m.nickname.clone());
@@ -38,6 +38,10 @@ pub(in crate::ui) fn handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) 
                     m.user_id.clone()
                 })
                 .collect();
+            if kind == "voice" && !joined {
+                // Ignore queued acknowledgements after a local leave/cancel.
+                mems.clear();
+            }
             if let Some(ch) = ui.channels.iter_mut().find(|c| c.id == channel_id) {
                 ch.members = mems;
                 ch.name = channel_name.clone();
@@ -58,6 +62,14 @@ pub(in crate::ui) fn handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) 
                 });
             }
             if kind == "voice" && joined {
+                // The gateway stops sending membership events for the previous room.
+                // Do not present that now-stale snapshot as its current occupants.
+                if let Some(previous) = ui.voice_target.as_deref()
+                    && previous != channel_id
+                    && let Some(channel) = ui.channels.iter_mut().find(|ch| ch.id == previous)
+                {
+                    channel.members.clear();
+                }
                 ui.voice_target = Some(channel_id.clone());
                 if ui.pending_voice_join.as_deref() == Some(channel_id.as_str()) {
                     ui.pending_voice_join = None;
@@ -186,7 +198,9 @@ pub(in crate::ui) fn handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) 
             ui.member_profiles
                 .insert(user_id.clone(), (account_id, avatar_url));
             ui.user_names.insert(user_id.clone(), nickname.clone());
+            let voice_subscribed = channel_state_confirms_join(ui, &channel_id, "voice", false);
             if let Some(ch) = ui.channels.iter_mut().find(|c| c.id == channel_id)
+                && (ch.kind != "voice" || voice_subscribed)
                 && !ch.members.contains(&user_id)
             {
                 ch.members.push(user_id);

@@ -58,8 +58,8 @@ export component SettingsWindow inherits Rectangle {
             }
         }
         Rectangle { width: 1px; background: Theme.border; }
-        VerticalLayout {
-            spacing: 0;
+        content-pane := VerticalLayout {
+            spacing: 0; horizontal-stretch: 1; min-width: 0px;
             Rectangle {
                 height: 114px;
                 HorizontalLayout {
@@ -77,6 +77,7 @@ export component SettingsWindow inherits Rectangle {
               vertical-stretch: 1;
               clip: true;
               settings-scroll := Flickable {
+                width: parent.width; height: parent.height;
                 content-width: self.width;
                 VerticalLayout {
                     padding-left: root.pane-pad; padding-right: root.pane-pad; padding-top: 28px; padding-bottom: 16px; spacing: 0;

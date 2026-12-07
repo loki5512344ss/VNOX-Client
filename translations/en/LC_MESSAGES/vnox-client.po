@@ -268,6 +268,9 @@ msgstr "Create webhook"
 msgid "Crop photo"
 msgstr "Crop photo"
 
+msgid "Current node"
+msgstr "Current node"
+
 msgid "Currently stored only on this device."
 msgstr "Currently stored only on this device."
 
@@ -372,6 +375,9 @@ msgstr "Export"
 
 msgid "Export keys"
 msgstr "Export keys"
+
+msgid "Find or jump"
+msgstr "Find or jump"
 
 msgid "Find or jump · Ctrl K"
 msgstr "Find or jump · Ctrl K"
@@ -556,6 +562,9 @@ msgstr "Messages are encrypted on your devices."
 msgid "Microphone"
 msgstr "Microphone"
 
+msgid "Microphone muted"
+msgstr "Microphone muted"
+
 msgid "Microphone test"
 msgstr "Microphone test"
 
@@ -645,6 +654,9 @@ msgstr "Nobody is online"
 
 msgid "Node list"
 msgstr "Node list"
+
+msgid "Nodes"
+msgstr "Nodes"
 
 msgid "Noise suppression"
 msgstr "Noise suppression"

@@ -10,6 +10,55 @@ fn net_handle() -> crate::net::NetHandle {
 }
 
 #[tokio::test]
+async fn late_voice_events_do_not_restore_departed_members() {
+    let net = net_handle();
+    let mut ui = UiState {
+        pending_voice_join: Some("departed".into()),
+        ..Default::default()
+    };
+    ui.take_voice_leave_targets();
+    chat_handle(
+        &mut ui,
+        &net,
+        NetEvent::ChannelState {
+            channel_id: "departed".into(),
+            channel_name: "Departed".into(),
+            kind: "voice".into(),
+            members: vec![crate::proto::types::MemberInfo {
+                user_id: "alice".into(),
+                nickname: "Alice".into(),
+                in_voice: true,
+                account_id: String::new(),
+                avatar_url: String::new(),
+            }],
+            voice_endpoint: String::new(),
+            guild_id: None,
+            parent_id: None,
+            position: 0,
+        },
+    );
+    assert!(
+        ui.channels[0].members.is_empty(),
+        "late acknowledgement revived a departed room"
+    );
+    chat_handle(
+        &mut ui,
+        &net,
+        NetEvent::UserJoin {
+            channel_id: "departed".into(),
+            user_id: "bob".into(),
+            nickname: "Bob".into(),
+            account_id: String::new(),
+            avatar_url: String::new(),
+        },
+    );
+    assert!(
+        ui.channels[0].members.is_empty(),
+        "queued join revived a departed room"
+    );
+}
+
+#[tokio::test]
 async fn first_channel_snapshot_projects_other_member_central_avatar() {
     let net = net_handle();
     let mut ui = UiState::default();
@@ -45,7 +94,10 @@ async fn first_channel_snapshot_projects_other_member_central_avatar() {
 #[tokio::test]
 async fn live_join_projects_central_avatar_for_existing_room_member() {
     let net = net_handle();
-    let mut ui = UiState::default();
+    let mut ui = UiState {
+        voice_target: Some("general".into()),
+        ..Default::default()
+    };
     ui.channels.push(crate::ui::state::Channel {
         id: "general".into(),
         name: "General".into(),
@@ -75,4 +127,46 @@ async fn live_join_projects_central_avatar_for_existing_room_member() {
         Some("/v1/avatars/owner-hash")
     );
     assert_eq!(ui.channels[0].members, ["owner-device"]);
+}
+
+#[tokio::test]
+async fn successful_room_switch_discards_previous_unsubscribed_snapshot() {
+    let net = net_handle();
+    let mut ui = UiState {
+        voice_target: Some("old".into()),
+        pending_voice_join: Some("new".into()),
+        ..Default::default()
+    };
+    ui.channels.push(crate::ui::state::Channel {
+        id: "old".into(),
+        name: "Old".into(),
+        kind: "voice".into(),
+        guild_id: None,
+        parent_id: None,
+        position: 0,
+        members: vec!["alice".into()],
+    });
+    chat_handle(
+        &mut ui,
+        &net,
+        NetEvent::ChannelState {
+            channel_id: "new".into(),
+            channel_name: "New".into(),
+            kind: "voice".into(),
+            members: vec![],
+            voice_endpoint: String::new(),
+            guild_id: None,
+            parent_id: None,
+            position: 0,
+        },
+    );
+    assert!(
+        ui.channels
+            .iter()
+            .find(|channel| channel.id == "old")
+            .unwrap()
+            .members
+            .is_empty()
+    );
+    assert_eq!(ui.voice_target.as_deref(), Some("new"));
 }

@@ -1,13 +1,33 @@
 use crate::ui::state::UiState;
-use slint::{ComponentHandle, SharedString};
+use slint::{ComponentHandle, Model, SharedString};
 type MainWindow = crate::ui::slint::MainWindow;
 type DmItem = crate::ui::slint::DmItem;
 type GuildItem = crate::ui::slint::GuildItem;
 use crate::ui::app::bridge::model::{account_avatar, initials, replace_model};
-pub(in crate::ui) fn sync_sidebar(window: &MainWindow, state: &UiState, own_nickname: &str) {
+pub(in crate::ui) fn sync_sidebar(
+    window: &MainWindow,
+    state: &UiState,
+    own_nickname: &str,
+    own_user_id: &str,
+) {
     crate::ui::dialogs::server::channels::sync(window, state);
     let guild_id = state.active_guild_id.as_deref();
-    let channels = crate::ui::dialogs::server::channels::sidebar_channels(state);
+    let mut channels = crate::ui::dialogs::server::channels::sidebar_channels(state, own_user_id);
+    let current_channels = window.global::<crate::ui::slint::NavState>().get_channels();
+    // Nested ModelRc equality is pointer identity. Preserve unchanged member models so
+    // the outer sidebar model and its focus/scroll state survive periodic syncs.
+    for channel in &mut channels {
+        if let Some(current) = current_channels
+            .iter()
+            .find(|current| current.channel_id == channel.channel_id)
+            && current
+                .voice_members
+                .iter()
+                .eq(channel.voice_members.iter())
+        {
+            channel.voice_members = current.voice_members;
+        }
+    }
     replace_model(
         window.global::<crate::ui::slint::NavState>().get_channels(),
         channels,
@@ -60,6 +80,13 @@ pub(in crate::ui) fn sync_sidebar(window: &MainWindow, state: &UiState, own_nick
                 state,
                 &c.other_account_id,
             )),
+            presence: crate::ui::app::bridge::model::presence_key(
+                state
+                    .presences
+                    .get(&c.other_account_id)
+                    .map_or("offline", |presence| presence.status.as_str()),
+            )
+            .into(),
         })
         .collect();
     replace_model(

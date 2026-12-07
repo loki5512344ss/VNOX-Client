@@ -10,11 +10,10 @@ import { TileBackgroundSettings } from "background/tile-background-settings.slin
 export component IdentitySettings inherits Rectangle {
     private property <bool> confirm-remove;
     VerticalLayout {
-        spacing: 0; alignment: start;
+        spacing: 6px; alignment: start;
         if SessionState.account-authenticated : VerticalLayout {
             spacing: 9px; alignment: start;
             Text { text: @tr("Account"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-            ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; labeled: true; clicked => { SessionState.account-sign-out(); SettingsState.close-settings(); } }
             Text { text: @tr("Display name"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
             HorizontalLayout {
                 spacing: 9px;
@@ -142,5 +141,13 @@ export component IdentitySettings inherits Rectangle {
             }
         }
         Rectangle { height: 28px; }
+        if SessionState.account-authenticated : VerticalLayout {
+            spacing: 12px; alignment: start;
+            Rectangle { height: 1px; background: Theme.border; }
+            HorizontalLayout {
+                ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; labeled: true; quiet: true; danger: true; clicked => { SessionState.account-sign-out(); SettingsState.close-settings(); } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
     }
 }

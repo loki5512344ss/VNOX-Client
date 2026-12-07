@@ -1,0 +1,12 @@
+import { Theme } from "../../theme/theme.slint";
+
+// One header grid shared by friends, conversations, forums and voice rooms.
+export component PanelHeader inherits Rectangle {
+    height: 56px;
+    background: Theme.bg-base;
+    HorizontalLayout {
+        padding-left: 22px; padding-right: 16px; spacing: 10px;
+        @children
+    }
+    Rectangle { y: parent.height - 1px; height: 1px; background: Theme.line; }
+}

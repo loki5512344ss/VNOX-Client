@@ -52,10 +52,30 @@ impl UiState {
             .flatten()
         {
             if !targets.contains(&id) {
+                if let Some(channel) = self.channels.iter_mut().find(|channel| channel.id == id) {
+                    channel.members.clear();
+                }
                 targets.push(id);
             }
         }
         targets
+    }
+
+    /// Revoked subscriptions no longer receive membership updates.
+    pub fn revoke_voice_room(&mut self, channel_id: &str) {
+        if let Some(channel) = self
+            .channels
+            .iter_mut()
+            .find(|channel| channel.id == channel_id)
+        {
+            channel.members.clear();
+        }
+        if self.pending_voice_join.as_deref() == Some(channel_id) {
+            self.pending_voice_join = None;
+        }
+        if self.voice_target.as_deref() == Some(channel_id) {
+            self.voice_target = None;
+        }
     }
 
     /// The server refused or lost a pending join: stop showing "joining". The current session

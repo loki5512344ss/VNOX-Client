@@ -6,6 +6,8 @@ import { ThemeInput } from "../common/atoms/input/theme-input.slint";
 import { Theme } from "../common/theme/theme.slint";
 import { SelectableText } from "../common/atoms/input/selectable-text.slint";
 import { NavState } from "../nav/nav-state.slint";
+import { PanelHeader } from "../common/atoms/display/panel-header.slint";
+import { Symbol } from "../common/atoms/display/symbol.slint";
 
 export component ForumPanel inherits Rectangle {
     background: Theme.bg-base;
@@ -26,22 +28,18 @@ export component ForumPanel inherits Rectangle {
     }
     VerticalLayout {
         spacing: 0;
-        Rectangle {
-            height: 58px; background: Theme.bg-surface;
-            HorizontalLayout {
-                padding-left: 20px; padding-right: 20px; spacing: 12px;
+        PanelHeader {
+                Symbol { kind: "messages-square"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
                 if ChatState.forum-topic-open || ChatState.forum-creating : VerticalLayout {
                     alignment: center;
                     ActionButton { text: "←"; tooltip: @tr("Back to topics · Alt+Left"); clicked => { if !ChatState.forum-busy { ChatState.forum-back(); } } }
                 }
-                Text { text: ChatState.forum-channel-name; color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                Text { text: ChatState.forum-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size); font-weight: 600; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                 if !ChatState.forum-topic-open && !ChatState.forum-creating && ChatState.forum-supported : VerticalLayout {
                     alignment: center;
                     ActionButton { text: @tr("New topic"); primary: true; clicked => { if !ChatState.forum-busy { ChatState.forum-create(); } } }
                 }
-            }
         }
-        Rectangle { height: 1px; background: Theme.border; }
         if !ChatState.forum-supported : Text { text: @tr("This server does not support forums yet."); color: Theme.text-secondary; wrap: word-wrap; font-size: Theme.font-size; horizontal-alignment: center; vertical-alignment: center; }
         if ChatState.forum-supported : VerticalLayout {
             padding: 20px; spacing: 14px;

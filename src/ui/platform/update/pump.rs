@@ -55,9 +55,10 @@ pub fn process_net_events(state: &mut AppState) {
             }
             NetEvent::AttachmentResult(result) => crate::ui::chat::media::runtime::receive(result),
             NetEvent::VoiceRevoked { channel_id } => {
-                if state.voice_channel.as_deref() == Some(channel_id.as_str())
-                    || state.ui.voice_target.as_deref() == Some(channel_id.as_str())
-                {
+                let active = state.voice_channel.as_deref() == Some(channel_id.as_str())
+                    || state.ui.voice_target.as_deref() == Some(channel_id.as_str());
+                state.ui.revoke_voice_room(&channel_id);
+                if active {
                     state.ui.voice = VoiceUiState::Off;
                     state.ui.voice_target = None;
                     state.voice_channel = None;
@@ -177,6 +178,9 @@ pub fn process_net_events(state: &mut AppState) {
                     ui.disconnected();
                 }
                 state.ui.voice = VoiceUiState::Off;
+                for channel in &mut state.ui.channels {
+                    channel.members.clear();
+                }
                 state.audio = None;
                 state.voice_channel = None;
                 state.last_pipeline_config = None;

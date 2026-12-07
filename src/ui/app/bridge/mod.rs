@@ -50,7 +50,7 @@ pub(crate) fn sync_ui(
         .as_ref()
         .map(|account| account.display_name.as_str())
         .unwrap_or(own_nickname);
-    sync_sidebar(window, state, own_nickname);
+    sync_sidebar(window, state, own_nickname, own_user_id);
     sync_chat(window, state, own_user_id);
     sync_friends(window, state);
     sync_voice(window, state, own_user_id);

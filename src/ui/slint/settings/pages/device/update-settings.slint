@@ -15,7 +15,7 @@ component InfoRow inherits Rectangle {
 
 export component UpdateSettings inherits Rectangle {
     VerticalLayout {
-        spacing: 0;
+        spacing: 6px;
         alignment: start;
         Text { text: @tr("Version and updates"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
         Text { text: @tr("Updates are signed and checked before they are installed. Your profile and data are not touched."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }

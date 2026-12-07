@@ -24,7 +24,7 @@ export struct VoiceMemberItem { avatar: image, has_avatar: bool, user_id: string
 export struct BroadcastItem { id: string, name: string }
 export struct FriendItem { user_id: string, nickname: string, status: string, status_label: string, avatar: image, has_avatar: bool, avatar_text: string }
 export struct EmojiItem { glyph: string, image: image, name: string }
-export struct ChannelItem { channel_id: string, name: string, kind: string, is-global: bool, parent-id: string, indented: bool, collapsed: bool }
+export struct ChannelItem { channel_id: string, name: string, kind: string, is-global: bool, parent-id: string, indented: bool, collapsed: bool, voice-members: [MemberItem] }
 export struct GuildItem { guild_id: string, name: string, short_name: string, selected: bool }
-export struct DmItem { dm_id: string, name: string, unread: int, avatar: image, has_avatar: bool, avatar_text: string }
+export struct DmItem { dm_id: string, name: string, unread: int, avatar: image, has_avatar: bool, avatar_text: string, presence: string }
 export struct ManagementAction { text: string, icon: string, action: string, danger: bool }

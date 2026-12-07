@@ -302,3 +302,65 @@ fn sending_preview_message_preserves_model_identity_and_existing_rows() {
     assert_eq!(sent.media_source, "  Привет 👩🏽‍💻\n世界  ");
     assert_eq!(chat.get_input_text(), "");
 }
+
+#[test]
+fn category_toggle_hides_children_and_restores_them_without_joining() {
+    use slint::Model;
+    let window = window();
+    navigation::show(&window, cli::Screen::Chat);
+    let nav = window.global::<generated::NavState>();
+    let channels = nav.get_channels();
+    let category = channels
+        .iter()
+        .find(|row| row.kind == "category")
+        .expect("preview must expose a category");
+    let before: Vec<_> = channels.iter().map(|row| row.channel_id).collect();
+    assert!(
+        channels
+            .iter()
+            .any(|row| row.parent_id == category.channel_id)
+    );
+    let active = nav.get_active_channel_id();
+    nav.invoke_toggle_category(category.channel_id.clone());
+    assert_eq!(nav.get_active_channel_id(), active);
+    assert!(
+        !nav.get_channels()
+            .iter()
+            .any(|row| row.parent_id == category.channel_id)
+    );
+    nav.invoke_toggle_category(category.channel_id.clone());
+    assert_eq!(
+        nav.get_channels()
+            .iter()
+            .map(|row| row.channel_id)
+            .collect::<Vec<_>>(),
+        before
+    );
+}
+
+#[test]
+fn sidebar_preview_uses_distinct_room_members_not_the_current_tile_list() {
+    use slint::Model;
+    let channels = fixtures::channels();
+    let lounge = channels
+        .iter()
+        .find(|row| row.channel_id == "lounge")
+        .unwrap();
+    let workshop = channels
+        .iter()
+        .find(|row| row.channel_id == "workshop")
+        .unwrap();
+    let music = channels
+        .iter()
+        .find(|row| row.channel_id == "music")
+        .unwrap();
+    assert!(lounge.voice_members.row_count() > 0);
+    assert!(workshop.voice_members.row_count() > 0);
+    assert!(music.voice_members.row_count() == 0);
+    assert!(!lounge.voice_members.iter().any(|member| {
+        workshop
+            .voice_members
+            .iter()
+            .any(|other| other.user_id == member.user_id)
+    }));
+}

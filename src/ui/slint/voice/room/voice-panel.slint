@@ -8,6 +8,7 @@ import { SettingsState } from "../../settings/settings-state.slint";
 import { VoiceState } from "../voice-state.slint";
 import { BroadcastList } from "broadcast-list.slint";
 import { NavState } from "../../nav/nav-state.slint";
+import { PanelHeader } from "../../common/atoms/display/panel-header.slint";
 import { TileBackgroundSettings } from "../../settings/pages/personal/background/tile-background-settings.slint";
 
 component RoundControl inherits Rectangle {
@@ -127,15 +128,11 @@ export component VoicePanel inherits Rectangle {
     changed observed-focus => { if root.observed-focus == 2 { grid-focus.focus(); } }
     VerticalLayout {
         spacing: 0;
-        Rectangle {
-            height: 56px; border-width: 1px; border-color: Theme.border;
-            HorizontalLayout {
-                padding-left: 22px; padding-right: 16px; spacing: 10px;
+        PanelHeader {
                 Symbol { kind: "volume-2"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
                 Text { text: VoiceState.voice-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; vertical-alignment: center; }
                 Text { text: @tr("{n} participant" | "{n} participants" % VoiceState.voice-members.length); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125); vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; }
-            }
         }
         VerticalLayout {
             padding: 24px; spacing: 16px;
