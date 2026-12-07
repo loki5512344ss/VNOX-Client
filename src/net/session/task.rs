@@ -167,9 +167,5 @@ async fn wait_for_connect(cmd_rx: &mut mpsc::Receiver<NetCommand>) -> Option<Ses
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__session__task__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/net/session/task/tests.rs"]
+mod tests;

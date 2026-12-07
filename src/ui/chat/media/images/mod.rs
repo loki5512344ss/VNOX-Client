@@ -19,11 +19,11 @@ pub use remote::{fetch, image_url};
 use remote::{public_ip, validate_url};
 
 #[cfg(test)]
-#[path = "../../../../../tests/unit/ui__chat_images__tests.rs"]
+#[path = "../../../../../tests/unit/ui/chat_images/tests.rs"]
 mod tests;
 
 #[cfg(test)]
-#[path = "../../../../../tests/unit/ui__chat_images__test_support.rs"]
+#[path = "../../../../../tests/unit/ui/chat_images/test_support.rs"]
 pub(crate) mod test_support;
 
 #[cfg(test)]

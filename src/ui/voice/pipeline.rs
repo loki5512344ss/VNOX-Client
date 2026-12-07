@@ -141,5 +141,5 @@ pub(in crate::ui) fn pipeline_should_stop(
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__update__voice_pipeline_tests.rs"]
+#[path = "../../../tests/unit/ui/update/voice_pipeline_tests/tests.rs"]
 mod voice_pipeline_tests;

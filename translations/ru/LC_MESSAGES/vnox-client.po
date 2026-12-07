@@ -32,9 +32,6 @@ msgstr "Добавить интеграцию"
 msgid "Add by ID"
 msgstr "Добавить по ID"
 
-msgid "Add friend"
-msgstr "Добавить друга"
-
 msgid "Add passphrase"
 msgstr "Добавить пароль"
 
@@ -101,6 +98,9 @@ msgstr "Блокировки"
 msgid "Blocked users"
 msgstr "Заблокированные пользователи"
 
+msgid "Bookmark removed"
+msgstr "Сообщение убрано из закладок"
+
 msgid "Broadcast"
 msgstr "Трансляция"
 
@@ -148,6 +148,9 @@ msgstr "Проверка и загрузка в фоне, установка п�
 
 msgid "Check for updates"
 msgstr "Проверить обновления"
+
+msgid "Choose a conversation, review the draft, then send."
+msgstr "Выберите беседу, проверьте черновик и отправьте сообщение."
 
 msgid "Choose a friend or a member of this node."
 msgstr "Выберите друга или участника этого узла."
@@ -268,6 +271,9 @@ msgstr "Создать вебхук"
 
 msgid "Crop photo"
 msgstr "Выбрать область фото"
+
+msgid "Current conversation"
+msgstr "Текущая беседа"
 
 msgid "Current node"
 msgstr "Текущий узел"
@@ -394,6 +400,15 @@ msgstr "Например: /home/user/themes/my-vnox.css"
 
 msgid "Forget this server"
 msgstr "Забыть этот сервер"
+
+msgid "Forward"
+msgstr "Переслать"
+
+msgid "Forward added to your draft; review and send"
+msgstr "Сообщение добавлено в черновик для пересылки; проверьте и отправьте"
+
+msgid "Forward message"
+msgstr "Переслать сообщение"
 
 msgid "Friend ID"
 msgstr "ID друга"
@@ -536,6 +551,12 @@ msgstr "Загрузка…"
 msgid "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 msgstr "Основные переменные: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. Полный список описан в документации тем."
 
+msgid "Mark unread locally"
+msgstr "Отметить непрочитанным на этом устройстве"
+
+msgid "Marked unread on this device"
+msgstr "Отмечено непрочитанным на этом устройстве"
+
 msgid "Master switch, also covers connection and error tones"
 msgstr "Общий переключатель, включая сигналы связи и ошибок"
 
@@ -545,6 +566,12 @@ msgstr "Мега-тёмная"
 msgid "Members"
 msgstr "Участники"
 
+msgid "Members — {}"
+msgstr "Участники — {}"
+
+msgid "Mention"
+msgstr "Упомянуть"
+
 msgid "Mentions"
 msgstr "Упоминания"
 
@@ -553,6 +580,12 @@ msgstr "Сообщение"
 
 msgid "Message actions"
 msgstr "Действия с сообщением"
+
+msgid "Message bookmarked for this session"
+msgstr "Сообщение добавлено в закладки текущего сеанса"
+
+msgid "Message for {}"
+msgstr "Сообщение для {}"
 
 msgid "Messages"
 msgstr "Сообщения"
@@ -641,6 +674,9 @@ msgstr "Без пароля"
 msgid "No pending requests"
 msgstr "Нет входящих запросов"
 
+msgid "No saved messages yet"
+msgstr "Сохранённых сообщений пока нет"
+
 msgid "No saved servers yet."
 msgstr "Сохранённых серверов пока нет."
 
@@ -683,6 +719,9 @@ msgstr "Предметы и занятия"
 msgid "Off"
 msgstr "Выключено"
 
+msgid "Offline — {}"
+msgstr "Не в сети — {}"
+
 msgid "One application"
 msgstr "Одно приложение"
 
@@ -694,6 +733,9 @@ msgstr "В сети"
 
 msgid "Online friends"
 msgstr "Друзья в сети"
+
+msgid "Online — {}"
+msgstr "В сети — {}"
 
 msgid "Only a currently playing application can be selected. If it closes, capture stops without switching sources."
 msgstr "Можно выбрать только приложение, которое сейчас воспроизводит звук. Если оно закроется, захват остановится без смены источника."
@@ -782,6 +824,9 @@ msgstr "Готовые цвета"
 msgid "RNNoise reduces steady background noise. Compare it with the microphone test."
 msgstr "RNNoise уменьшает постоянный фоновый шум. Сравните звук во время проверки микрофона."
 
+msgid "Reactions · account IDs"
+msgstr "Реакции · ID аккаунтов"
+
 msgid "Receive updates here, or send signed channel events to your own service."
 msgstr "Получайте обновления в этом канале или отправляйте подписанные события в свой сервис."
 
@@ -796,6 +841,9 @@ msgstr "Обновить"
 
 msgid "Reload"
 msgstr "Обновить"
+
+msgid "Remove bookmark"
+msgstr "Убрать из закладок"
 
 msgid "Remove friend"
 msgstr "Удалить друга"
@@ -905,6 +953,12 @@ msgstr "Сохранить пароль"
 msgid "Save this secret now"
 msgstr "Сохраните секрет сейчас"
 
+msgid "Saved messages"
+msgstr "Сохранённые сообщения"
+
+msgid "Saved messages · this session"
+msgstr "Сохранённые сообщения · текущий сеанс"
+
 msgid "Saved servers"
 msgstr "Сохранённые серверы"
 
@@ -976,6 +1030,9 @@ msgstr "Короткие сигналы для голосовых комнат, 
 
 msgid "Show all friends"
 msgstr "Показать всех друзей"
+
+msgid "Show reactions"
+msgstr "Показать реакции"
 
 msgid "Sign in through browser"
 msgstr "Войти через браузер"
@@ -1079,6 +1136,9 @@ msgstr "Узел не сообщает аккаунт пользователя. 
 msgid "This server does not support forums yet."
 msgstr "Этот сервер пока не поддерживает форумы."
 
+msgid "Toggle bookmark"
+msgstr "Добавить или убрать закладку"
+
 msgid "Topic title"
 msgstr "Название темы"
 
@@ -1111,6 +1171,12 @@ msgstr "Включить звук трансляции"
 
 msgid "Unmute microphone"
 msgstr "Включить микрофон"
+
+msgid "Unread from here · this device"
+msgstr "Непрочитано отсюда · на этом устройстве"
+
+msgid "Unread marker cleared"
+msgstr "Отметка непрочитанного снята"
 
 msgid "Update automatically"
 msgstr "Обновлять автоматически"

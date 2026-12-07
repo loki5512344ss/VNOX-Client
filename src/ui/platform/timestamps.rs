@@ -27,5 +27,5 @@ pub fn same_day_at<T: TimeZone>(first: i64, second: i64, zone: &T) -> bool {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__timestamps__tests.rs"]
+#[path = "../../../tests/unit/ui/timestamps/tests.rs"]
 mod tests;

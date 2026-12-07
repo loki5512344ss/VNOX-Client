@@ -114,9 +114,5 @@ impl MicrophoneTap {
     }
 }
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__pipeline__media__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/audio/pipeline/media/tests.rs"]
+mod tests;

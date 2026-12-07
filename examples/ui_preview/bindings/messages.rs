@@ -1,11 +1,68 @@
 //! Preview-local adapters for the real message policies; no service or browser access.
+use crate::generated as local_types;
 use slint::{ComponentHandle, Model};
+#[path = "../../../src/ui/chat/models/local_actions.rs"]
+mod local_actions;
 
-#[allow(dead_code)]
+#[allow(
+    dead_code,
+    reason = "This target reuses a production module while exercising only its relevant API."
+)]
 #[path = "../../../src/ui/chat/behavior.rs"]
 mod behavior;
 #[path = "home.rs"]
 mod home;
+
+fn bind_reactions(window: &crate::MainWindow) {
+    let chat = window.global::<crate::generated::ChatState>();
+    let weak = window.as_weak();
+    chat.on_react(move |id, glyph| {
+        let Some(window) = weak.upgrade() else { return };
+        let model = window
+            .global::<crate::generated::ChatState>()
+            .get_messages();
+        let Some(row) = model.iter().position(|message| message.message_id == id) else {
+            return;
+        };
+        let Some(mut message) = model.row_data(row) else {
+            return;
+        };
+        let mut reactions: Vec<_> = message.reactions.iter().collect();
+        if let Some(index) = reactions
+            .iter()
+            .position(|reaction| reaction.emoji == glyph)
+        {
+            let reaction = &mut reactions[index];
+            reaction.mine = !reaction.mine;
+            reaction.count += if reaction.mine { 1 } else { -1 };
+            let mut users: Vec<_> = reaction
+                .people
+                .lines()
+                .filter(|id| *id != "person-0")
+                .map(str::to_owned)
+                .collect();
+            if reaction.mine {
+                users.push("person-0".into());
+            }
+            reaction.people = users.join("\n").into();
+            if reaction.count <= 0 {
+                reactions.remove(index);
+            }
+        } else {
+            let image = super::emoji::image_for_glyph(&glyph).unwrap_or_default();
+            reactions.push(crate::generated::ReactionItem {
+                emoji: glyph,
+                count: 1,
+                mine: true,
+                has_image: image.size().width > 0,
+                image,
+                people: "person-0".into(),
+            });
+        }
+        message.reactions = crate::model(reactions);
+        model.set_row_data(row, message);
+    });
+}
 
 pub fn reply_plaintext(
     window: &crate::MainWindow,
@@ -25,6 +82,17 @@ pub fn reply_plaintext(
 }
 
 pub fn bind(window: &crate::MainWindow) {
+    let weak = window.as_weak();
+    local_actions::wire(window, move || {
+        weak.upgrade()
+            .map(|window| {
+                window
+                    .global::<crate::generated::ChatState>()
+                    .get_input_text()
+            })
+            .unwrap_or_default()
+    });
+    bind_reactions(window);
     home::bind(window);
     let chat = window.global::<crate::generated::ChatState>();
     let weak = window.as_weak();

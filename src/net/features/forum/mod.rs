@@ -36,9 +36,5 @@ pub async fn write(
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__forum__tests.rs"
-    ));
-}
+#[path = "../../../../tests/unit/net/forum/tests.rs"]
+mod tests;

@@ -255,5 +255,5 @@ pub(in crate::ui) fn handle(ui: &mut UiState, _net: &NetHandle, event: NetEvent)
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__update__reaction_tests.rs"]
+#[path = "../../../tests/unit/ui/update/reaction_tests/tests.rs"]
 mod reaction_tests;

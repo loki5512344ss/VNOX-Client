@@ -38,6 +38,12 @@ pub fn bookmarks() -> Vec<BookmarkItem> {
     .map(|(name, address)| BookmarkItem {
         name: name.into(),
         address: address.into(),
+        initials: name
+            .split_whitespace()
+            .filter_map(|word| word.chars().next())
+            .take(2)
+            .collect::<String>()
+            .into(),
     })
     .collect()
 }
@@ -104,6 +110,12 @@ pub fn members() -> Vec<MemberItem> {
         .iter()
         .enumerate()
         .map(|(index, person)| MemberItem {
+            role_name: match index {
+                0 => "Owners",
+                1 | 2 => "Designers",
+                _ => "",
+            }
+            .into(),
             user_id: id(index),
             nickname: person.0.into(),
             avatar_text: person.1.into(),

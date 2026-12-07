@@ -26,6 +26,7 @@ pub(in crate::ui) fn reaction_items(
                 image: image.unwrap_or_default(),
                 count: users.len().min(i32::MAX as usize) as i32,
                 mine: users.iter().any(|u| u == own_user_id),
+                people: users.join("\n").into(),
             }
         })
         .collect()
@@ -138,6 +139,7 @@ pub(in crate::ui) fn update_messages(
                 if old.media_source == item.media_source {
                     item.media_image = old.media_image;
                     item.media_ready = old.media_ready;
+                    item.media_animated = old.media_animated;
                     item.media_ratio = old.media_ratio;
                     item.media_status = old.media_status;
                 }
@@ -193,6 +195,7 @@ pub(in crate::ui) fn set_messages(
                 .into(),
             media_image: Default::default(),
             media_ready: false,
+            media_animated: false,
             media_status: Default::default(),
             media_ratio: 1.0,
             avatar: profile_avatar(state, &m.sender_id, own_user_id),
@@ -282,5 +285,5 @@ pub(in crate::ui) fn set_messages(
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__bridge__avatar_model_tests.rs"]
+#[path = "../../../../tests/unit/ui/bridge/avatar_model_tests.rs"]
 mod avatar_model_tests;

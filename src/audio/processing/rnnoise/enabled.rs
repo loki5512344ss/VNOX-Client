@@ -1,0 +1,32 @@
+use anyhow::Result;
+
+const FRAME_SIZE: usize = nnnoiseless::DenoiseState::FRAME_SIZE;
+
+pub struct DenoiseState {
+    inner: Box<nnnoiseless::DenoiseState<'static>>,
+    out_buf: Vec<f32>,
+}
+
+impl DenoiseState {
+    pub fn new() -> Result<Self> {
+        let inner = nnnoiseless::DenoiseState::new();
+        Ok(Self {
+            inner,
+            out_buf: vec![0.0; FRAME_SIZE],
+        })
+    }
+
+    pub fn process(&mut self, pcm: &mut [f32]) {
+        for chunk in pcm.as_chunks_mut::<FRAME_SIZE>().0 {
+            let input: [f32; FRAME_SIZE] = std::array::from_fn(|index| chunk[index] * 32768.0);
+            self.inner.process_frame(&mut self.out_buf, &input);
+            for (out, &denoised) in chunk.iter_mut().zip(self.out_buf.iter()) {
+                *out = (denoised / 32768.0).clamp(-1.0, 1.0);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "../../../../tests/unit/audio/processing/rnnoise/tests.rs"]
+mod tests;

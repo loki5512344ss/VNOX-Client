@@ -101,13 +101,13 @@ pub(in crate::ui) fn chat_handle(ui: &mut UiState, net: &NetHandle, event: NetEv
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__update__channel_creation_regressions.rs"]
+#[path = "../../../../tests/unit/ui/update/channel_creation_regressions/tests.rs"]
 mod channel_creation_regressions;
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__update__profile_warning_regressions.rs"]
+#[path = "../../../../tests/unit/ui/update/profile_warning_regressions/tests.rs"]
 mod profile_warning_regressions;
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__update__first_join_avatar_tests.rs"]
+#[path = "../../../../tests/unit/ui/update/first_join_avatar_tests/tests.rs"]
 mod first_join_avatar_tests;

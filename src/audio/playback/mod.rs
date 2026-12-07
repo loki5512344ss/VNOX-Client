@@ -23,7 +23,10 @@ pub struct JitterConfig {
     pub adaptive: bool,
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "This internal worker receives independent device, stream, and policy controls."
+)]
 pub(in crate::audio) fn run(
     device: cpal::Device,
     cfg: AudioConfig,
@@ -210,9 +213,5 @@ fn render_if_started(output: &mut [f32], started: &AtomicBool, render: impl FnOn
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__pipeline__playback__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/audio/pipeline/playback/tests.rs"]
+mod tests;

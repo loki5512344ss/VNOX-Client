@@ -8,8 +8,14 @@ import { VoicePanel } from "../voice/room/voice-panel.slint";
 import { ConnectionBanner } from "../common/atoms/feedback/connection-banner.slint";
 import { Toast } from "../common/atoms/feedback/toast.slint";
 import { Theme } from "../common/theme/theme.slint";
+import { HomeState } from "../home/home-state.slint";
+import { PersonCard } from "../home/dialogs/person-card.slint";
 
 export component Shell inherits Rectangle {
+    private property <bool> profile-open: HomeState.profile-id != "";
+    private property <bool> popup-open: profile-popup.is-open;
+    changed profile-open => { if root.profile-open { profile-popup.show(); } else { profile-popup.close(); } }
+    changed popup-open => { if !root.popup-open { HomeState.profile-id = ""; } }
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 2 && NavState.show-friends { content-focus.focus(); } }
     HorizontalLayout {
@@ -32,5 +38,12 @@ export component Shell inherits Rectangle {
             Toast { x: (parent.width - self.width) / 2; y: parent.height - self.height - 20px; width: Math.min(360px, parent.width - 32px); }
             }
         }
+    }
+    profile-popup := PopupWindow {
+        width: Math.min(340px, root.width - 16px); height: Math.min(560px, root.height - 16px);
+        x: Math.clamp(HomeState.profile-anchor-x - root.absolute-position.x + 8px, 8px, Math.max(8px, root.width - self.width - 8px));
+        y: Math.clamp(HomeState.profile-anchor-y - root.absolute-position.y + 8px, 8px, Math.max(8px, root.height - self.height - 8px));
+        close-policy: PopupClosePolicy.close-on-click-outside;
+        PersonCard { }
     }
 }

@@ -191,17 +191,9 @@ fn strict_source(source: &gst::Element) {
 }
 
 #[cfg(test)]
-mod test_support {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/media__capture__test_support.rs"
-    ));
-}
+#[path = "../../../tests/unit/media/capture/test_support.rs"]
+mod test_support;
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/media__capture__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/media/capture/tests.rs"]
+mod tests;

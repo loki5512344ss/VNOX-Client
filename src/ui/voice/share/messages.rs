@@ -107,5 +107,5 @@ pub(in crate::ui) fn media_message(error: &str) -> crate::ui::i18n::Message {
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__media__message_tests.rs"]
+#[path = "../../../../tests/unit/ui/media/message_tests.rs"]
 mod message_tests;

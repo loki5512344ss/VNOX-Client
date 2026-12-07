@@ -250,9 +250,5 @@ pub fn migrate_legacy_index(
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__devices__filter__tests.rs"
-    ));
-}
+#[path = "../../../../tests/unit/audio/devices/filter/tests.rs"]
+mod tests;

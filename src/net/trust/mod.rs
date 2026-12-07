@@ -72,9 +72,5 @@ pub fn parse_address(address: &str) -> Result<ServerAddress> {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__trust__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/net/trust/tests.rs"]
+mod tests;

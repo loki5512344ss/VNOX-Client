@@ -137,5 +137,5 @@ pub fn parse_css(css: &str) -> Result<ThemeSpec, String> {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__appearance__css__tests.rs"]
+#[path = "../../../tests/unit/ui/appearance/css/tests.rs"]
 mod tests;

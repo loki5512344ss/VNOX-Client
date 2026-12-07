@@ -60,5 +60,5 @@ pub fn receive(result: vnox_client::proto::wire::AttachmentResult) {
 }
 
 #[cfg(test)]
-#[path = "../../../../../tests/unit/ui__chat_media__server_text_tests.rs"]
+#[path = "../../../../../tests/unit/ui/chat_media/server_text_tests.rs"]
 mod server_text_tests;

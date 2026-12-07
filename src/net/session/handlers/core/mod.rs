@@ -173,17 +173,9 @@ pub(super) fn track_channel(channels: &mut Vec<String>, channel_id: &str) {
 }
 
 #[cfg(test)]
-mod session_fence_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__session__handlers__core__session_fence_tests.rs"
-    ));
-}
+#[path = "../../../../../tests/unit/net/session/handlers/core/session_fence_tests.rs"]
+mod session_fence_tests;
 
 #[cfg(test)]
-mod olm_session_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/olm_session.rs"
-    ));
-}
+#[path = "../../../../../tests/unit/olm/session/tests.rs"]
+mod olm_session_tests;

@@ -146,9 +146,5 @@ pub fn is_mention(content: &str, nickname: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__sounds__mod__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/audio/sounds/mod/tests.rs"]
+mod tests;

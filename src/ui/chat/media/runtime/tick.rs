@@ -239,11 +239,13 @@ pub fn tick(window: &MainWindow, state: &crate::AppState) {
                 }
             }
             item.media_ready = false;
+            item.media_animated = false;
             item.media_image = Default::default();
             item.media_status = i18n::text(IMAGE_QUEUE_FULL).into();
             if let Some(entry) = m.cache.get(&key) {
                 if let Some(image) = &entry.image {
                     item.media_image = image.frame();
+                    item.media_animated = image.frames.len() > 1;
                     item.media_ready = true;
                     item.media_ratio = image.ratio;
                     item.media_status = "".into();
@@ -255,6 +257,7 @@ pub fn tick(window: &MainWindow, state: &crate::AppState) {
                 item.content = "".into();
             }
             if item.media_ready != previous.media_ready
+                || item.media_animated != previous.media_animated
                 || item.media_image != previous.media_image
                 || item.media_status != previous.media_status
                 || item.media_ratio != previous.media_ratio

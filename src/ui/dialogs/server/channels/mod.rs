@@ -275,5 +275,5 @@ pub fn receive(ui: &mut UiState, event: &NetEvent) {
 }
 
 #[cfg(test)]
-#[path = "../../../../../tests/unit/ui__channel_admin__tests.rs"]
+#[path = "../../../../../tests/unit/ui/channel_admin/tests/mod.rs"]
 mod tests;

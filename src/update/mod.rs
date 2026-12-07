@@ -32,20 +32,12 @@ pub mod feed;
 pub mod install;
 
 #[cfg(test)]
-pub(crate) mod test_support {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__test_support.rs"
-    ));
-}
+#[path = "../../tests/unit/update/test_support.rs"]
+pub(crate) mod test_support;
 
 #[cfg(all(test, unix))]
-mod manager_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__manager_tests.rs"
-    ));
-}
+#[path = "../../tests/unit/update/manager_tests/mod.rs"]
+mod manager_tests;
 
 /// Version of this client, from `Cargo.toml`.
 pub const CLIENT_VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -209,16 +209,12 @@ fn canonical_uuid(value: &str) -> bool {
 }
 
 #[cfg(all(test, debug_assertions))]
-#[path = "../../../../tests/unit/olm_terminal.rs"]
+#[path = "../../../../tests/unit/olm/terminal/tests.rs"]
 mod terminal_tests;
 
 #[cfg(all(test, debug_assertions))]
-mod retention_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/olm_retention.rs"
-    ));
-}
+#[path = "../../../../tests/unit/olm/retention/tests/mod.rs"]
+mod retention_tests;
 
 fn valid_device(peer: &wire::PublicDevice, account: &str) -> bool {
     peer.account_id == account

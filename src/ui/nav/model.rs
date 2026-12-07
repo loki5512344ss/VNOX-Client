@@ -4,6 +4,8 @@ type MainWindow = crate::ui::slint::MainWindow;
 type DmItem = crate::ui::slint::DmItem;
 type GuildItem = crate::ui::slint::GuildItem;
 use crate::ui::app::bridge::model::{account_avatar, initials, replace_model};
+#[path = "model/channels.rs"]
+mod channels_model;
 pub(in crate::ui) fn sync_sidebar(
     window: &MainWindow,
     state: &UiState,
@@ -28,9 +30,10 @@ pub(in crate::ui) fn sync_sidebar(
             channel.voice_members = current.voice_members;
         }
     }
-    replace_model(
+    channels_model::sync(
         window.global::<crate::ui::slint::NavState>().get_channels(),
         channels,
+        |row| row.channel_id.clone(),
         |model| {
             window
                 .global::<crate::ui::slint::NavState>()

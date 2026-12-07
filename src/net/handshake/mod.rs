@@ -62,17 +62,9 @@ impl Outcome {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__handshake__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/net/handshake/tests/mod.rs"]
+mod tests;
 
 #[cfg(test)]
-mod capability_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__handshake__capability_tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/net/handshake/capability_tests.rs"]
+mod capability_tests;

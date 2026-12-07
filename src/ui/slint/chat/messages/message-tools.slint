@@ -1,0 +1,48 @@
+import { MessageItem } from "../../common/types/structs.slint";
+import { ChatState } from "../chat-state.slint";
+import { NavState } from "../../nav/nav-state.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { SelectableText } from "../../common/atoms/input/selectable-text.slint";
+
+export component MessageTools inherits Rectangle {
+    in property <MessageItem> message;
+    in property <string> mode;
+    callback dismissed();
+    background: Theme.bg-elevated; border-radius: 8px;
+    FocusScope {
+        init => { self.focus(); }
+        key-pressed(event) => { if event.text == Key.Escape { root.dismissed(); return accept; } return reject; }
+    }
+    VerticalLayout {
+        padding: 12px; spacing: 8px;
+        Text { text: root.mode == "reaction-people" ? @tr("Reactions · account IDs") : root.mode == "forward" ? @tr("Forward message") : @tr("Saved messages · this session"); color: Theme.text-primary; }
+        Flickable { content-width: self.width; VerticalLayout { spacing: 8px;
+            if root.mode == "reaction-people" : VerticalLayout {
+                for reaction in root.message.reactions : VerticalLayout {
+                    HorizontalLayout {
+                        if reaction.has_image : Image { source: reaction.image; width: 20px; height: 20px; }
+                        Text { text: reaction.count; color: Theme.text-primary; }
+                    }
+                    SelectableText { text: reaction.people; original: reaction.people; prepare-copy(value, anchor, cursor) => { return value; } }
+                }
+            }
+            if root.mode == "bookmarks" : VerticalLayout {
+                if ChatState.saved-messages.length == 0 : Text { text: @tr("No saved messages yet"); color: Theme.text-muted; }
+                for saved in ChatState.saved-messages : VerticalLayout {
+                    Text { text: saved.sender_name + ": " + saved.content; wrap: word-wrap; color: Theme.text-secondary; }
+                    ActionButton { text: @tr("Remove bookmark"); quiet: true; clicked => { ChatState.local-message-action("bookmark", saved); } }
+                }
+            }
+            if root.mode == "forward" : VerticalLayout {
+                Text { text: @tr("Choose a conversation, review the draft, then send."); wrap: word-wrap; color: Theme.text-secondary; }
+                ActionButton { text: @tr("Current conversation"); quiet: true; clicked => { ChatState.local-message-action("forward", root.message); root.dismissed(); } }
+                for channel in NavState.channels : ActionButton {
+                    visible: channel.kind == "text";
+                    text: "# " + channel.name; quiet: true;
+                    clicked => { let message = root.message; NavState.channel-selected(channel.channel_id); ChatState.local-message-action("forward", message); root.dismissed(); }
+                }
+            }
+        } }
+    }
+}

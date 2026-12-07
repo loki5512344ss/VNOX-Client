@@ -127,9 +127,5 @@ fn derive_key(passphrase: &str, salt: &[u8]) -> Result<[u8; KEY_LEN]> {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/identity_vault__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/identity_vault/tests.rs"]
+mod tests;

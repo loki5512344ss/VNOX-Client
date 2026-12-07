@@ -110,3 +110,125 @@ panic = "deny"
 todo = "deny"
 unimplemented = "deny"
 dbg_macro = "deny"
+
+# Explicit targets retain integration test names after structural grouping.
+
+[[test]]
+name = "clipboard_shortcuts"
+path = "tests/integration/clipboard_shortcuts/main.rs"
+
+[[test]]
+name = "e2ee"
+path = "tests/integration/e2ee/main.rs"
+
+[[test]]
+name = "e2ee_olm"
+path = "tests/integration/e2ee_olm/main.rs"
+
+[[test]]
+name = "font_configuration"
+path = "tests/integration/font_configuration/main.rs"
+
+[[test]]
+name = "gateway_interop"
+path = "tests/integration/gateway_interop/main.rs"
+
+[[test]]
+name = "gateway_olm"
+path = "tests/integration/gateway_olm/main.rs"
+
+[[test]]
+name = "profile_popup"
+path = "tests/profile_popup/contracts.rs"
+
+[[test]]
+name = "profile_channel_rows"
+path = "tests/profile_popup/channel_rows.rs"
+
+[[test]]
+name = "reaction_visibility"
+path = "tests/integration/reaction_visibility/main.rs"
+
+[[test]]
+name = "redesign_message_behavior"
+path = "tests/integration/redesign_message_behavior/main.rs"
+
+[[test]]
+name = "task14_sidebar_contract"
+path = "tests/integration/task14_sidebar_contract/main.rs"
+
+[[test]]
+name = "task15_messages"
+path = "tests/task15/messages.rs"
+
+[[test]]
+name = "ui_preview_avatars"
+path = "tests/integration/ui_preview_avatars/main.rs"
+
+[[test]]
+name = "ui_preview_cli"
+path = "tests/integration/ui_preview_cli/main.rs"
+
+[[test]]
+name = "ui_preview_fixtures"
+path = "tests/integration/ui_preview_fixtures/main.rs"
+
+[[test]]
+name = "ui_preview_navigation"
+path = "tests/integration/ui_preview_navigation/main.rs"
+
+[[test]]
+name = "util"
+path = "tests/util/main.rs"
+
+[[test]]
+name = "voice_background"
+path = "tests/integration/voice_background/main.rs"
+
+[[test]]
+name = "voice_preview_background"
+path = "tests/integration/voice_preview_background/main.rs"
+
+[[test]]
+name = "wave2_home_ui"
+path = "tests/integration/wave2_home_ui/main.rs"
+
+[[test]]
+name = "wave2_hotkeys"
+path = "tests/integration/wave2_hotkeys/main.rs"
+
+[[test]]
+name = "wave2_keyboard_extra"
+path = "tests/integration/wave2_keyboard_extra/main.rs"
+
+[[test]]
+name = "wave2_keyboard_gaps"
+path = "tests/integration/wave2_keyboard_gaps/main.rs"
+
+[[test]]
+name = "wave2_nav_focus"
+path = "tests/integration/wave2_nav_focus/main.rs"
+
+[[test]]
+name = "wave2_nav_ui"
+path = "tests/integration/wave2_nav_ui/main.rs"
+
+[[test]]
+name = "wave2_olm_transport"
+path = "tests/integration/wave2_olm_transport/main.rs"
+
+[[test]]
+name = "wave2_olm_trust"
+path = "tests/integration/wave2_olm_trust/main.rs"
+
+[[test]]
+name = "wave2_pending"
+path = "tests/integration/wave2_pending/main.rs"
+
+[[test]]
+name = "wave2_review_regressions"
+path = "tests/integration/wave2_review_regressions/main.rs"
+
+[[test]]
+name = "wave2_stream_entry"
+path = "tests/integration/wave2_stream_entry/main.rs"

@@ -6,7 +6,6 @@ import { PresenceDot } from "../../common/avatar/presence-dot.slint";
 import { Theme } from "../../common/theme/theme.slint";
 import { HomeState } from "../home-state.slint";
 import { DmPicker } from "../dialogs/dm-picker.slint";
-import { PersonCard } from "../dialogs/person-card.slint";
 import { ContextMenu } from "../../common/atoms/overlay/context-menu.slint";
 import { FriendItem } from "../../common/types/structs.slint";
 import { PanelHeader } from "../../common/atoms/display/panel-header.slint";
@@ -40,8 +39,6 @@ component FriendsEmptyState inherits Rectangle {
 }
 
 export component FriendsPanel inherits Rectangle {
-    private property <bool> profile-open: HomeState.profile-id != "";
-    changed profile-open => { if root.profile-open { profile-popup.show(); } else { profile-popup.close(); } }
     private property <string> query;
     private property <[FriendItem]> filtered-friends: root.query == "" ? HomeState.friends : HomeState.filter-dm-candidates(HomeState.friends, root.query);
     // Number of friends that are not offline; -1 when the host does not provide it.
@@ -83,7 +80,10 @@ export component FriendsPanel inherits Rectangle {
                         visible: HomeState.friends-active-tab == "all" || (HomeState.friends-active-tab == "online" && friend.status != "offline" && friend.status != "OFFLINE");
                         height: 58px; border-radius: 7px;
                         background: row-touch.has-hover ? Theme.bg-elevated : transparent;
-                        row-touch := TouchArea { double-clicked => { HomeState.start-dm(friend.user_id); } }
+                        row-touch := TouchArea {
+                            clicked => { HomeState.open-profile(friend.user_id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
+                            double-clicked => { HomeState.start-dm(friend.user_id); }
+                        }
                         HorizontalLayout {
                             padding: 10px; spacing: 12px;
                             Rectangle {
@@ -110,7 +110,7 @@ export component FriendsPanel inherits Rectangle {
                                 ];
                                 chosen(action) => {
                                     friend-menu.close();
-                                    if action == "profile" { HomeState.show-profile(friend.user_id); }
+                                    if action == "profile" { HomeState.open-profile(friend.user_id, row-touch.absolute-position.x + row-touch.width - 24px, row-touch.absolute-position.y); }
                                     if action == "copy" { HomeState.copy-id(friend.user_id); }
                                     if action == "remove" { HomeState.pending-remove-id = friend.user_id; }
                                     if action == "block" { HomeState.set-blocked(friend.user_id, true); }
@@ -177,8 +177,4 @@ export component FriendsPanel inherits Rectangle {
         }
     }
     if HomeState.dm-picker-open : DmPicker { }
-    profile-popup := PopupWindow {
-        x: 0px; y: 0px; width: root.width; height: root.height; close-policy: no-auto-close;
-        PersonCard { }
-    }
 }

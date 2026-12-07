@@ -46,9 +46,9 @@ jobs:
       - name: Format
         run: cargo fmt --check
 
-      - name: Structure (warn; set VNOX_STRUCTURE_MODE=error to enforce)
+      - name: Structure
         env:
-          VNOX_STRUCTURE_MODE: warn
+          VNOX_STRUCTURE_MODE: error
         run: bash scripts/check-structure.sh
 
       - name: Structure checker fixtures

@@ -31,14 +31,14 @@ pub(crate) fn prepare_reply(state: &mut UiState, message: &str) {
 pub(crate) fn show_profile(window: &MainWindow, state: &UiState, account: &str) {
     let home = window.global::<crate::ui::slint::HomeState>();
     let name = super::display::names::account_name(state, account);
-    let device = state
-        .member_profiles
-        .iter()
-        .filter(|(_, p)| p.0 == account)
-        .map(|(device, _)| device.as_str())
-        .min()
-        .unwrap_or(account);
+    let device = super::display::names::profile_device(state, account);
     let avatar = crate::ui::app::bridge::model::profile_avatar(state, device, "");
+    let seed = crate::ui::voice::model::avatar_color(
+        &avatar,
+        crate::ui::tile_palette::initials_color(&name),
+    );
+    let rgb = crate::ui::tile_palette::tile_color(seed, false);
+    home.set_profile_banner(slint::Color::from_rgb_u8(rgb[0], rgb[1], rgb[2]));
     home.set_profile_has_avatar(avatar.size().width > 0);
     home.set_profile_avatar(avatar);
     home.set_profile_initials(initials(&name));
@@ -50,15 +50,63 @@ pub(crate) fn show_profile(window: &MainWindow, state: &UiState, account: &str) 
             .is_some_and(|own| own.user_id == account),
     );
     home.set_profile_dm_available(super::olm::canonical_account(account));
-    home.set_profile_status(
-        state
-            .presences
-            .get(device)
-            .or_else(|| state.presences.get(account))
-            .map(|p| presence_label(&p.status))
+    home.set_profile_blocked(state.blocked_users.iter().any(|id| id == account));
+    let presence = state
+        .presences
+        .get(account)
+        .or_else(|| state.presences.get(device));
+    let status = presence.map(|p| p.status.as_str());
+    home.set_profile_presence(
+        status
+            .map(crate::ui::app::bridge::model::presence_key)
             .unwrap_or_default()
             .into(),
     );
+    home.set_profile_custom_status(
+        presence
+            .and_then(|p| p.custom_status.as_deref())
+            .unwrap_or_default()
+            .into(),
+    );
+    home.set_profile_key_warning(
+        if state
+            .olm_key_changes
+            .values()
+            .any(|(_, replacement)| replacement.account_id == account)
+        {
+            crate::ui::i18n::text(
+                "The recipient identity changed. Compare fingerprints before trusting the new key.",
+            )
+        } else {
+            String::new()
+        }
+        .into(),
+    );
+    let voice = state.channels.iter().find(|channel| {
+        channel.kind == "voice"
+            && channel.guild_id == state.active_guild_id
+            && channel.members.iter().any(|id| {
+                id == device
+                    || id == account
+                    || state
+                        .member_profiles
+                        .get(id)
+                        .is_some_and(|p| p.0 == account)
+            })
+    });
+    home.set_profile_voice_id(
+        voice
+            .map(|channel| channel.id.as_str())
+            .unwrap_or_default()
+            .into(),
+    );
+    home.set_profile_voice_name(
+        voice
+            .map(|channel| channel.name.as_str())
+            .unwrap_or_default()
+            .into(),
+    );
+    home.set_profile_status(status.map(presence_label).unwrap_or_default().into());
     home.set_profile_name(name.into());
     home.set_profile_id(account.into());
 }

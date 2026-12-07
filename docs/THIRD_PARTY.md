@@ -16,6 +16,7 @@ The desktop client bundles two sets of third-party artwork and generates its own
 - Files: `src/ui/slint/assets/emoji/*.png` (a subset of about 190 emoji in 64 px), `src/ui/emoji/catalog.tsv` (categories and English and Russian search keywords) and `src/ui/emoji/images.rs` (the list of embedded files).
 - Why images: Slint's renderers cannot rely on a colour emoji font being installed, so emoji in the picker and in reaction chips are drawn from these images.
 - No modifications were made to the images.
+- The offline preview uses these same bundled PNG files for reaction chips and quick reactions; it does not substitute monochrome text symbols or download images at runtime. Reaction actor lists also use the bundled image when available.
 
 ## Notification sounds
 

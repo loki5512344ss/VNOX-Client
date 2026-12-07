@@ -13,6 +13,23 @@ use models::bookmark_label_from_address;
 pub const DEFAULT_VOICE_MODE: usize = 1;
 
 impl UiState {
+    /// Resolve the primary role within one community, including device-to-account identity.
+    pub fn primary_role(&self, guild: Option<&str>, user: &str) -> &str {
+        let account = self
+            .member_profiles
+            .get(user)
+            .map(|p| p.0.as_str())
+            .unwrap_or(user);
+        guild
+            .and_then(|id| self.guild_members.get(id))
+            .and_then(|members| {
+                members
+                    .iter()
+                    .find(|m| m.user_id == user || m.user_id == account)
+            })
+            .map_or("", |member| member.role_name.as_str())
+    }
+
     pub fn remove_bookmark(&mut self, index: usize) {
         if index < self.bookmarks.len() {
             self.bookmarks.remove(index);
@@ -65,8 +82,12 @@ impl UiState {
     }
 }
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__state__mod__account_presence_tests.rs"]
+#[path = "../../../tests/unit/ui/state/mod/account_presence_tests.rs"]
 mod account_presence_tests;
+
+#[cfg(test)]
+#[path = "../../../tests/unit/ui/state/guild_members/tests.rs"]
+mod guild_member_tests;
 
 impl UiState {
     pub fn avatar_path_for(&self, device: &str, own_device: &str) -> Option<String> {
@@ -105,7 +126,7 @@ impl UiState {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__state__mod__avatar_profile_tests.rs"]
+#[path = "../../../tests/unit/ui/state/mod/avatar_profile_tests.rs"]
 mod avatar_profile_tests;
 
 impl UiState {
@@ -130,7 +151,7 @@ impl UiState {
     }
 }
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__state__mod__refreshed_profile_tests.rs"]
+#[path = "../../../tests/unit/ui/state/mod/refreshed_profile_tests.rs"]
 mod refreshed_profile_tests;
 
 impl UiState {
@@ -168,5 +189,5 @@ impl UiState {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__state__mod__live_profile_tests.rs"]
+#[path = "../../../tests/unit/ui/state/mod/live_profile_tests.rs"]
 mod live_profile_tests;

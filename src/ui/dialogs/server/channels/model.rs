@@ -198,6 +198,7 @@ fn voice_members(
                 is_own: own,
                 status: status.into(),
                 presence: Default::default(),
+                role_name: Default::default(),
             }
         })
         .collect::<Vec<_>>();

@@ -123,9 +123,5 @@ pub fn device_name(device: &cpal::Device) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__devices__mod__tests.rs"
-    ));
-}
+#[path = "../../../../tests/unit/audio/devices/mod/tests.rs"]
+mod tests;

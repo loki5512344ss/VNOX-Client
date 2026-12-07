@@ -6,18 +6,37 @@ use std::rc::Rc;
 fn reactions() -> ModelRc<ReactionItem> {
     Rc::new(VecModel::from(vec![
         ReactionItem {
-            emoji: "✦".into(),
+            emoji: "👍".into(),
+            image: emoji_image(include_bytes!("../../src/ui/slint/assets/emoji/1f44d.png")),
+            has_image: true,
             count: 5,
             mine: true,
-            ..Default::default()
+            people: "person-0\nperson-1\nperson-2\nperson-3\nperson-4".into(),
         },
         ReactionItem {
-            emoji: "♥".into(),
+            emoji: "❤️".into(),
+            image: emoji_image(include_bytes!(
+                "../../src/ui/slint/assets/emoji/2764-fe0f.png"
+            )),
+            has_image: true,
             count: 3,
+            people: "person-1\nperson-2\nperson-3".into(),
             ..Default::default()
         },
     ]))
     .into()
+}
+
+pub(crate) fn emoji_image(bytes: &[u8]) -> Image {
+    let Ok(image) = image::load_from_memory(bytes) else {
+        return Image::default();
+    };
+    let rgba = image.to_rgba8();
+    Image::from_rgba8(SharedPixelBuffer::clone_from_slice(
+        rgba.as_raw(),
+        rgba.width(),
+        rgba.height(),
+    ))
 }
 
 fn landscape() -> Image {

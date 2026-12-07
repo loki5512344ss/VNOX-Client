@@ -137,5 +137,5 @@ pub fn wire(window: &MainWindow) {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__emoji__mod__tests.rs"]
+#[path = "../../../tests/unit/ui/emoji/mod/tests.rs"]
 mod tests;

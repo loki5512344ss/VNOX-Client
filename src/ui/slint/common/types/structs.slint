@@ -1,4 +1,4 @@
-export struct ReactionItem { emoji: string, image: image, has_image: bool, count: int, mine: bool }
+export struct ReactionItem { emoji: string, image: image, has_image: bool, count: int, mine: bool, people: string }
 export struct MessageItem {
     avatar: image, has_avatar: bool,
     message_id: string, sender_id: string, sender_name: string,
@@ -6,19 +6,19 @@ export struct MessageItem {
     reactions: [ReactionItem],
     delivery_state: string, delivery_error: string,
     links: [string], date_label: string,
-    media_image: image, media_ready: bool, media_status: string, media_ratio: float,
+    media_image: image, media_ready: bool, media_animated: bool, media_status: string, media_ratio: float,
 }
 export struct MessageActions { copy_text: bool, copy_selected: bool, reply: bool, react: bool, edit: bool, delete: bool }
 export struct DmConversationItem {
     dm_id: string, other_user_id: string, other_nickname: string,
     e2ee_enabled: bool, messages: [MessageItem],
 }
-export struct MemberItem { avatar: image, has_avatar: bool, user_id: string, nickname: string, status: string, presence: string, avatar_text: string, is_own: bool }
+export struct MemberItem { avatar: image, has_avatar: bool, user_id: string, nickname: string, status: string, presence: string, avatar_text: string, is_own: bool, role-name: string }
 export struct ForumTopicItem {
     id: string, title: string, author: string, updated: string,
     excerpt: string, replies: int,
 }
-export struct BookmarkItem { name: string, address: string }
+export struct BookmarkItem { name: string, address: string, initials: string }
 export struct WebhookRow { id: string, name: string, detail: string, paused: bool }
 export struct VoiceMemberItem { avatar: image, has_avatar: bool, user_id: string, nickname: string, speaking: bool, avatar_text: string, is_own: bool, tile_dark: color, tile_light: color, initials_color: color }
 export struct BroadcastItem { id: string, name: string }

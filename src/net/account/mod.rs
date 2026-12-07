@@ -153,9 +153,5 @@ fn validate_key(identity: &Identity) -> Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__account__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/net/account/tests.rs"]
+mod tests;

@@ -14,8 +14,11 @@ write_lines() {
 
 failures=0
 check_run() {
-    local label="$1" expected_status="$2" summary="$3" status=0 failed=0
+    local label="$1" expected_status="$2" summary="$3" status=0 failed=0 annotation=error
     shift 3
+    for option in "$@"; do
+        if [[ "$option" == VNOX_STRUCTURE_MODE=warn ]]; then annotation=warning; fi
+    done
     env -u VNOX_MAX_FILE_LINES -u VNOX_MAX_FILES_PER_DIR -u VNOX_STRUCTURE_MODE "$@" \
         bash "$fixture/scripts/check-structure.sh" > "$fixture/stdout" 2> "$fixture/stderr" || status=$?
     if [ "$status" -ne "$expected_status" ]; then
@@ -27,7 +30,7 @@ check_run() {
         printf 'Missing summary: %s\n' "$summary"
         failed=1
     fi
-    if grep -q '^::' "$fixture/stdout" && grep '^::' "$fixture/stdout" | grep -qv '^::warning file='; then
+    if grep -q '^::' "$fixture/stdout" && grep '^::' "$fixture/stdout" | grep -qv "^::$annotation file="; then
         failed=1
     fi
     if [ "$failed" -eq 0 ]; then
@@ -49,7 +52,7 @@ for excluded in target patches assets .claude nested/target nested/patches neste
     write_lines "$excluded/ignored.rs" 500
     write_lines "$excluded/ignored.slint" 500
 done
-check_run 'default 300/warn, extensions, boundary, exclusions' 0 'lines=2 files_per_dir=0 inline_tests=0 allow_reason=0 todo_links=0'
+check_run 'default 300/error, extensions, boundary, exclusions' 1 'lines=2 files_per_dir=0 inline_tests=0 allow_reason=0 todo_links=0'
 check_run 'explicit warn' 0 'lines=2' VNOX_STRUCTURE_MODE=warn
 check_run 'error mode' 1 'lines=2' VNOX_STRUCTURE_MODE=error
 check_run 'custom limit accepts exactly 301 lines' 0 'lines=0 files_per_dir=0 inline_tests=0 allow_reason=0 todo_links=0' VNOX_MAX_FILE_LINES=301
@@ -98,7 +101,7 @@ cat > "$fixture/src/boundary.slint" <<'SLINT'
 SLINT
 check_run 'multiline inline bodies, test exemption, inner/outer allow, all source markers' 1 'lines=0 files_per_dir=1 inline_tests=2 allow_reason=2 todo_links=3' VNOX_MAX_FILE_LINES=301 VNOX_STRUCTURE_MODE=error
 write_lines tests/large.rs 302
-check_run 'tests still subject to size limit' 0 'lines=1 files_per_dir=1 inline_tests=2 allow_reason=2 todo_links=3' VNOX_MAX_FILE_LINES=301
+check_run 'tests still subject to size limit' 1 'lines=1 files_per_dir=1 inline_tests=2 allow_reason=2 todo_links=3' VNOX_MAX_FILE_LINES=301
 
 mkdir -p "$fixture/src/attributes"
 cat > "$fixture/src/attributes/check.rs" <<'RS'

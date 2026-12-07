@@ -91,9 +91,10 @@ The client connects to `127.0.0.1:7600` by default. You can change the address i
 
 ### Structure checks
 
-Run `bash scripts/check-structure.sh` for GitHub warnings and a per-rule summary,
+Run `bash scripts/check-structure.sh` for GitHub errors and a per-rule summary,
 and `bash tests/check-structure.sh` for isolated checker fixtures (Bash, find and
-Perl required). Set `VNOX_STRUCTURE_MODE=error` to fail on violations;
+Perl required). Violations fail by default, as they do in CI; set
+`VNOX_STRUCTURE_MODE=warn` for an explicit diagnostic-only run.
 `VNOX_MAX_FILE_LINES` defaults to 300 and `VNOX_MAX_FILES_PER_DIR` to 4.
 The checker scans `.rs`, `.slint` and `.proto`, excluding `assets/`, `target/`,
 `patches/`, `.claude/` and Git metadata. Line limits apply to Rust and Slint;

@@ -10,7 +10,6 @@ import { Theme } from "../common/theme/theme.slint";
 import { NavState } from "../nav/nav-state.slint";
 import { HomeState } from "../home/home-state.slint";
 import { DmPicker } from "../home/dialogs/dm-picker.slint";
-import { PersonCard } from "../home/dialogs/person-card.slint";
 import { MembersPanel } from "details/members-panel.slint";
 import { EncryptionDetails } from "details/encryption-details.slint";
 import { ComposerInput } from "../common/atoms/input/composer/composer-input.slint";
@@ -20,8 +19,6 @@ export component ChatPanel inherits Rectangle {
     // Local window geometry retains the existing responsive members breakpoint.
     in property <length> window-width;
     private property <bool> members-overlay-open <=> ChatState.members-overlay-visible;
-    private property <bool> profile-open: HomeState.profile-id != "";
-    changed profile-open => { if root.profile-open { profile-popup.show(); } else { profile-popup.close(); } }
     background: Theme.bg-base;
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 2 { keyboard.focus(); } if root.observed-focus == 3 { editor.focus(); } }
@@ -61,7 +58,7 @@ export component ChatPanel inherits Rectangle {
                     width: 24px;
                     AvatarView { width: 24px; height: 24px; y: (parent.height - self.height) / 2; source: ChatState.dm-partner-avatar; has-source: ChatState.dm-partner-has-avatar; initials: ChatState.dm-partner-initials; mask: Theme.bg-surface; }
                     PresenceDot { x: 16px; y: parent.height / 2 + 4px; presence: ChatState.dm-partner-presence; }
-                    TouchArea { clicked => { HomeState.show-profile(ChatState.dm-partner-id); } }
+                    TouchArea { clicked => { HomeState.open-profile(ChatState.dm-partner-id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } }
                 }
                 Text { text: ChatState.is-dm ? ChatState.dm-partner-name : NavState.active-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; vertical-alignment: center; }
                 if ChatState.is-dm : Text { text: ChatState.dm-partner-status; color: Theme.text-muted; vertical-alignment: center; font-size: 12px; }
@@ -241,9 +238,5 @@ export component ChatPanel inherits Rectangle {
     }
     key-review := PopupWindow { x: 20px; y: root.height - self.height - 90px; EncryptionDetails { } }
     if HomeState.dm-picker-open : DmPicker { }
-    profile-popup := PopupWindow {
-        x: 0px; y: 0px; width: root.width; height: root.height; close-policy: no-auto-close;
-        PersonCard { }
-    }
     }
 }

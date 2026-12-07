@@ -6,6 +6,7 @@ import { Theme } from "../../common/theme/theme.slint";
 import { VoiceMemberItem } from "../../common/types/structs.slint";
 import { SettingsState } from "../../settings/settings-state.slint";
 import { VoiceState } from "../voice-state.slint";
+import { HomeState } from "../../home/home-state.slint";
 import { BroadcastList } from "broadcast-list.slint";
 import { NavState } from "../../nav/nav-state.slint";
 import { PanelHeader } from "../../common/atoms/display/panel-header.slint";
@@ -80,8 +81,8 @@ component ParticipantCard inherits Rectangle {
         Text { text: root.member.nickname; color: root.label-color; font-size: Math.max(11px, Theme.font-size * (root.height > 240px ? 1.125 : 0.9375)); font-weight: 600; horizontal-alignment: center; overflow: elide; }
         Text { text: root.member.speaking ? @tr("Speaking") : @tr("In voice"); color: root.custom ? root.label-color : root.member.speaking ? Theme.success : Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; }
     }
-    if root.member.is_own : TouchArea {
-        clicked => { own-keyboard.focus(); }
+    TouchArea {
+        clicked => { own-keyboard.focus(); HomeState.open-profile(root.member.user_id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
         pointer-event(event) => { if event.button == PointerEventButton.right && event.kind == PointerEventKind.up { own-keyboard.focus(); root.show-background-menu(); } }
     }
     own-keyboard := FocusScope {

@@ -272,5 +272,5 @@ pub fn sync(window: &MainWindow, ui: &UiState) {
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__server_settings__tests.rs"]
+#[path = "../../../../tests/unit/ui/server_settings/tests.rs"]
 mod tests;

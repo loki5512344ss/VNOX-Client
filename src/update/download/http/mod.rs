@@ -211,7 +211,10 @@ where
     Err(UpdateError::Network("too many response headers".into()))
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "The bounded HTTP response reader needs separate policy, stream, response, and destination state."
+)]
 async fn finish<R: AsyncRead + Unpin>(
     policy: &HttpPolicy,
     reader: &mut BufReader<R>,
@@ -288,9 +291,5 @@ async fn finish<R: AsyncRead + Unpin>(
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__http__tests.rs"
-    ));
-}
+#[path = "../../../../tests/unit/update/http/tests.rs"]
+mod tests;

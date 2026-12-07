@@ -51,5 +51,5 @@ pub fn on_error(error: &str) {
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__media__window_tests.rs"]
+#[path = "../../../../tests/unit/ui/media/window_tests.rs"]
 mod window_tests;

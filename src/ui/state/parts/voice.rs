@@ -86,5 +86,5 @@ impl UiState {
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__state__voice__tests.rs"]
+#[path = "../../../../tests/unit/ui/state/voice/tests.rs"]
 mod tests;

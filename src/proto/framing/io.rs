@@ -49,9 +49,5 @@ impl Drop for Reader {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__framing__io__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/net/framing/io/tests.rs"]
+mod tests;

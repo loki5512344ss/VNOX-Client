@@ -177,9 +177,5 @@ pub(super) async fn actions(
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__session__handlers__profile__tests.rs"
-    ));
-}
+#[path = "../../../../tests/unit/net/session/handlers/profile/tests.rs"]
+mod tests;

@@ -47,9 +47,5 @@ impl UpdateSettings {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__settings__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/update/settings/tests.rs"]
+mod tests;

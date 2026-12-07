@@ -14,7 +14,10 @@ pub(crate) fn validate_supplied_proof(identity: &Identity, proof: &[u8]) -> Resu
     #[derive(serde::Deserialize)]
     #[serde(deny_unknown_fields)]
     // Unread fields enforce the gateway's shape; validate_proof checks their values below.
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "Serde validates the optional admission metadata shape before gateway verification."
+    )]
     struct Claims {
         // Metadata is shape-checked here; the gateway decides which values to publish.
         #[serde(default)]

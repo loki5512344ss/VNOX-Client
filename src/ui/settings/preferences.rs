@@ -101,5 +101,5 @@ pub fn save(state: &UiState) -> anyhow::Result<()> {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__preferences__tests.rs"]
+#[path = "../../../tests/unit/ui/preferences/tests.rs"]
 mod tests;

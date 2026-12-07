@@ -163,5 +163,5 @@ pub fn connect(state: &mut AppState, address: String) {
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__connection__tests.rs"]
+#[path = "../../../../tests/unit/ui/connection/tests.rs"]
 mod tests;

@@ -137,5 +137,5 @@ pub fn export_css(path: &Path, theme: &ThemeSpec) -> Result<(), String> {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__appearance__storage__tests.rs"]
+#[path = "../../../tests/unit/ui/appearance/storage/tests.rs"]
 mod tests;

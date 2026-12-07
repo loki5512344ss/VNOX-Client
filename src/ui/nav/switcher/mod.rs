@@ -5,5 +5,5 @@ mod types;
 pub(crate) use types::{SwitchCandidate, SwitchTarget};
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__nav__switcher__tests.rs"]
+#[path = "../../../../tests/unit/ui/nav/switcher/tests.rs"]
 mod tests;

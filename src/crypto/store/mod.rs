@@ -45,5 +45,5 @@ impl OlmStore {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/e2ee_review.rs"]
+#[path = "../../../tests/unit/e2ee/review/tests.rs"]
 mod review_tests;

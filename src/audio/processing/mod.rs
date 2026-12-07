@@ -157,9 +157,5 @@ impl TransmitGate {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__processing__mod__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/audio/processing/mod/tests.rs"]
+mod tests;

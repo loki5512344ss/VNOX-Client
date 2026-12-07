@@ -74,9 +74,5 @@ impl EffectQueue {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__pipeline__effects__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/audio/pipeline/effects/tests.rs"]
+mod tests;

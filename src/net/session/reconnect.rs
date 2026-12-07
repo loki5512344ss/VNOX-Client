@@ -11,9 +11,5 @@ pub fn backoff_delay(failure_count: u32) -> Duration {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__session__reconnect__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/net/session/reconnect/tests.rs"]
+mod tests;

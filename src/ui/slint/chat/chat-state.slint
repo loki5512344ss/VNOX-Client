@@ -10,6 +10,10 @@ export global ChatState {
     callback message-copy-text(string, int, int) -> string;
     pure callback message-actions(bool, bool, bool, bool) -> MessageActions;
     pure callback message-menu-actions([ManagementAction]) -> [ManagementAction];
+    callback local-message-action(string, MessageItem);
+    in-out property <[MessageItem]> saved-messages;
+    in-out property <string> local-message-status;
+    in-out property <string> unread-message-id;
     in-out property <[MessageItem]> messages;
     in-out property <[MemberItem]> members;
     in-out property <string> input-text;

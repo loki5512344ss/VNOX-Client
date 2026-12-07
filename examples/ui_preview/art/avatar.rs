@@ -5,7 +5,7 @@ pub fn avatar(name: &str) -> Image {
     let seed = name.bytes().fold(2_166_136_261_u32, |hash, byte| {
         (hash ^ u32::from(byte)).wrapping_mul(16_777_619)
     });
-    let colors = [
+    let colors: [[u8; 3]; 6] = [
         [56, 123, 171],
         [176, 91, 100],
         [109, 143, 72],
@@ -16,21 +16,32 @@ pub fn avatar(name: &str) -> Image {
     let base = colors[seed as usize % colors.len()];
     let mut buffer = SharedPixelBuffer::<Rgba8Pixel>::new(96, 96);
     for (index, pixel) in buffer.make_mut_slice().iter_mut().enumerate() {
-        let x = i32::try_from(index % 96).unwrap_or_default();
-        let y = i32::try_from(index / 96).unwrap_or_default();
-        let head = (x - 48).pow(2) + (y - 37).pow(2) < 18_i32.pow(2);
-        let shoulders = (x - 48).pow(2) * 2 + (y - 92).pow(2) < 37_i32.pow(2);
-        let hair = head && y < 30 + i32::try_from(seed % 9).unwrap_or_default();
-        let eye = (36..=39).contains(&y) && ((40..=43).contains(&x) || (53..=56).contains(&x));
-        let rgb = if hair || eye {
-            [38, 33, 46]
-        } else if head {
-            [237, 192, 154]
-        } else if shoulders {
-            base.map(|channel| channel / 2)
-        } else {
-            base
-        };
+        const SAMPLES: u32 = 4;
+        let mut coverage = [0_u32; 3];
+        for sy in 0..SAMPLES {
+            for sx in 0..SAMPLES {
+                let x = (index % 96) as f64 + (f64::from(sx) + 0.5) / f64::from(SAMPLES);
+                let y = (index / 96) as f64 + (f64::from(sy) + 0.5) / f64::from(SAMPLES);
+                let head = (x - 48.0).powi(2) + (y - 37.0).powi(2) < 18_f64.powi(2);
+                let shoulders = (x - 48.0).powi(2) * 2.0 + (y - 92.0).powi(2) < 37_f64.powi(2);
+                let hair = head && y < 30.0 + f64::from(seed % 9);
+                let eye = (36.0..40.0).contains(&y)
+                    && ((40.0..44.0).contains(&x) || (53.0..57.0).contains(&x));
+                let sample = if hair || eye {
+                    [38, 33, 46]
+                } else if head {
+                    [237, 192, 154]
+                } else if shoulders {
+                    base.map(|channel| channel / 2)
+                } else {
+                    base
+                };
+                for channel in 0..3 {
+                    coverage[channel] += u32::from(sample[channel]);
+                }
+            }
+        }
+        let rgb = coverage.map(|value| (value / (SAMPLES * SAMPLES)) as u8);
         *pixel = Rgba8Pixel::new(rgb[0], rgb[1], rgb[2], 255);
     }
     Image::from_rgba8(buffer)

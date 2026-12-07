@@ -20,7 +20,10 @@ const SILENCE_WARNING_SECS: u32 = 4;
 
 const MAX_OPUS: usize = 4000;
 
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "This internal worker receives independent device, stream, and policy controls."
+)]
 pub(in crate::audio) fn run(
     device: cpal::Device,
     cfg: AudioConfig,
@@ -209,9 +212,5 @@ fn apply_bitrate(
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__pipeline__capture__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/audio/pipeline/capture/tests.rs"]
+mod tests;

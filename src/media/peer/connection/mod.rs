@@ -180,9 +180,5 @@ fn error(error: impl std::fmt::Display) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/media__peer__tests.rs"
-    ));
-}
+#[path = "../../../../tests/unit/media/peer/tests.rs"]
+mod tests;

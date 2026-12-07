@@ -81,12 +81,8 @@ impl VideoFrame {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/media__policy__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/media/policy/tests.rs"]
+mod tests;
 
 /// One bounded independent PCM source, ready for an Opus track.
 #[derive(Clone, Debug)]

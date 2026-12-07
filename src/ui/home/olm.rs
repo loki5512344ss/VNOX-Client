@@ -288,5 +288,5 @@ pub(in crate::ui) fn process_olm_event(ui: &mut UiState, event: &NetEvent) {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/olm_ui.rs"]
+#[path = "../../../tests/unit/olm/ui/tests/mod.rs"]
 mod olm_tests;

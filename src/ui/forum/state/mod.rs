@@ -215,5 +215,5 @@ fn valid_body(value: &str) -> bool {
             .any(|c| bidi_or_control(c) && c != '\n' && c != '\t')
 }
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__forum__state__tests.rs"]
+#[path = "../../../../tests/unit/ui/forum/state/tests.rs"]
 mod tests;

@@ -65,5 +65,5 @@ pub fn select(ui: &mut UiState, input_index: usize, output_index: usize) {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__devices__tests.rs"]
+#[path = "../../../tests/unit/ui/devices/tests.rs"]
 mod tests;

@@ -270,5 +270,5 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
     }
 }
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__appearance__bindings__font_tests.rs"]
+#[path = "../../../../tests/unit/ui/appearance/bindings/font_tests.rs"]
 mod font_tests;

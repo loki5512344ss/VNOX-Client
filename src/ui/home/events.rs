@@ -3,7 +3,9 @@ use vnox_client::proto::types::NetEvent;
 pub(in crate::ui) fn social_handle(ui: &mut UiState, event: NetEvent) {
     match event {
         NetEvent::GuildAuditLog { .. } => {}
-        NetEvent::GuildMemberList { .. } => {}
+        NetEvent::GuildMemberList { guild_id, members } => {
+            ui.guild_members.insert(guild_id, members);
+        }
         NetEvent::GuildRoleList { .. } => {}
         NetEvent::BlockList { blocked } => {
             ui.blocked_users = blocked;
@@ -35,6 +37,7 @@ pub(in crate::ui) fn social_handle(ui: &mut UiState, event: NetEvent) {
             ui.active_guild_id = Some(guild_id);
         }
         NetEvent::GuildDeleted { guild_id } => {
+            ui.guild_members.remove(&guild_id);
             ui.guilds.retain(|g| g.guild_id != guild_id);
             if ui.active_guild_id.as_deref() == Some(&guild_id) {
                 ui.active_guild_id = None;

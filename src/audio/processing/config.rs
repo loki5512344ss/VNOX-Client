@@ -206,9 +206,5 @@ pub fn resample_rate(input: &[f32], from_hz: u32, to_hz: u32) -> Vec<f32> {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__config__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/audio/config/tests.rs"]
+mod tests;

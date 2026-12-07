@@ -89,6 +89,10 @@ pub(in crate::ui) fn handle(ui: &mut UiState, net: &NetHandle, event: NetEvent) 
                 let net = net.clone();
                 let ch_id = channel_id;
                 tokio::spawn(async move {
+                    if let Some(guild_id) = guild_id {
+                        net.send(NetCommand::GuildMemberListFetch { guild_id })
+                            .await;
+                    }
                     net.send(NetCommand::ReadReceipt {
                         channel_id: ch_id,
                         last_read_message_id: uuid::Uuid::new_v4().to_string(),

@@ -259,9 +259,5 @@ impl BroadcastManager {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/media__broadcast__tests.rs"
-    ));
-}
+#[path = "../../../../tests/unit/media/broadcast/tests.rs"]
+mod tests;

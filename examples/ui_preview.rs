@@ -4,14 +4,21 @@
 mod cli;
 #[path = "ui_preview/fixtures.rs"]
 mod fixtures;
-#[path = "ui_preview/navigation.rs"]
+#[path = "../src/ui/chat/models/members/groups.rs"]
+mod member_groups;
+#[path = "ui_preview/navigation/mod.rs"]
 mod navigation;
 use generated as tile_types;
 #[path = "../src/ui/voice_background/mod.rs"]
 mod voice_background;
 
 // Slint emits internal unwrap/panic/todo calls; exceptions cover generated code only.
-#[allow(clippy::unwrap_used, clippy::panic, clippy::todo)]
+#[allow(
+    clippy::unwrap_used,
+    clippy::panic,
+    clippy::todo,
+    reason = "Slint generated code contains internal unwrap, panic, and todo calls."
+)]
 mod generated {
     slint::include_modules!();
 }

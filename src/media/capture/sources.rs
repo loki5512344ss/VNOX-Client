@@ -123,9 +123,5 @@ pub async fn audio_sources() -> Result<Vec<AudioSource>, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/media__sources__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/media/sources/tests.rs"]
+mod tests;

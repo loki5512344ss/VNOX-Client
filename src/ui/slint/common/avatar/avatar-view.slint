@@ -11,18 +11,16 @@ export component AvatarView inherits Rectangle {
     in property <string> presence;
     // Draws a highlight ring around the avatar, used for the person currently speaking.
     in property <bool> speaking;
-    private property <length> ring-width: root.speaking ? Math.max(2px, root.width * 0.025) : 1px;
+    private property <length> ring-width: root.speaking ? Math.max(2px, root.width * 0.025) : 0px;
     private property <length> content-inset: root.ring-width + (root.speaking ? Math.max(2px, root.width * 0.02) : 0px);
     width: 34px; height: 34px;
     border-radius: self.width / 2;
-    background: root.mask;
-    clip: true;
+    background: transparent;
     Rectangle {
         x: root.content-inset; y: root.content-inset;
         width: parent.width - 2 * root.content-inset; height: parent.height - 2 * root.content-inset;
         border-radius: self.width / 2;
         background: root.initials-fill;
-        clip: true;
         if root.has-source : Image { source: root.source; width: parent.width; height: parent.height; image-fit: cover; }
         if !root.has-source : Text { text: root.initials; color: root.initials-ink; font-size: Math.max(11px, root.width * 0.38); font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
         // Mask the same inset circle on software renderers, using the actual card brush.
@@ -34,10 +32,11 @@ export component AvatarView inherits Rectangle {
         }
     }
     // Paint the single ring after the software mask so its diagonal edges stay intact.
-    Rectangle {
-        width: parent.width; height: parent.height;
-        border-radius: self.width / 2;
-        border-width: root.ring-width;
-        border-color: root.speaking ? Theme.success : Theme.avatar-ring;
+    if root.speaking : Path {
+        x: root.ring-width / 2; y: root.ring-width / 2;
+        width: parent.width - root.ring-width; height: parent.height - root.ring-width;
+        viewbox-width: 320; viewbox-height: 320;
+        commands: "M320 160 A160 160 0 1 0 0 160 A160 160 0 1 0 320 160Z";
+        fill: transparent; stroke: Theme.success; stroke-width: root.ring-width;
     }
 }

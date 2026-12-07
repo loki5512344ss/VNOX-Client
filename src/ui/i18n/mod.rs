@@ -226,5 +226,5 @@ pub fn wire(window: &super::slint::MainWindow, persist: bool) {
         });
 }
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__i18n__mod__tests.rs"]
+#[path = "../../../tests/unit/ui/i18n/mod/tests.rs"]
 mod tests;

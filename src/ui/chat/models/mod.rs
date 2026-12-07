@@ -1,8 +1,15 @@
 pub(in crate::ui) mod members;
 pub(in crate::ui) mod messages;
+use crate::ui::slint as local_types;
+pub(crate) use members::groups::{bucket as member_bucket, groups as member_groups};
+mod local_actions;
 
 /// Install native message callbacks; preview windows use the same bindings.
-pub fn wire(window: &crate::ui::slint::MainWindow) {
+pub fn wire(
+    window: &crate::ui::slint::MainWindow,
+    current_draft: impl Fn() -> slint::SharedString + 'static,
+) {
+    local_actions::wire(window, current_draft);
     use slint::ComponentHandle;
     let chat = window.global::<crate::ui::slint::ChatState>();
     chat.on_dm_quote(|content| {

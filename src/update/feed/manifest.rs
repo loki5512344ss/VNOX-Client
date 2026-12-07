@@ -91,17 +91,9 @@ pub fn parse_version(text: &str) -> Result<Version, UpdateError> {
 }
 
 #[cfg(test)]
-pub(crate) mod test_support {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__manifest__test_support.rs"
-    ));
-}
+#[path = "../../../tests/unit/update/manifest/test_support.rs"]
+pub(crate) mod test_support;
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__manifest__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/update/manifest/tests.rs"]
+mod tests;

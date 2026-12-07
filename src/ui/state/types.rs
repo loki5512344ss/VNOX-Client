@@ -130,6 +130,7 @@ pub struct UiState {
     pub channel_admin: crate::ui::dialogs::server::channels::AdminState,
 
     pub guilds: Vec<super::GuildState>,
+    pub guild_members: HashMap<String, Vec<crate::proto::payloads::GuildMemberInfoPayload>>,
     pub active_guild_id: Option<String>,
 
     pub presences: HashMap<String, crate::proto::types::PresenceInfo>,

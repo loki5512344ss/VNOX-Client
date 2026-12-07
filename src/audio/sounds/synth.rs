@@ -156,9 +156,5 @@ pub fn render(event: SoundEvent) -> &'static [f32] {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__sounds__synth__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/audio/sounds/synth/tests.rs"]
+mod tests;

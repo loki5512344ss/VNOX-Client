@@ -196,17 +196,9 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
 }
 
 #[cfg(test)]
-mod profile_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__internal__dispatch__channel__profile_tests.rs"
-    ));
-}
+#[path = "../../../../../tests/unit/net/internal/dispatch/channel/profile_tests.rs"]
+mod profile_tests;
 
 #[cfg(test)]
-mod channel_edit_tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__internal__dispatch__channel__channel_edit_tests.rs"
-    ));
-}
+#[path = "../../../../../tests/unit/net/internal/dispatch/channel/channel_edit_tests.rs"]
+mod channel_edit_tests;

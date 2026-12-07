@@ -149,5 +149,5 @@ pub fn refresh_language(window: &MainWindow) {
 }
 
 #[cfg(test)]
-#[path = "../../../../../tests/unit/ui__chat_media__tests.rs"]
+#[path = "../../../../../tests/unit/ui/chat_media/tests.rs"]
 mod tests;

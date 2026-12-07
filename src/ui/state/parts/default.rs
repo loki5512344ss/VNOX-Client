@@ -67,6 +67,7 @@ impl Default for UiState {
             connection: Default::default(),
 
             guilds: Vec::new(),
+            guild_members: HashMap::new(),
             active_guild_id: None,
             presences: Default::default(),
             friends: Vec::new(),

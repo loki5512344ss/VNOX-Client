@@ -197,5 +197,5 @@ fn to_ui_image(image: &DynamicImage) -> slint::Image {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__avatar__crop__tests.rs"]
+#[path = "../../../tests/unit/ui/avatar/crop/tests.rs"]
 mod tests;

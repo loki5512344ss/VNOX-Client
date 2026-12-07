@@ -2,6 +2,7 @@ import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
 import { Theme } from "../../common/theme/theme.slint";
 import { SessionState } from "../../app/session-state.slint";
 import { NavState } from "../nav-state.slint";
+import { NodeBadge } from "node-badge.slint";
 
 export component ServerRail inherits Rectangle {
     width: 64px;
@@ -12,9 +13,9 @@ export component ServerRail inherits Rectangle {
         padding: 10px; spacing: 10px;
         home := ActionButton { text: @tr("Home"); icon: "house"; width: 44px; height: 44px; active: NavState.show-dms; clicked => { NavState.show-home-view(); } }
         Rectangle { height: 1px; background: Theme.line-soft; }
-        ActionButton { text: "V"; tooltip: SessionState.node-name != "" ? SessionState.node-name : @tr("Current node"); width: 44px; height: 44px; active: !NavState.show-dms && NavState.active-guild-idx < 0; clicked => { NavState.guild-selected(-1); } }
-        for guild[index] in NavState.guilds: ActionButton {
-            text: guild.short_name; tooltip: guild.name; width: 44px; height: 44px;
+        NodeBadge { name: SessionState.node-name != "" ? SessionState.node-name : @tr("Current node"); initials: SessionState.node-initials; active: !NavState.show-dms && NavState.active-guild-idx < 0; clicked => { NavState.guild-selected(-1); } }
+        for guild[index] in NavState.guilds: NodeBadge {
+            initials: guild.short_name; name: guild.name;
             active: guild.selected && !NavState.show-dms;
             clicked => { NavState.guild-selected(index); }
         }

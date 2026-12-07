@@ -156,9 +156,5 @@ impl ReplayWindow {
     }
 }
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__voice__mod__tests.rs"
-    ));
-}
+#[path = "../../../../tests/unit/net/voice/mod/tests.rs"]
+mod tests;

@@ -100,5 +100,5 @@ fn in_current_voice_room(ui: &UiState, channel_id: &str) -> bool {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__sounds__tests.rs"]
+#[path = "../../../tests/unit/ui/sounds/tests.rs"]
 mod tests;

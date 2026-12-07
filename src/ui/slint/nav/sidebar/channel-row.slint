@@ -18,6 +18,7 @@ export component ChannelRow inherits Rectangle {
     callback clicked();
     callback context-menu(float, float);
     private property <bool> context-click;
+    private property <brush> avatar-backdrop: selected ? Theme.selected : touch.has-hover ? Theme.bg-hover : Theme.bg-surface;
     height: root.visible ? (root.category ? 28px : 32px) : 0px;
     border-radius: 6px;
     background: selected ? Theme.selected : touch.has-hover ? Theme.bg-hover : transparent;
@@ -38,10 +39,10 @@ export component ChannelRow inherits Rectangle {
         padding-left: root.indented ? 16px : 8px; padding-right: 8px; spacing: 8px;
         if root.avatar-text != "" : Rectangle {
             width: 24px; height: 24px; y: (parent.height - self.height) / 2;
-            AvatarView { width: parent.width; height: parent.height; source: root.avatar; has-source: root.has-avatar; initials: root.avatar-text; mask: root.background; }
-            PresenceDot { x: parent.width - self.width + 2px; y: parent.height - self.height + 2px; presence: root.presence; ring: root.background; }
+            AvatarView { width: parent.width; height: parent.height; source: root.avatar; has-source: root.has-avatar; initials: root.avatar-text; mask: root.avatar-backdrop; }
+            PresenceDot { x: parent.width - self.width + 2px; y: parent.height - self.height + 2px; presence: root.presence; ring: root.avatar-backdrop; }
         }
-        if root.avatar-text == "" : Symbol { kind: root.category ? (root.collapsed ? "plus" : "minus") : root.symbol; ink: root.selected ? Theme.text-primary : Theme.text-muted; width: 18px; height: 18px; y: (parent.height - self.height) / 2; }
+        if root.avatar-text == "" : Symbol { kind: root.category ? (root.collapsed ? "chevron-right" : "chevron-down") : root.symbol; ink: root.selected ? Theme.text-primary : Theme.text-muted; width: 18px; height: 18px; y: (parent.height - self.height) / 2; }
         Text { text: root.label; font-weight: root.category || root.unread > 0 ? 600 : 400; color: root.selected || root.unread > 0 ? Theme.text-primary : Theme.text-secondary; font-size: root.category ? 12px : 15px; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
         if root.unread > 0 : Rectangle {
             width: 24px; height: 24px; y: (parent.height - self.height) / 2;

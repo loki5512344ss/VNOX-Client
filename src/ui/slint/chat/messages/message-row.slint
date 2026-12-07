@@ -5,8 +5,10 @@ import { AvatarView } from "../../common/avatar/avatar-view.slint";
 import { Theme } from "../../common/theme/theme.slint";
 import { ReactionItem, MessageItem } from "../../common/types/structs.slint";
 import { ChatState } from "../chat-state.slint";
+import { HomeState } from "../../home/home-state.slint";
 import { SelectableText } from "../../common/atoms/input/selectable-text.slint";
 import { ContextMenu } from "../../common/atoms/overlay/context-menu.slint";
+import { MessageTools } from "message-tools.slint";
 
 component QuickReaction inherits Rectangle {
     in property <image> glyph;
@@ -40,11 +42,11 @@ component ReactionChip inherits Rectangle {
         }
     }
     height: 24px;
-    width: content.preferred-width + 16px;
+    width: content.preferred-width;
     border-radius: 12px;
     background: root.reaction.mine ? Theme.accent.with-alpha(0.18) : touch.has-hover ? Theme.bg-hover : Theme.bg-interactive;
     border-width: 1px;
-    border-color: root.reaction.mine ? Theme.accent : Theme.line;
+    border-color: root.reaction.mine ? Theme.accent : transparent;
     accessible-role: button;
     accessible-label: root.reaction.emoji;
     content := HorizontalLayout {
@@ -65,6 +67,7 @@ export component MessageRow inherits Rectangle {
     private property <length> menu-x: 0px;
     private property <length> menu-y: 0px;
     private property <bool> copied: false;
+    private property <string> tools-mode;
     private property <int> reaction-index: -1;
     private property <bool> text-selected: message-text.has-selection;
     private property <bool> text-focused: message-text.has-focus;
@@ -80,6 +83,7 @@ export component MessageRow inherits Rectangle {
     min-height: row-content.min-height + (root.message.date_label != "" ? 32px : 0px);
     preferred-height: row-content.preferred-height + (root.message.date_label != "" ? 32px : 0px);
     vertical-stretch: 0;
+    private property <brush> avatar-backdrop: row-touch.has-hover || row-focus.has-focus || root.text-focused ? Theme.bg-hover : Theme.bg-base;
     background: row-touch.has-hover || row-focus.has-focus || root.text-focused ? Theme.bg-hover : transparent;
     public function show-menu() { message-menu.show(); }
     row-focus := FocusScope { focus-on-click: false; key-pressed(event) => {
@@ -117,8 +121,9 @@ export component MessageRow inherits Rectangle {
                 x: 0px; y: 0px;
                 width: 36px; height: 36px; visible: root.message.show_author;
                 source: root.message.avatar; has-source: root.message.has_avatar;
-                initials: root.message.avatar_text; mask: root.background;
+                initials: root.message.avatar_text; mask: root.avatar-backdrop;
                 }
+                TouchArea { visible: root.message.show_author; width: 36px; height: 36px; clicked => { HomeState.open-profile(root.message.sender_id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } }
                 if !root.message.show_author && (row-touch.has-hover || root.text-focused) : Text { x: 0px; y: 0px; text: root.message.timestamp; color: Theme.text-muted; font-size: 11px; overflow: elide; width: parent.width; }
             }
             VerticalLayout {
@@ -132,7 +137,10 @@ export component MessageRow inherits Rectangle {
                 }
                 if root.message.show_author : HorizontalLayout {
                     spacing: 9px;
-                    Text { text: root.message.sender_name; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; overflow: elide; vertical-alignment: center; }
+                    Text {
+                        text: root.message.sender_name; color: Theme.accent; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; overflow: elide; vertical-alignment: center;
+                        TouchArea { clicked => { HomeState.open-profile(root.message.sender_id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } }
+                    }
                     Text { text: root.message.timestamp + (root.message.edited ? @tr(" · edited") : ""); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.6875); vertical-alignment: center; }
                     Rectangle { horizontal-stretch: 1; }
                 }
@@ -148,6 +156,15 @@ export component MessageRow inherits Rectangle {
                     leave-text(value) => { root.leave-text(value); }
                     copied => { root.copied = true; }
                 }
+                if ChatState.unread-message-id == root.message.message_id && root.message.message_id != "" : Text { text: @tr("Unread from here · this device"); color: Theme.danger; font-size: 11px; }
+                if ChatState.local-message-status != "" && (row-touch.has-hover || root.menu-open) : Text {
+                    text: ChatState.local-message-status == "bookmark-removed" ? @tr("Bookmark removed") :
+                        ChatState.local-message-status == "bookmarked" ? @tr("Message bookmarked for this session") :
+                        ChatState.local-message-status == "unread-cleared" ? @tr("Unread marker cleared") :
+                        ChatState.local-message-status == "unread" ? @tr("Marked unread on this device") :
+                        ChatState.local-message-status == "forward" ? @tr("Forward added to your draft; review and send") : "";
+                    color: Theme.text-muted; font-size: 11px; wrap: word-wrap;
+                }
                 for link in root.message.links : ActionButton {
                     text: @tr("Open link"); icon: "external-link"; labeled: true;
                     tooltip: link; quiet: true;
@@ -162,6 +179,7 @@ export component MessageRow inherits Rectangle {
                         width: Math.min(300px, parent.width); height: parent.height;
                         image-fit: contain;
                     }
+                    if root.message.media_animated : Rectangle { x: 8px; y: 8px; width: 34px; height: 20px; border-radius: 4px; background: #000000aa; Text { text: "GIF"; color: white; font-size: 11px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; } }
                 }
                 if root.message.media_status != "" : Text {
                     text: root.message.media_status; color: Theme.text-muted;
@@ -187,6 +205,7 @@ export component MessageRow inherits Rectangle {
                         moved(delta) => { root.reaction-index = Math.mod(index + delta + root.message.reactions.length, root.message.reactions.length); }
                         dismissed => { root.reaction-index = -1; row-focus.focus(); }
                     }
+                    if root.can-mutate : ActionButton { text: @tr("Add reaction"); icon: "smile-plus"; quiet: true; height: 24px; width: 28px; clicked => { reaction-popup.show(); } }
                 }
             }
             Rectangle { horizontal-stretch: 1; }
@@ -215,20 +234,29 @@ export component MessageRow inherits Rectangle {
         close-policy: PopupClosePolicy.close-on-click-outside;
         width: Math.max(280px, 280px * Theme.scale); height: menu.height;
         x: Math.clamp(root.menu-x, 0px, Math.max(0px, root.width - self.width));
-        y: Math.clamp(root.menu-y, 8px - root.absolute-position.y, root.menu-bottom - root.absolute-position.y - self.height - 8px);
+        y: Math.clamp(root.menu-y, 8px - root.absolute-position.y, Math.max(8px - root.absolute-position.y, root.menu-bottom - root.absolute-position.y - self.height - 8px));
         menu := ContextMenu {
+            quick-reactions: root.can-mutate;
+            menu-height-limit: Math.max(64px, root.menu-bottom - 16px);
+            quick-picked(glyph) => { message-menu.close(); root.react(root.message.message_id, glyph); }
             private property <bool> selected-text: root.text-selected;
             private property <bool> mutable: root.can-mutate;
             actions: ChatState.message-menu-actions([
-                { text: ChatState.message-actions(root.message.is_own, root.is-dm, self.selected-text, root.actions-enabled).reply ? @tr("Reply") : "", icon: "reply", action: "reply", danger: false },
                 { text: self.mutable ? @tr("Add reaction") : "", icon: "smile-plus", action: "react", danger: false },
+                { text: root.message.reactions.length > 0 ? @tr("Show reactions") : "", icon: "users", action: "reaction-people", danger: false },
                 { text: self.mutable && root.message.is_own ? @tr("Edit") : "", icon: "pencil", action: "edit", danger: false },
+                { text: ChatState.message-actions(root.message.is_own, root.is-dm, self.selected-text, root.actions-enabled).reply ? @tr("Reply") : "", icon: "reply", action: "reply", danger: false },
+                { text: root.actions-enabled && root.message.content != "" ? @tr("Forward") : "", icon: "reply", action: "forward", danger: false },
                 { text: @tr("Copy text"), icon: "clipboard", action: "copy", danger: false },
                 { text: self.selected-text ? @tr("Copy selected") : "", icon: "clipboard", action: "selection", danger: false },
                 { text: root.first-link != "" ? @tr("Copy link") : "", icon: "clipboard", action: "link-copy", danger: false },
                 { text: root.first-link != "" ? @tr("Open link") : "", icon: "external-link", action: "link-open", danger: false },
                 { text: @tr("Select all"), icon: "clipboard", action: "select", danger: false },
-                { text: self.mutable && root.message.is_own ? @tr("Delete") : "", icon: "trash-2", action: "delete", danger: true }
+                { text: @tr("Toggle bookmark"), icon: "pin", action: "bookmark", danger: false },
+                { text: @tr("Saved messages"), icon: "pin", action: "bookmarks", danger: false },
+                { text: @tr("Mark unread locally"), icon: "messages-square", action: "unread", danger: false },
+                { text: self.mutable && root.message.is_own ? @tr("Delete") : "", icon: "trash-2", action: "delete", danger: true },
+                { text: @tr("Copy ID"), icon: "clipboard", action: "copy-id", danger: false }
             ]);
             dismissed => { message-menu.close(); }
             chosen(action) => {
@@ -242,18 +270,27 @@ export component MessageRow inherits Rectangle {
                 if action == "react" { reaction-popup.show(); }
                 if action == "edit" { root.edit-msg(root.message.message_id); }
                 if action == "delete" { root.delete-msg(root.message.message_id); }
+                if action == "copy-id" { message-text.copy-value(root.message.message_id); }
+                if action == "bookmark" || action == "unread" { ChatState.local-message-action(action, root.message); }
+                if action == "bookmarks" || action == "reaction-people" || action == "forward" { root.tools-mode = action; saved-popup.show(); }
             }
         }
     }
     reaction-popup := PopupWindow {
         close-policy: PopupClosePolicy.close-on-click-outside;
         width: 336px; height: 320px;
-        x: root.width - self.width - 16px;
-        y: root.absolute-position.y > 420px ? -self.height - 4px : 38px;
+        x: Math.max(0px, root.width - self.width - 16px);
+        y: Math.clamp(38px, 8px - root.absolute-position.y, Math.max(8px - root.absolute-position.y, root.menu-bottom - root.absolute-position.y - self.height - 8px));
         reaction-picker := EmojiPicker {
             reaction-mode: true;
             dismissed => { reaction-popup.close(); }
             picked(glyph) => { reaction-popup.close(); root.react(root.message.message_id, glyph); }
         }
+    }
+    saved-popup := PopupWindow {
+        width: 320px; height: 260px;
+        x: Math.max(0px, root.width - self.width - 16px);
+        y: Math.clamp(0px, 8px - root.absolute-position.y, Math.max(8px - root.absolute-position.y, root.menu-bottom - root.absolute-position.y - self.height - 8px));
+        MessageTools { message: root.message; mode: root.tools-mode; dismissed => { saved-popup.close(); } }
     }
 }

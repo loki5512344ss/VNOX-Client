@@ -117,9 +117,5 @@ fn play_once(mono_48k: &[f32], device_id: &str) -> Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/audio__sounds__player__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/audio/sounds/player/tests.rs"]
+mod tests;

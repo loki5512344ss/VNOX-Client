@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Structural guardrails. Requires Bash, find and Perl (including in CI).
 # VNOX_MAX_FILE_LINES=300, VNOX_MAX_FILES_PER_DIR=4,
-# VNOX_STRUCTURE_MODE=warn (or error to fail on violations).
+# VNOX_STRUCTURE_MODE=error (or warn for an explicit diagnostic-only run).
 set -euo pipefail
 
 export VNOX_MAX_FILE_LINES="${VNOX_MAX_FILE_LINES:-300}"
 export VNOX_MAX_FILES_PER_DIR="${VNOX_MAX_FILES_PER_DIR:-4}"
-export VNOX_STRUCTURE_MODE="${VNOX_STRUCTURE_MODE:-warn}"
+export VNOX_STRUCTURE_MODE="${VNOX_STRUCTURE_MODE:-error}"
 if [[ ! "$VNOX_MAX_FILE_LINES" =~ ^[1-9][0-9]*$ || ! "$VNOX_MAX_FILES_PER_DIR" =~ ^[1-9][0-9]*$ ]]; then
     echo 'Structure limits must be positive integers' >&2
     exit 2
@@ -34,7 +34,8 @@ sub report {
     # Escape workflow annotation delimiters, including unusual filenames.
     $file =~ s/%/%25/g; $file =~ s/\r/%0D/g; $file =~ s/\n/%0A/g;
     $file =~ s/:/%3A/g; $file =~ s/,/%2C/g;
-    print "::warning file=$file,line=$line\::$rule: $message\n";
+    my $severity = $ENV{VNOX_STRUCTURE_MODE} eq 'error' ? 'error' : 'warning';
+    print "::$severity file=$file,line=$line\::$rule: $message\n";
 }
 for my $file (sort @ARGV) {
     (my $dir = $file) =~ s{/[^/]+$}{};

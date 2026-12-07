@@ -232,17 +232,9 @@ fn extract_zip(
 }
 
 #[cfg(test)]
-pub(crate) mod test_archives {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__archive__test_archives.rs"
-    ));
-}
+#[path = "../../../tests/unit/update/archive/test_archives.rs"]
+pub(crate) mod test_archives;
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__archive__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/update/archive/tests.rs"]
+mod tests;

@@ -17,7 +17,7 @@ thread_local! {
     static COLORS: std::cell::RefCell<Vec<AvatarColor>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
-fn avatar_color(avatar: &slint::Image, fallback: [u8; 3]) -> [u8; 3] {
+pub(in crate::ui) fn avatar_color(avatar: &slint::Image, fallback: [u8; 3]) -> [u8; 3] {
     if avatar.size().width == 0 {
         return fallback;
     }
@@ -56,7 +56,7 @@ fn color(rgb: [u8; 3]) -> slint::Color {
     slint::Color::from_rgb_u8(rgb[0], rgb[1], rgb[2])
 }
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__voice__palette_tests.rs"]
+#[path = "../../../tests/unit/ui/voice/palette_tests.rs"]
 mod palette_tests;
 pub(in crate::ui) fn sync_voice(window: &MainWindow, state: &UiState, own_user_id: &str) {
     let members: Vec<VoiceMemberItem> = state

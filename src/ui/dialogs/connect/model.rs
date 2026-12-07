@@ -20,6 +20,7 @@ pub(in crate::ui) fn sync_connect(window: &MainWindow, state: &UiState) {
         .map(|bm| BookmarkItem {
             name: SharedString::from(bm.label.as_str()),
             address: SharedString::from(bm.address.as_str()),
+            initials: crate::ui::app::bridge::model::initials(&bm.label),
         })
         .collect();
     replace_model(
@@ -84,6 +85,9 @@ pub(in crate::ui) fn sync_connect(window: &MainWindow, state: &UiState) {
             ));
     }
     if let ConnState::Connected { ref node_name, .. } = state.conn {
+        window
+            .global::<crate::ui::slint::SessionState>()
+            .set_node_initials(crate::ui::app::bridge::model::initials(node_name));
         window
             .global::<crate::ui::slint::SessionState>()
             .set_node_name(SharedString::from(node_name.as_str()));

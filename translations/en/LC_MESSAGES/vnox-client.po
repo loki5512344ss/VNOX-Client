@@ -32,9 +32,6 @@ msgstr "Add an integration"
 msgid "Add by ID"
 msgstr "Add by ID"
 
-msgid "Add friend"
-msgstr "Add friend"
-
 msgid "Add passphrase"
 msgstr "Add passphrase"
 
@@ -101,6 +98,9 @@ msgstr "Blocked"
 msgid "Blocked users"
 msgstr "Blocked users"
 
+msgid "Bookmark removed"
+msgstr "Bookmark removed"
+
 msgid "Broadcast"
 msgstr "Broadcast"
 
@@ -147,6 +147,9 @@ msgstr "Check and download in the background, install on the next start. Never d
 
 msgid "Check for updates"
 msgstr "Check for updates"
+
+msgid "Choose a conversation, review the draft, then send."
+msgstr "Choose a conversation, review the draft, then send."
 
 msgid "Choose a friend or a member of this node."
 msgstr "Choose a friend or a member of this node."
@@ -267,6 +270,9 @@ msgstr "Create webhook"
 
 msgid "Crop photo"
 msgstr "Crop photo"
+
+msgid "Current conversation"
+msgstr "Current conversation"
 
 msgid "Current node"
 msgstr "Current node"
@@ -393,6 +399,15 @@ msgstr "For example: /home/user/themes/my-vnox.css"
 
 msgid "Forget this server"
 msgstr "Forget this server"
+
+msgid "Forward"
+msgstr "Forward"
+
+msgid "Forward added to your draft; review and send"
+msgstr "Forward added to your draft; review and send"
+
+msgid "Forward message"
+msgstr "Forward message"
 
 msgid "Friend ID"
 msgstr "Friend ID"
@@ -535,6 +550,12 @@ msgstr "Loading…"
 msgid "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 msgstr "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 
+msgid "Mark unread locally"
+msgstr "Mark unread locally"
+
+msgid "Marked unread on this device"
+msgstr "Marked unread on this device"
+
 msgid "Master switch, also covers connection and error tones"
 msgstr "Master switch, also covers connection and error tones"
 
@@ -544,6 +565,12 @@ msgstr "Mega-dark"
 msgid "Members"
 msgstr "Members"
 
+msgid "Members — {}"
+msgstr "Members — {}"
+
+msgid "Mention"
+msgstr "Mention"
+
 msgid "Mentions"
 msgstr "Mentions"
 
@@ -552,6 +579,12 @@ msgstr "Message"
 
 msgid "Message actions"
 msgstr "Message actions"
+
+msgid "Message bookmarked for this session"
+msgstr "Message bookmarked for this session"
+
+msgid "Message for {}"
+msgstr "Message for {}"
 
 msgid "Messages"
 msgstr "Messages"
@@ -640,6 +673,9 @@ msgstr "No passphrase"
 msgid "No pending requests"
 msgstr "No pending requests"
 
+msgid "No saved messages yet"
+msgstr "No saved messages yet"
+
 msgid "No saved servers yet."
 msgstr "No saved servers yet."
 
@@ -682,6 +718,9 @@ msgstr "Objects and activities"
 msgid "Off"
 msgstr "Off"
 
+msgid "Offline — {}"
+msgstr "Offline — {}"
+
 msgid "One application"
 msgstr "One application"
 
@@ -693,6 +732,9 @@ msgstr "Online"
 
 msgid "Online friends"
 msgstr "Online friends"
+
+msgid "Online — {}"
+msgstr "Online — {}"
 
 msgid "Only a currently playing application can be selected. If it closes, capture stops without switching sources."
 msgstr "Only a currently playing application can be selected. If it closes, capture stops without switching sources."
@@ -781,6 +823,9 @@ msgstr "Quick colors"
 msgid "RNNoise reduces steady background noise. Compare it with the microphone test."
 msgstr "RNNoise reduces steady background noise. Compare it with the microphone test."
 
+msgid "Reactions · account IDs"
+msgstr "Reactions · account IDs"
+
 msgid "Receive updates here, or send signed channel events to your own service."
 msgstr "Receive updates here, or send signed channel events to your own service."
 
@@ -795,6 +840,9 @@ msgstr "Refresh"
 
 msgid "Reload"
 msgstr "Reload"
+
+msgid "Remove bookmark"
+msgstr "Remove bookmark"
 
 msgid "Remove friend"
 msgstr "Remove friend"
@@ -904,6 +952,12 @@ msgstr "Save passphrase"
 msgid "Save this secret now"
 msgstr "Save this secret now"
 
+msgid "Saved messages"
+msgstr "Saved messages"
+
+msgid "Saved messages · this session"
+msgstr "Saved messages · this session"
+
 msgid "Saved servers"
 msgstr "Saved servers"
 
@@ -975,6 +1029,9 @@ msgstr "Short tones for voice rooms, messages and connection changes. They stay 
 
 msgid "Show all friends"
 msgstr "Show all friends"
+
+msgid "Show reactions"
+msgstr "Show reactions"
 
 msgid "Sign in through browser"
 msgstr "Sign in through browser"
@@ -1078,6 +1135,9 @@ msgstr "This node does not report the user's account. Direct messages are unavai
 msgid "This server does not support forums yet."
 msgstr "This server does not support forums yet."
 
+msgid "Toggle bookmark"
+msgstr "Toggle bookmark"
+
 msgid "Topic title"
 msgstr "Topic title"
 
@@ -1110,6 +1170,12 @@ msgstr "Unmute broadcast"
 
 msgid "Unmute microphone"
 msgstr "Unmute microphone"
+
+msgid "Unread from here · this device"
+msgstr "Unread from here · this device"
+
+msgid "Unread marker cleared"
+msgstr "Unread marker cleared"
 
 msgid "Update automatically"
 msgstr "Update automatically"

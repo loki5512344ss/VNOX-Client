@@ -226,5 +226,5 @@ fn valid_blob(request: &wire::OpaqueBlobRequest) -> bool {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/net__phase1__tests.rs"]
+#[path = "../../../tests/unit/net/phase1/tests/mod.rs"]
 mod tests;

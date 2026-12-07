@@ -89,9 +89,5 @@ pub async fn write(
 pub mod io;
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/net__framing__mod__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/net/framing/mod/tests.rs"]
+mod tests;

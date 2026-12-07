@@ -172,5 +172,5 @@ impl ThemeSpec {
 }
 
 #[cfg(test)]
-#[path = "../../../tests/unit/ui__appearance__mod__tests.rs"]
+#[path = "../../../tests/unit/ui/appearance/mod/tests.rs"]
 mod tests;

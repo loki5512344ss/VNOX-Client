@@ -282,9 +282,5 @@ fn swap_link(_target: &Path, _launcher: &Path) -> Result<(), UpdateError> {
 }
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__layout__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/update/layout/tests.rs"]
+mod tests;

@@ -21,5 +21,5 @@ fn main() -> anyhow::Result<()> {
 }
 
 #[cfg(test)]
-#[path = "../tests/unit/main__ui_smoke.rs"]
+#[path = "../tests/unit/main/ui_smoke/mod.rs"]
 mod ui_smoke;

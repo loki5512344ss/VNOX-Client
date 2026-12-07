@@ -82,17 +82,9 @@ pub fn verify(key: &[u8; 32], message: &[u8], signature: &[u8]) -> Result<(), Up
 }
 
 #[cfg(test)]
-pub(crate) mod test_keys {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__keys__test_keys.rs"
-    ));
-}
+#[path = "../../../tests/unit/update/keys/test_keys.rs"]
+pub(crate) mod test_keys;
 
 #[cfg(test)]
-mod tests {
-    include!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/tests/unit/update__keys__tests.rs"
-    ));
-}
+#[path = "../../../tests/unit/update/keys/tests.rs"]
+mod tests;

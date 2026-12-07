@@ -78,6 +78,7 @@ impl UiState {
     }
 
     pub fn clear_server_conversations(&mut self) {
+        self.guild_members.clear();
         self.save_draft();
         crate::ui::home::olm::cache_olm_drafts(self);
         self.chat_input.clear();
@@ -154,5 +155,5 @@ impl UiState {
 }
 
 #[cfg(test)]
-#[path = "../../../../tests/unit/ui__state__navigation__tests.rs"]
+#[path = "../../../../tests/unit/ui/state/navigation/tests.rs"]
 mod tests;
