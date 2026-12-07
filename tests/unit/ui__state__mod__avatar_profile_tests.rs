@@ -34,3 +34,21 @@ fn central_own_profile_wins_and_logout_removes_own_remote_path() {
     state.central_account = None;
     assert!(state.avatar_path_for("own-device", "own-device").is_none());
 }
+
+#[test]
+fn account_avatar_resolves_cached_device_profile_deterministically() {
+    let mut state = super::UiState::default();
+    state.member_profiles.insert(
+        "device-z".into(),
+        ("account".into(), "/v1/avatars/z".into()),
+    );
+    state.member_profiles.insert(
+        "device-a".into(),
+        ("account".into(), "/v1/avatars/a".into()),
+    );
+    assert_eq!(
+        state.avatar_path_for("account", "own").as_deref(),
+        Some("/v1/avatars/a")
+    );
+    assert!(state.avatar_path_for("missing", "own").is_none());
+}

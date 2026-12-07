@@ -62,14 +62,14 @@ export component ChatPanel inherits Rectangle {
                 if !ChatState.is-dm : Symbol { kind: "hash"; ink: Theme.text-muted; width: Theme.icon-size; height: Theme.icon-size; y: (parent.height - self.height) / 2; }
                 if ChatState.is-dm : Rectangle {
                     width: 24px;
-                    AvatarView { width: 24px; height: 24px; y: (parent.height - self.height) / 2; initials: ChatState.dm-partner-initials; }
+                    AvatarView { width: 24px; height: 24px; y: (parent.height - self.height) / 2; source: ChatState.dm-partner-avatar; has-source: ChatState.dm-partner-has-avatar; initials: ChatState.dm-partner-initials; mask: Theme.bg-surface; }
                     PresenceDot { x: 16px; y: parent.height / 2 + 4px; presence: ChatState.dm-partner-presence; }
                     TouchArea { clicked => { HomeState.show-profile(ChatState.dm-partner-id); } }
                 }
                 Text { text: ChatState.is-dm ? ChatState.dm-partner-name : NavState.active-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; overflow: elide; vertical-alignment: center; }
                 if ChatState.is-dm : Text { text: ChatState.dm-partner-status; color: Theme.text-muted; vertical-alignment: center; font-size: 12px; }
-                if ChatState.is-dm : HorizontalLayout {
-                    alignment: center;
+                if ChatState.is-dm : VerticalLayout {
+                    alignment: center; horizontal-stretch: 0;
                     ActionButton {
                         text: ChatState.dm-key-warning != "" ? @tr("Encryption needs attention") : ChatState.e2ee-enabled ? @tr("End-to-end encrypted") : @tr("Preparing encryption…");
                         icon: "shield-check"; quiet: true; danger: ChatState.dm-key-warning != "";

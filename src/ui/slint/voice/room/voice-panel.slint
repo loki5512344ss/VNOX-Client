@@ -8,6 +8,7 @@ import { SettingsState } from "../../settings/settings-state.slint";
 import { VoiceState } from "../voice-state.slint";
 import { BroadcastList } from "broadcast-list.slint";
 import { NavState } from "../../nav/nav-state.slint";
+import { TileBackgroundSettings } from "../../settings/pages/personal/background/tile-background-settings.slint";
 
 component RoundControl inherits Rectangle {
     in property <string> icon;
@@ -45,26 +46,64 @@ component ParticipantCard inherits Rectangle {
     in property <VoiceMemberItem> member;
     in property <image> own-avatar;
     in property <bool> has-own-avatar;
+    private property <bool> light-theme: Theme.bg-base.red + Theme.bg-base.green + Theme.bg-base.blue > 382;
+    private property <bool> custom: root.member.is_own && VoiceState.background-mode != "auto";
+    private property <bool> custom-image: root.member.is_own && VoiceState.background-mode == "image";
+    private property <color> tile-color: root.custom && !root.custom-image ? VoiceState.background-color : root.light-theme ? root.member.tile_light : root.member.tile_dark;
+    private property <color> label-color: root.custom-image ? #f2f0f5 : root.custom ? VoiceState.background-label-color : Theme.text-primary;
+    private property <image> avatar-source: root.member.is_own && root.has-own-avatar ? root.own-avatar : root.member.avatar;
+    callback show-background-menu();
     accessible-role: groupbox;
     accessible-label: root.member.nickname + ", " + (root.member.speaking ? @tr("Speaking") : @tr("In voice"));
     border-radius: 16px;
-    background: Theme.bg-elevated;
+    background: root.tile-color;
+    clip: true;
     border-width: root.member.speaking ? 3px : 1px;
     border-color: root.member.speaking ? Theme.success : Theme.border;
     private property <length> avatar-size: Math.max(56px, Math.min(128px, root.height * 0.42));
+    if root.custom-image : Image { source: VoiceState.background-image; width: parent.width; height: parent.height; image-fit: cover; }
+    if root.custom-image : Rectangle { width: parent.width; height: parent.height; background: #00000099; }
     VerticalLayout {
         padding: 18px; spacing: 10px; alignment: center;
         HorizontalLayout {
             alignment: center;
             AvatarView {
                 width: root.avatar-size; height: root.avatar-size;
-                source: root.member.avatar; has-source: root.member.has_avatar;
-                initials: root.member.avatar_text; mask: Theme.bg-elevated;
+                source: root.custom-image ? VoiceState.circular-avatar(root.avatar-source) : root.avatar-source;
+                has-source: root.member.is_own ? root.has-own-avatar || root.member.has_avatar : root.member.has_avatar;
+                initials: root.member.avatar_text; mask: root.custom-image ? transparent : root.tile-color;
+                initials-fill: root.member.initials_color; initials-ink: #ffffff;
                 speaking: root.member.speaking;
             }
         }
-        Text { text: root.member.nickname; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * (root.height > 240px ? 1.125 : 0.9375)); font-weight: 600; horizontal-alignment: center; overflow: elide; }
-        Text { text: root.member.speaking ? @tr("Speaking") : @tr("In voice"); color: root.member.speaking ? Theme.success : Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; }
+        Text { text: root.member.nickname; color: root.label-color; font-size: Math.max(11px, Theme.font-size * (root.height > 240px ? 1.125 : 0.9375)); font-weight: 600; horizontal-alignment: center; overflow: elide; }
+        Text { text: root.member.speaking ? @tr("Speaking") : @tr("In voice"); color: root.custom ? root.label-color : root.member.speaking ? Theme.success : Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; }
+    }
+    if root.member.is_own : TouchArea {
+        clicked => { own-keyboard.focus(); }
+        pointer-event(event) => { if event.button == PointerEventButton.right && event.kind == PointerEventKind.up { own-keyboard.focus(); root.show-background-menu(); } }
+    }
+    own-keyboard := FocusScope {
+        enabled: root.member.is_own;
+        key-pressed(event) => {
+            if root.member.is_own && (event.text == Key.Menu || (event.modifiers.shift && event.text == Key.F10)) { root.show-background-menu(); return accept; }
+            return reject;
+        }
+    }
+    show-background-menu => { if root.member.is_own { background-menu.show(); } }
+    background-menu := PopupWindow {
+        close-policy: PopupClosePolicy.close-on-click-outside;
+        x: 8px; y: 8px; width: 370px; height: contents.preferred-height;
+        Rectangle {
+            background: Theme.bg-elevated; border-radius: 10px; border-width: 1px; border-color: Theme.border;
+            FocusScope {
+                key-pressed(event) => { if event.text == Key.Escape { background-menu.close(); own-keyboard.focus(); return accept; } return reject; }
+            }
+            contents := VerticalLayout {
+                padding: 16px; spacing: 8px;
+                TileBackgroundSettings { }
+            }
+        }
     }
 }
 

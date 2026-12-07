@@ -3,7 +3,7 @@ use slint::{ComponentHandle, SharedString};
 type MainWindow = crate::ui::slint::MainWindow;
 type DmItem = crate::ui::slint::DmItem;
 type GuildItem = crate::ui::slint::GuildItem;
-use crate::ui::app::bridge::model::{initials, replace_model};
+use crate::ui::app::bridge::model::{account_avatar, initials, replace_model};
 pub(in crate::ui) fn sync_sidebar(window: &MainWindow, state: &UiState, own_nickname: &str) {
     crate::ui::dialogs::server::channels::sync(window, state);
     let guild_id = state.active_guild_id.as_deref();
@@ -54,6 +54,12 @@ pub(in crate::ui) fn sync_sidebar(window: &MainWindow, state: &UiState, own_nick
             dm_id: c.dm_id.as_str().into(),
             name: crate::ui::home::display::names::account_name(state, &c.other_account_id).into(),
             unread: c.unread_count.min(i32::MAX as u32) as i32,
+            has_avatar: account_avatar(state, &c.other_account_id).size().width > 0,
+            avatar: account_avatar(state, &c.other_account_id),
+            avatar_text: initials(&crate::ui::home::display::names::account_name(
+                state,
+                &c.other_account_id,
+            )),
         })
         .collect();
     replace_model(

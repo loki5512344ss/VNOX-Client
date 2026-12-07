@@ -72,11 +72,16 @@ pub fn messages() -> Vec<MessageItem> {
         .map(|(index, text)| {
             let author = if index == 2 { 1 } else { index % authors.len() };
             let (name, initials) = authors[author];
+            let member = super::members()
+                .into_iter()
+                .find(|member| member.nickname == name);
             let mut message = MessageItem {
                 message_id: format!("message-{index}").into(),
                 sender_id: format!("person-{}", [1, 0, 2, 3][author]).into(),
                 sender_name: name.into(),
                 avatar_text: initials.into(),
+                has_avatar: member.as_ref().is_some_and(|member| member.has_avatar),
+                avatar: member.map(|member| member.avatar).unwrap_or_default(),
                 content: text.into(),
                 media_source: text.into(),
                 timestamp: format!("12:{:02}", 20 + index).into(),

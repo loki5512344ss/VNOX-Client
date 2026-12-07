@@ -65,6 +65,9 @@ msgstr "Внешний вид"
 msgid "Apply"
 msgstr "Применить"
 
+msgid "Apply color"
+msgstr "Применить цвет"
+
 msgid "Ask your friend for their ID and paste it above."
 msgstr "Узнайте ID друга и вставьте его выше."
 
@@ -149,6 +152,9 @@ msgstr "Проверить обновления"
 msgid "Choose a friend or a member of this node."
 msgstr "Выберите друга или участника этого узла."
 
+msgid "Choose a local PNG, JPEG, WebP or GIF image up to 16 MB and 4096 × 4096 pixels."
+msgstr "Выберите локальную картинку PNG, JPEG, WebP или GIF размером до 16 МБ и 4096 × 4096 пикселей."
+
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Выбери экран или окно в системном диалоге…"
 
@@ -158,11 +164,17 @@ msgstr "Выберите начальную палитру, затем изме�
 msgid "Choose an image and crop it for your avatar."
 msgstr "Выбери изображение и обрежь его под аватар."
 
+msgid "Choose image..."
+msgstr "Выбрать картинку..."
+
 msgid "Choose photo"
 msgstr "Выбрать фото"
 
 msgid "Choose screen or window"
 msgstr "Выбрать экран или окно"
+
+msgid "Choose tile background image"
+msgstr "Выбрать фон плитки"
 
 msgid "Choose what you share"
 msgstr "Выбери, чем поделиться"
@@ -262,6 +274,9 @@ msgstr "Пока хранится только на этом устройств�
 
 msgid "Custom"
 msgstr "Своя тема"
+
+msgid "Custom color"
+msgstr "Свой цвет"
 
 msgid "Dark"
 msgstr "Тёмная"
@@ -398,6 +413,9 @@ msgstr "Сердце"
 msgid "Hearts and symbols"
 msgstr "Сердца и символы"
 
+msgid "Hex color · #675A91"
+msgstr "Цвет HEX · #675A91"
+
 msgid "Hide secret"
 msgstr "Скрыть секрет"
 
@@ -415,6 +433,9 @@ msgstr "Проверка личности появится позже. Ключ�
 
 msgid "Idle"
 msgstr "Нет на месте"
+
+msgid "Images (PNG, JPEG, WebP, GIF)"
+msgstr "Картинки (PNG, JPEG, WebP, GIF)"
 
 msgid "Import"
 msgstr "Импортировать"
@@ -743,6 +764,9 @@ msgstr "Версия протокола"
 msgid "Push to talk"
 msgstr "Нажми и говори"
 
+msgid "Quick colors"
+msgstr "Готовые цвета"
+
 msgid "RNNoise reduces steady background noise. Compare it with the microphone test."
 msgstr "RNNoise уменьшает постоянный фоновый шум. Сравните звук во время проверки микрофона."
 
@@ -802,6 +826,9 @@ msgstr "Сбросить"
 
 msgid "Reset crop"
 msgstr "Сбросить кадр"
+
+msgid "Reset to Auto"
+msgstr "Сбросить на авто"
 
 msgid "Retry"
 msgstr "Повторить"
@@ -1082,6 +1109,9 @@ msgstr "Обновления"
 msgid "Updates are signed and checked before they are installed. Your profile and data are not touched."
 msgstr "Обновления подписаны и проверяются перед установкой. Профиль и данные не затрагиваются."
 
+msgid "Use a six-digit hex color, for example #675A91."
+msgstr "Введите шестизначный цвет HEX, например #675A91."
+
 msgid "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
 msgstr "Используйте наушники. До 30 секунд вы слышите себя локально. Звук не отправляется в комнату; передача голоса на время проверки приостанавливается."
 
@@ -1100,6 +1130,9 @@ msgstr "Версия и обновления"
 msgid "Video, application audio and your microphone stay separate."
 msgstr "Видео, звук приложения и микрофон передаются отдельно."
 
+msgid "Visible only on this device. Auto uses your avatar colors."
+msgstr "Виден только на этом устройстве. Авто использует цвета вашей аватарки."
+
 msgid "Vnox will ask for your passphrase to unlock your keys on startup."
 msgstr "При запуске Vnox потребуется пароль для доступа к ключам."
 
@@ -1117,6 +1150,9 @@ msgstr "Качество голоса"
 
 msgid "Voice room"
 msgstr "Голосовая комната"
+
+msgid "Voice tile background"
+msgstr "Фон голосовой плитки"
 
 msgid "Volume"
 msgstr "Громкость"
@@ -1165,6 +1201,12 @@ msgstr "Открытый ключ идентифицирует это устро
 
 msgid "Your reply"
 msgstr "Ваш ответ"
+
+msgid "Your saved tile background could not be loaded. Choose a new background or reset to Auto."
+msgstr "Не удалось загрузить сохранённый фон плитки. Выберите новый фон или сбросьте на авто."
+
+msgid "Your tile background could not be saved. Check your configuration folder permissions."
+msgstr "Не удалось сохранить фон плитки. Проверьте права доступа к папке настроек."
 
 msgid "Zoom {}%"
 msgstr "Масштаб {}%"

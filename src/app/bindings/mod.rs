@@ -18,6 +18,7 @@ pub(crate) fn wire_signals(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
     ui::emoji::wire(window);
     ui::dialogs::server::channels::wire(window, state);
     crate::ui::appearance::wire(window, state, !cfg!(test));
+    crate::ui::voice_background::wire(window, !cfg!(test));
     ui::i18n::wire(window, !cfg!(test));
     crate::ui::avatar::wire(window, state, !cfg!(test));
     shell::status_and_draft(window, state);

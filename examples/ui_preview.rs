@@ -6,6 +6,9 @@ mod cli;
 mod fixtures;
 #[path = "ui_preview/navigation.rs"]
 mod navigation;
+use generated as tile_types;
+#[path = "../src/ui/voice_background/mod.rs"]
+mod voice_background;
 
 // Slint emits internal unwrap/panic/todo calls; exceptions cover generated code only.
 #[allow(clippy::unwrap_used, clippy::panic, clippy::todo)]
@@ -30,6 +33,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     vnox_client::fonts::initialize()?;
     let window = MainWindow::new()?;
+    // Native acceptance can opt into persistence inside its isolated HOME.
+    let persist_background =
+        std::env::var("VNOX_PREVIEW_PERSIST_BACKGROUND").is_ok_and(|value| value == "1");
+    voice_background::wire(&window, persist_background);
+    window
+        .global::<generated::SessionState>()
+        .set_own_avatar(fixtures::own_avatar());
+    window
+        .global::<generated::SessionState>()
+        .set_has_avatar(true);
     window
         .global::<generated::SessionState>()
         .set_account_authenticated(true);

@@ -74,6 +74,9 @@ pub(in crate::ui) fn sync_chat(window: &MainWindow, state: &UiState, own_user_id
     let chat = window.global::<crate::ui::slint::ChatState>();
     chat.set_dm_partner_id(partner.into());
     chat.set_dm_partner_initials(crate::ui::app::bridge::model::initials(&name));
+    let partner_avatar = crate::ui::app::bridge::model::account_avatar(state, partner);
+    chat.set_dm_partner_has_avatar(partner_avatar.size().width > 0);
+    chat.set_dm_partner_avatar(partner_avatar);
     chat.set_dm_partner_presence(presence.map_or("", |p| p.status.as_str()).into());
     chat.set_dm_partner_status(
         presence

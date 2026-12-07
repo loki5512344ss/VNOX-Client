@@ -1,6 +1,21 @@
 import { VoiceMemberItem, BroadcastItem } from "../common/types/structs.slint";
 
 export global VoiceState {
+    // Device-local overrides apply only to the current user's tile.
+    in-out property <string> background-mode: "auto";
+    in-out property <color> background-color: #675a91;
+    in-out property <color> background-label-color: #f2f0f5;
+    in-out property <string> background-hex: "#675A91";
+    in-out property <image> background-image;
+    in-out property <string> background-path;
+    in-out property <string> background-error;
+    out property <string> background-picker-title: @tr("Choose tile background image");
+    out property <string> background-picker-filter: @tr("Images (PNG, JPEG, WebP, GIF)");
+    callback background-auto();
+    callback background-set-color(string);
+    callback background-set-image(string);
+    callback background-choose-image();
+    pure callback circular-avatar(image) -> image;
     in-out property <bool> voice-connected;
     in-out property <bool> voice-joining;
     in-out property <[VoiceMemberItem]> voice-members;

@@ -47,3 +47,7 @@ pub(in crate::ui) fn profile_avatar(
         .map(crate::ui::avatar::central::image)
         .unwrap_or_default()
 }
+
+pub(in crate::ui) fn account_avatar(state: &UiState, account: &str) -> slint::Image {
+    profile_avatar(state, account, "")
+}

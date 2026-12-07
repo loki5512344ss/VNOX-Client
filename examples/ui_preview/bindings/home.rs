@@ -46,6 +46,8 @@ pub fn bind(window: &crate::MainWindow) {
         if let Some(person) = person {
             home.set_profile_name(person.nickname);
             home.set_profile_initials(person.avatar_text);
+            home.set_profile_avatar(person.avatar);
+            home.set_profile_has_avatar(person.has_avatar);
             home.set_profile_status(person.status_label);
         }
         home.set_profile_id(id);

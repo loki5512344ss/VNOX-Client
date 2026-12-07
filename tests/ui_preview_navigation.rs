@@ -103,6 +103,43 @@ fn friends_tabs_change_the_visible_selection() {
 }
 
 #[test]
+fn dm_header_keeps_the_selected_person_avatar_and_initials_fallback() {
+    let window = window();
+    navigation::show(&window, cli::Screen::Dm);
+    let chat = window.global::<generated::ChatState>();
+    let maya = fixtures::members().remove(1);
+    assert_eq!(chat.get_dm_partner_name(), maya.nickname);
+    assert!(chat.get_dm_partner_has_avatar());
+    assert_eq!(
+        chat.get_dm_partner_avatar()
+            .to_rgba8()
+            .expect("header pixels")
+            .as_slice(),
+        maya.avatar.to_rgba8().expect("member pixels").as_slice()
+    );
+    for person in fixtures::friends() {
+        window
+            .global::<generated::HomeState>()
+            .invoke_start_dm(person.user_id.clone());
+        assert_eq!(chat.get_dm_partner_id(), person.user_id);
+        assert_eq!(chat.get_dm_partner_name(), person.nickname);
+        assert_eq!(chat.get_dm_partner_initials(), person.avatar_text);
+        assert_eq!(chat.get_dm_partner_has_avatar(), person.has_avatar);
+        if person.has_avatar {
+            assert_eq!(
+                chat.get_dm_partner_avatar()
+                    .to_rgba8()
+                    .expect("header pixels")
+                    .as_slice(),
+                person.avatar.to_rgba8().expect("friend pixels").as_slice()
+            );
+        } else {
+            assert_eq!(chat.get_dm_partner_avatar().size().width, 0);
+        }
+    }
+}
+
+#[test]
 fn cli_forum_selects_its_channel_instead_of_general() {
     let window = window();
     let screen = cli::parse(["--screen".into(), "forum".into()])

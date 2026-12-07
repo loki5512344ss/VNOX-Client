@@ -68,7 +68,7 @@ fn shield_is_icon_only_and_keeps_encryption_details() {
         }
         panic!("unclosed component: {marker}");
     }
-    let dm = body(CHAT, "if ChatState.is-dm : HorizontalLayout {");
+    let dm = body(CHAT, "if ChatState.is-dm : VerticalLayout {");
     let shield = body(dm, "ActionButton {");
     let shield: String = shield.split_whitespace().collect();
     assert!(shield.contains("icon:\"shield-check\";"));

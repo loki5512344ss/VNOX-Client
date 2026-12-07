@@ -65,6 +65,9 @@ msgstr "Appearance"
 msgid "Apply"
 msgstr "Apply"
 
+msgid "Apply color"
+msgstr "Apply color"
+
 msgid "Ask your friend for their ID and paste it above."
 msgstr "Ask your friend for their ID and paste it above."
 
@@ -148,6 +151,9 @@ msgstr "Check for updates"
 msgid "Choose a friend or a member of this node."
 msgstr "Choose a friend or a member of this node."
 
+msgid "Choose a local PNG, JPEG, WebP or GIF image up to 16 MB and 4096 × 4096 pixels."
+msgstr "Choose a local PNG, JPEG, WebP or GIF image up to 16 MB and 4096 × 4096 pixels."
+
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Choose a screen or window in the system dialog…"
 
@@ -157,11 +163,17 @@ msgstr "Choose a starting palette, then edit and apply your custom theme."
 msgid "Choose an image and crop it for your avatar."
 msgstr "Choose an image and crop it for your avatar."
 
+msgid "Choose image..."
+msgstr "Choose image..."
+
 msgid "Choose photo"
 msgstr "Choose photo"
 
 msgid "Choose screen or window"
 msgstr "Choose screen or window"
+
+msgid "Choose tile background image"
+msgstr "Choose tile background image"
 
 msgid "Choose what you share"
 msgstr "Choose what you share"
@@ -261,6 +273,9 @@ msgstr "Currently stored only on this device."
 
 msgid "Custom"
 msgstr "Custom"
+
+msgid "Custom color"
+msgstr "Custom color"
 
 msgid "Dark"
 msgstr "Dark"
@@ -397,6 +412,9 @@ msgstr "Heart"
 msgid "Hearts and symbols"
 msgstr "Hearts and symbols"
 
+msgid "Hex color · #675A91"
+msgstr "Hex color · #675A91"
+
 msgid "Hide secret"
 msgstr "Hide secret"
 
@@ -414,6 +432,9 @@ msgstr "Identity verification will come later. Keys are remembered on first cont
 
 msgid "Idle"
 msgstr "Idle"
+
+msgid "Images (PNG, JPEG, WebP, GIF)"
+msgstr "Images (PNG, JPEG, WebP, GIF)"
 
 msgid "Import"
 msgstr "Import"
@@ -742,6 +763,9 @@ msgstr "Protocol version"
 msgid "Push to talk"
 msgstr "Push to talk"
 
+msgid "Quick colors"
+msgstr "Quick colors"
+
 msgid "RNNoise reduces steady background noise. Compare it with the microphone test."
 msgstr "RNNoise reduces steady background noise. Compare it with the microphone test."
 
@@ -801,6 +825,9 @@ msgstr "Reset"
 
 msgid "Reset crop"
 msgstr "Reset crop"
+
+msgid "Reset to Auto"
+msgstr "Reset to Auto"
 
 msgid "Retry"
 msgstr "Retry"
@@ -1081,6 +1108,9 @@ msgstr "Updates"
 msgid "Updates are signed and checked before they are installed. Your profile and data are not touched."
 msgstr "Updates are signed and checked before they are installed. Your profile and data are not touched."
 
+msgid "Use a six-digit hex color, for example #675A91."
+msgstr "Use a six-digit hex color, for example #675A91."
+
 msgid "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
 msgstr "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
 
@@ -1099,6 +1129,9 @@ msgstr "Version and updates"
 msgid "Video, application audio and your microphone stay separate."
 msgstr "Video, application audio and your microphone stay separate."
 
+msgid "Visible only on this device. Auto uses your avatar colors."
+msgstr "Visible only on this device. Auto uses your avatar colors."
+
 msgid "Vnox will ask for your passphrase to unlock your keys on startup."
 msgstr "Vnox will ask for your passphrase to unlock your keys on startup."
 
@@ -1116,6 +1149,9 @@ msgstr "Voice quality"
 
 msgid "Voice room"
 msgstr "Voice room"
+
+msgid "Voice tile background"
+msgstr "Voice tile background"
 
 msgid "Volume"
 msgstr "Volume"
@@ -1164,6 +1200,12 @@ msgstr "Your public key identifies this device. Your Central account keeps your 
 
 msgid "Your reply"
 msgstr "Your reply"
+
+msgid "Your saved tile background could not be loaded. Choose a new background or reset to Auto."
+msgstr "Your saved tile background could not be loaded. Choose a new background or reset to Auto."
+
+msgid "Your tile background could not be saved. Check your configuration folder permissions."
+msgstr "Your tile background could not be saved. Check your configuration folder permissions."
 
 msgid "Zoom {}%"
 msgstr "Zoom {}%"

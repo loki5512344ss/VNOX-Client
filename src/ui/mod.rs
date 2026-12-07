@@ -13,4 +13,8 @@ pub mod platform;
 pub mod settings;
 pub mod slint;
 pub mod state;
+#[path = "voice_background/palette.rs"]
+pub mod tile_palette;
 pub mod voice;
+pub mod voice_background;
+use self::slint as tile_types;

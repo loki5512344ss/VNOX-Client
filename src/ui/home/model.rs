@@ -2,7 +2,7 @@ use crate::ui::state::UiState;
 use slint::{ComponentHandle, SharedString};
 type MainWindow = crate::ui::slint::MainWindow;
 type FriendItem = crate::ui::slint::FriendItem;
-use crate::ui::app::bridge::model::{initials, presence_label, replace_model};
+use crate::ui::app::bridge::model::{account_avatar, initials, presence_label, replace_model};
 pub(crate) fn prepare_reply(state: &mut UiState, message: &str) {
     let messages = state
         .active_dm_id
@@ -92,9 +92,12 @@ pub(in crate::ui) fn sync_friends(window: &MainWindow, state: &UiState) {
         .into_iter()
         .map(|account| {
             let name = account_name(state, &account);
+            let avatar = account_avatar(state, &account);
             FriendItem {
                 user_id: account.into(),
                 nickname: name.clone().into(),
+                has_avatar: avatar.size().width > 0,
+                avatar,
                 avatar_text: initials(&name),
                 ..Default::default()
             }
@@ -110,6 +113,8 @@ pub(in crate::ui) fn sync_friends(window: &MainWindow, state: &UiState) {
         .map(|f| FriendItem {
             user_id: SharedString::from(f.user_id.as_str()),
             nickname: SharedString::from(f.nickname.as_str()),
+            has_avatar: account_avatar(state, &f.user_id).size().width > 0,
+            avatar: account_avatar(state, &f.user_id),
             avatar_text: initials(&f.nickname),
             status_label: presence_label(
                 state
@@ -148,6 +153,8 @@ pub(in crate::ui) fn sync_friends(window: &MainWindow, state: &UiState) {
         .map(|f| FriendItem {
             user_id: SharedString::from(f.user_id.as_str()),
             nickname: SharedString::from(f.nickname.as_str()),
+            has_avatar: account_avatar(state, &f.user_id).size().width > 0,
+            avatar: account_avatar(state, &f.user_id),
             avatar_text: initials(&f.nickname),
             status: "pending".into(),
             status_label: presence_label("pending").into(),
@@ -178,6 +185,8 @@ pub(in crate::ui) fn sync_friends(window: &MainWindow, state: &UiState) {
             FriendItem {
                 user_id: id.as_str().into(),
                 nickname: name.clone().into(),
+                has_avatar: account_avatar(state, id).size().width > 0,
+                avatar: account_avatar(state, id),
                 avatar_text: initials(&name),
                 ..Default::default()
             }

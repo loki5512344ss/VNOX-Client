@@ -62,6 +62,15 @@ pub fn show(window: &MainWindow, screen: Screen) {
     window
         .global::<crate::generated::ChatState>()
         .set_dm_partner_name("Maya Chen".into());
+    if let Some(person) = fixtures::friends()
+        .into_iter()
+        .find(|person| person.user_id == "person-1")
+    {
+        let chat = window.global::<crate::generated::ChatState>();
+        chat.set_dm_partner_avatar(person.avatar);
+        chat.set_dm_partner_has_avatar(person.has_avatar);
+        chat.set_dm_partner_initials(person.avatar_text);
+    }
     window
         .global::<crate::generated::HomeState>()
         .set_active_dm_id(if screen == Screen::Dm { "person-1" } else { "" }.into());
@@ -209,9 +218,14 @@ pub fn bind(window: &MainWindow) {
             if let Some(dm) = fixtures::dms().into_iter().find(|dm| dm.dm_id == id) {
                 show(&w, Screen::Dm);
                 w.global::<crate::generated::HomeState>()
-                    .set_active_dm_id(id);
+                    .set_active_dm_id(id.clone());
                 w.global::<crate::generated::ChatState>()
                     .set_dm_partner_name(dm.name);
+                let chat = w.global::<crate::generated::ChatState>();
+                chat.set_dm_partner_avatar(dm.avatar);
+                chat.set_dm_partner_has_avatar(dm.has_avatar);
+                chat.set_dm_partner_initials(dm.avatar_text);
+                chat.set_dm_partner_id(id);
             }
         });
     let weak = window.as_weak();
@@ -225,6 +239,11 @@ pub fn bind(window: &MainWindow) {
             if let Some(friend) = fixtures::friends().into_iter().find(|f| f.user_id == id) {
                 w.global::<crate::generated::ChatState>()
                     .set_dm_partner_name(friend.nickname);
+                let chat = w.global::<crate::generated::ChatState>();
+                chat.set_dm_partner_avatar(friend.avatar);
+                chat.set_dm_partner_has_avatar(friend.has_avatar);
+                chat.set_dm_partner_initials(friend.avatar_text);
+                chat.set_dm_partner_id(friend.user_id);
             }
         });
     let weak = window.as_weak();

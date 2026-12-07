@@ -84,6 +84,23 @@ impl UiState {
         self.member_profiles
             .get(device)
             .map(|profile| profile.1.clone())
+            .or_else(|| {
+                self.central_account
+                    .as_ref()
+                    .filter(|account| account.user_id == device)
+                    .map(|account| {
+                        account.avatar_url.clone().unwrap_or_else(|| {
+                            format!("/v1/avatars/default-v2/{}", account.user_id)
+                        })
+                    })
+            })
+            .or_else(|| {
+                self.member_profiles
+                    .iter()
+                    .filter(|(_, profile)| profile.0 == device)
+                    .min_by_key(|(id, _)| *id)
+                    .map(|(_, profile)| profile.1.clone())
+            })
     }
 }
 

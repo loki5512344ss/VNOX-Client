@@ -48,6 +48,7 @@ export component Sidebar inherits Rectangle {
                 }
                 for dm in HomeState.dm-conversations : ChannelRow {
                     visible: NavState.show-dms; label: dm.name; symbol: "at-sign"; unread: dm.unread; selected: HomeState.active-dm-id == dm.dm_id;
+                    avatar: dm.avatar; has-avatar: dm.has_avatar; avatar-text: dm.avatar_text;
                     clicked => { HomeState.dm-selected(dm.dm_id); }
                 }
                 if !NavState.show-dms : HorizontalLayout {

@@ -4,6 +4,14 @@ use crate::{ForumTopicItem, VoiceMemberItem};
 #[path = "messages.rs"]
 mod message_fixtures;
 pub use message_fixtures::messages;
+#[path = "art/avatar.rs"]
+mod avatar_art;
+#[path = "../../src/ui/voice_background/palette.rs"]
+pub mod palette;
+
+pub fn own_avatar() -> slint::Image {
+    avatar_art::avatar(PEOPLE[0].0)
+}
 
 const PEOPLE: [(&str, &str, &str, &str); 8] = [
     ("Alex Morgan", "AM", "online", "Designing the next release"),
@@ -59,6 +67,13 @@ pub fn dms() -> Vec<DmItem> {
             dm_id: id(index),
             name: person.0.into(),
             unread: i32::try_from(index).unwrap_or(1),
+            has_avatar: index < 3,
+            avatar: if index < 3 {
+                avatar_art::avatar(person.0)
+            } else {
+                slint::Image::default()
+            },
+            avatar_text: person.1.into(),
         })
         .collect()
 }
@@ -72,6 +87,12 @@ pub fn friends() -> Vec<FriendItem> {
             user_id: id(index),
             nickname: person.0.into(),
             avatar_text: person.1.into(),
+            has_avatar: index < 3,
+            avatar: if index < 3 {
+                avatar_art::avatar(person.0)
+            } else {
+                slint::Image::default()
+            },
             status: person.2.into(),
             status_label: person.3.into(),
         })
@@ -88,7 +109,14 @@ pub fn members() -> Vec<MemberItem> {
             presence: person.2.into(),
             status: person.3.into(),
             is_own: index == 0,
-            ..Default::default()
+            has_avatar: index < 3,
+            avatar: if index == 0 {
+                own_avatar()
+            } else if index < 3 {
+                avatar_art::avatar(person.0)
+            } else {
+                slint::Image::default()
+            },
         })
         .collect()
 }
@@ -118,13 +146,37 @@ pub fn voice_members() -> Vec<VoiceMemberItem> {
         .iter()
         .enumerate()
         .take(4)
-        .map(|(index, person)| VoiceMemberItem {
-            user_id: id(index),
-            nickname: person.0.into(),
-            avatar_text: person.1.into(),
-            speaking: index == 1,
-            is_own: index == 0,
-            ..Default::default()
+        .map(|(index, person)| {
+            let avatar = if index < 3 {
+                avatar_art::avatar(person.0)
+            } else {
+                slint::Image::default()
+            };
+            let fallback = palette::initials_color(person.0);
+            let pixels: Vec<[u8; 4]> = avatar
+                .to_rgba8()
+                .map(|image| {
+                    image
+                        .as_slice()
+                        .iter()
+                        .map(|p| [p.r, p.g, p.b, p.a])
+                        .collect()
+                })
+                .unwrap_or_default();
+            let seed = palette::dominant_color(&pixels, fallback);
+            let color = |rgb: [u8; 3]| slint::Color::from_rgb_u8(rgb[0], rgb[1], rgb[2]);
+            VoiceMemberItem {
+                user_id: id(index),
+                nickname: person.0.into(),
+                avatar_text: person.1.into(),
+                speaking: index == 1,
+                is_own: index == 0,
+                avatar,
+                has_avatar: index < 3,
+                tile_dark: color(palette::tile_color(seed, false)),
+                tile_light: color(palette::tile_color(seed, true)),
+                initials_color: color(fallback),
+            }
         })
         .collect()
 }

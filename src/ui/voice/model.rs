@@ -4,6 +4,60 @@ use std::rc::Rc;
 type MainWindow = crate::ui::slint::MainWindow;
 type VoiceMemberItem = crate::ui::slint::VoiceMemberItem;
 use crate::ui::app::bridge::model::{initials, profile_avatar};
+use crate::ui::tile_palette as palette;
+
+struct AvatarColor {
+    image: slint::Image,
+    fallback: [u8; 3],
+    color: [u8; 3],
+}
+
+thread_local! {
+    // Avatar pixels are immutable. Speaking updates reuse a bounded palette cache.
+    static COLORS: std::cell::RefCell<Vec<AvatarColor>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+fn avatar_color(avatar: &slint::Image, fallback: [u8; 3]) -> [u8; 3] {
+    if avatar.size().width == 0 {
+        return fallback;
+    }
+    COLORS.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        if let Some(entry) = cache
+            .iter()
+            .find(|entry| &entry.image == avatar && entry.fallback == fallback)
+        {
+            return entry.color;
+        }
+        let pixels = avatar
+            .to_rgba8()
+            .map(|buffer| {
+                buffer
+                    .as_slice()
+                    .iter()
+                    .map(|p| [p.r, p.g, p.b, p.a])
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let color = palette::dominant_color(&pixels, fallback);
+        if cache.len() >= 128 {
+            cache.remove(0);
+        }
+        cache.push(AvatarColor {
+            image: avatar.clone(),
+            fallback,
+            color,
+        });
+        color
+    })
+}
+
+fn color(rgb: [u8; 3]) -> slint::Color {
+    slint::Color::from_rgb_u8(rgb[0], rgb[1], rgb[2])
+}
+#[cfg(test)]
+#[path = "../../../tests/unit/ui__voice__palette_tests.rs"]
+mod palette_tests;
 pub(in crate::ui) fn sync_voice(window: &MainWindow, state: &UiState, own_user_id: &str) {
     let members: Vec<VoiceMemberItem> = state
         .channels
@@ -19,7 +73,12 @@ pub(in crate::ui) fn sync_voice(window: &MainWindow, state: &UiState, own_user_i
             let user_id = device.clone();
             let nick = state.nick_for(device);
             let avatar = profile_avatar(state, device, own_user_id);
+            let initials_color = palette::initials_color(nick);
+            let seed = avatar_color(&avatar, initials_color);
             VoiceMemberItem {
+                tile_dark: color(palette::tile_color(seed, false)),
+                tile_light: color(palette::tile_color(seed, true)),
+                initials_color: color(initials_color),
                 has_avatar: avatar.size().width > 0,
                 avatar,
                 avatar_text: initials(nick),
@@ -44,6 +103,9 @@ pub(in crate::ui) fn sync_voice(window: &MainWindow, state: &UiState, own_user_i
                 && a.speaking == b.speaking
                 && a.avatar_text == b.avatar_text
                 && a.is_own == b.is_own
+                && a.tile_dark == b.tile_dark
+                && a.tile_light == b.tile_light
+                && a.initials_color == b.initials_color
                 && a.has_avatar == b.has_avatar
                 && (!a.has_avatar || a.avatar == b.avatar)
         })

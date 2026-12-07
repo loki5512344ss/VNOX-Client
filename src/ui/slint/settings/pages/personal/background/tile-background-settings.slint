@@ -1,0 +1,37 @@
+import { ActionButton } from "../../../../common/atoms/buttons/action-button.slint";
+import { ThemeInput } from "../../../../common/atoms/input/theme-input.slint";
+import { Theme } from "../../../../common/theme/theme.slint";
+import { VoiceState } from "../../../../voice/voice-state.slint";
+
+export component TileBackgroundSettings inherits VerticalLayout {
+    spacing: 10px; alignment: start;
+    Text { text: @tr("Voice tile background"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+    Text { text: @tr("Visible only on this device. Auto uses your avatar colors."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap; }
+    ActionButton { text: @tr("Reset to Auto"); active: VoiceState.background-mode == "auto"; clicked => { VoiceState.background-auto(); } }
+    Text { text: @tr("Custom color"); color: Theme.text-primary; font-size: Theme.font-size; }
+    HorizontalLayout {
+        spacing: 8px;
+        ThemeInput { text <=> VoiceState.background-hex; placeholder-text: @tr("Hex color · #675A91"); horizontal-stretch: 1; accepted => { VoiceState.background-set-color(VoiceState.background-hex); } }
+        ActionButton { text: @tr("Apply color"); clicked => { VoiceState.background-set-color(VoiceState.background-hex); } }
+    }
+    Text { text: @tr("Quick colors"); color: Theme.text-primary; font-size: Theme.font-size; }
+    HorizontalLayout {
+        spacing: 10px;
+        Rectangle { width: 26px; height: 26px; border-radius: 13px; background: #675A91; TouchArea { clicked => { VoiceState.background-set-color("#675A91"); } } }
+        Rectangle { width: 26px; height: 26px; border-radius: 13px; background: #3F6F8F; TouchArea { clicked => { VoiceState.background-set-color("#3F6F8F"); } } }
+        Rectangle { width: 26px; height: 26px; border-radius: 13px; background: #3E7C59; TouchArea { clicked => { VoiceState.background-set-color("#3E7C59"); } } }
+        Rectangle { width: 26px; height: 26px; border-radius: 13px; background: #92703B; TouchArea { clicked => { VoiceState.background-set-color("#92703B"); } } }
+        Rectangle { width: 26px; height: 26px; border-radius: 13px; background: #9A5268; TouchArea { clicked => { VoiceState.background-set-color("#9A5268"); } } }
+        Rectangle { width: 26px; height: 26px; border-radius: 13px; background: #4D5968; TouchArea { clicked => { VoiceState.background-set-color("#4D5968"); } } }
+        Rectangle { width: 26px; height: 26px; border-radius: 13px; background: #7C5A45; TouchArea { clicked => { VoiceState.background-set-color("#7C5A45"); } } }
+        Rectangle { width: 26px; height: 26px; border-radius: 13px; background: #554C78; TouchArea { clicked => { VoiceState.background-set-color("#554C78"); } } }
+    }
+    ActionButton { text: @tr("Choose image..."); labeled: true; icon: "image"; clicked => { VoiceState.background-choose-image(); } }
+    if VoiceState.background-error != "" : Text {
+        text: VoiceState.background-error == "invalid-color" ? @tr("Use a six-digit hex color, for example #675A91.")
+            : VoiceState.background-error == "invalid-image" ? @tr("Choose a local PNG, JPEG, WebP or GIF image up to 16 MB and 4096 × 4096 pixels.")
+            : VoiceState.background-error == "load-failed" ? @tr("Your saved tile background could not be loaded. Choose a new background or reset to Auto.")
+            : @tr("Your tile background could not be saved. Check your configuration folder permissions.");
+        color: Theme.danger; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap;
+    }
+}

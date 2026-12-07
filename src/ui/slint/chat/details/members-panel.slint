@@ -26,15 +26,21 @@ export component MembersPanel inherits Rectangle {
                 private property <string> account: HomeState.member-account-id(member.user_id);
                 HorizontalLayout {
                     spacing: 8px;
-                    AvatarView { width: 30px; height: 30px; source: member.avatar; has-source: member.has_avatar; initials: member.avatar_text; }
+                    Rectangle {
+                        width: 30px; horizontal-stretch: 0;
+                        AvatarView { width: 30px; height: 30px; y: (parent.height - self.height) / 2; source: member.avatar; has-source: member.has_avatar; initials: member.avatar_text; mask: Theme.bg-surface; }
+                    }
                     VerticalLayout {
-                        spacing: 2px; alignment: center;
+                        spacing: 2px; alignment: center; horizontal-stretch: 1; min-width: 0px;
                         Text { text: member.nickname; color: Theme.text-primary; overflow: elide; }
                         Text { text: member.status; color: Theme.text-muted; font-size: 11px; overflow: elide; }
                     }
-                    if account != "" && !member.is_own : ActionButton { text: @tr("Message"); icon: "messages-square"; quiet: true; clicked => { HomeState.start-dm(account); } }
+                    VerticalLayout {
+                        width: Theme.hit-size; horizontal-stretch: 0; alignment: center;
+                        if account != "" && !member.is_own : ActionButton { text: @tr("Message"); icon: "messages-square"; quiet: true; clicked => { HomeState.start-dm(account); } }
+                    }
                 }
-                TouchArea { width: parent.width - 40px; clicked => { HomeState.show-profile(account != "" ? account : member.user_id); } }
+                TouchArea { width: Math.max(0px, parent.width - Theme.hit-size - 8px); clicked => { HomeState.show-profile(account != "" ? account : member.user_id); } }
             }
         }
     }
