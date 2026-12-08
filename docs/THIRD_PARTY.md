@@ -1,6 +1,6 @@
 # Third-party assets
 
-The desktop client bundles two sets of third-party artwork and generates its own notification sounds. The artwork licenses permit redistribution inside a GPL-3.0 application as long as the notices below are kept.
+The desktop client bundles two sets of third-party artwork and generates its own notification sounds. The artwork licenses permit redistribution inside an LGPL-3.0 application as long as the notices below are kept.
 
 ## Lucide icons (ISC, partly MIT)
 
@@ -23,4 +23,4 @@ The desktop client bundles two sets of third-party artwork and generates its own
 The notification sounds are not recordings. They are generated at runtime by
 `src/audio/sounds/synth.rs` (sine tones with two quiet harmonics, a short attack, an
 exponential decay and a fade-out). No third-party audio files, samples or presets are bundled,
-so they carry no extra attribution or licence: they are part of VNOX-Client under GPL-3.0.
+so they carry no extra attribution or licence: they are part of VNOX-Client under LGPL-3.0-or-later.

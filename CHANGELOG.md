@@ -5,6 +5,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed (breaking): LNEx v4 Central admission
+
+- The control connection now requires TLS 1.3 and ALPN `vnox-lnex/4`; HELLO and AUTH Ed25519 signatures bind to the connection's TLS exporter. AUTH includes a short-lived VNOX Central proof for the device public key. v3 gateways are incompatible.
+- The client must trust the server certificate or saved SPKI SHA-256 pin before sending AUTH. Central desktop enrollment explicitly approves the device public key; account and refresh secrets are not a substitute for the local identity key.
+- Connection compatibility is based on the LNEx protocol version, not the client application's release number. LNEx v5 remains a planned redesign.
+
+### Changed: licensing
+
+- License changed to LGPL-3.0-or-later.
+
 ## [0.2.0] - 2026-11-01
 
 ### Added: server management

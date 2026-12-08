@@ -2,7 +2,7 @@
 
 > Native desktop client for VNOX. Voice, text, no cloud.
 
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![License: LGPL-3.0](https://img.shields.io/badge/license-LGPL--3.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.100%2B-orange.svg)](https://www.rust-lang.org/)
 [![Status: Phase 1](https://img.shields.io/badge/status-phase%201%20%E2%80%94%20implemented-yellow.svg)](docs/00-status.md)
 
@@ -166,5 +166,5 @@ src/
 
 ## License
 
-Client code: **GPL-3.0** - see [LICENSE](LICENSE)  
+Client code: **LGPL-3.0-or-later** - see [LICENSE](LICENSE)  
 LNEx protocol specification: **CC0** (public domain)
