@@ -226,7 +226,7 @@ DM sends are blocked with a retained draft until a verified nonce/message-ID
 contract is implemented; the client does not advertise unverified E2EE status.
 
 For native headless rendering and binding regressions, run `cargo test --workspace`.
-Set `VNOX_UI_SNAPSHOT_DIR=/tmp/vnox-ui` to emit test-only PPM screenshots for the
+Set `VNOX_UI_SNAPSHOT_DIR=target/ui-snapshots` to emit test-only PPM screenshots for the
 chat, settings, voice, and connection views. These screenshots use test fixtures
 and do not connect to a server.
 

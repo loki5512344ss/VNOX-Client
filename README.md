@@ -48,8 +48,7 @@ The official desktop client for [VNOX](https://github.com/loki5512344ss/VNOX-Ser
 
 ## Status
 
-Current client work is tracked in [TODO.md](TODO.md), with the original
-user-reported defects in [the UX checklist](docs/maintenance/ux-defects-2026-10-24.md).
+Current client work is tracked in [TODO.md](TODO.md).
 
 Phase 1 is implemented. Not production ready.
 
@@ -112,7 +111,7 @@ networking, Central authentication, audio, or loading the user's profile:
 ```bash
 cargo build --example ui_preview
 cargo run --example ui_preview -- --screen chat
-scripts/ui-screenshot.sh chat /tmp/vnox/shots/chat.png
+scripts/ui-screenshot.sh chat shots/chat.png
 ```
 
 Screens: `connect`, `home`, `chat`, `dm`, `voice`, `forum`, `settings`.
