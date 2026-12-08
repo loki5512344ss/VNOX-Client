@@ -77,6 +77,7 @@ fn saved_custom_palette_and_text_size_survive_reload() {
         mode: "custom".into(),
         custom_css: ":root { --vnox-bg: #101010; --vnox-accent: #aabbcc; }".into(),
         font_size: 18.0,
+        ..AppearancePreferences::default()
     };
     preferences.save_to(&path).unwrap();
     let loaded = AppearancePreferences::load_from(&path).unwrap();
@@ -98,6 +99,29 @@ fn local_theme_import_export_validates_content_and_extension() {
     assert!(import_css(&path).is_err());
     assert!(export_css(&directory.join("theme.json"), &theme).is_err());
     std::fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn legacy_preferences_without_style_default_to_minimal_and_modern_survives() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("appearance.json");
+    std::fs::write(&path, r#"{"mode":"light","font_size":16.0}"#).unwrap();
+    let loaded = AppearancePreferences::load_from(&path).unwrap();
+    assert_eq!(loaded.style, "minimal");
+    assert_eq!(loaded.resolve().unwrap().style, "minimal");
+
+    std::fs::write(&path, r#"{"mode":"light","style":"modern"}"#).unwrap();
+    let loaded = AppearancePreferences::load_from(&path).unwrap();
+    assert_eq!(loaded.style, "modern");
+    assert_eq!(loaded.resolve().unwrap().style, "modern");
+}
+
+#[test]
+fn unknown_style_is_rejected() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("appearance.json");
+    std::fs::write(&path, r#"{"mode":"black","style":"fancy"}"#).unwrap();
+    assert!(AppearancePreferences::load_from(&path).is_err());
 }
 
 #[test]

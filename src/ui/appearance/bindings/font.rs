@@ -1,10 +1,9 @@
-use std::{cell::RefCell, rc::Rc};
-
 use slint::ComponentHandle;
 
-use crate::AppState;
 use crate::ui::appearance::{AppearancePreferences, parse_css};
 use crate::ui::slint::{MainWindow, SettingsState};
+
+use super::AppearanceHost;
 
 /// Keep valid draft colors while restoring the committed size.
 pub(super) fn sync_editor(window: &MainWindow, prefs: &AppearancePreferences) {
@@ -19,7 +18,7 @@ pub(super) fn sync_editor(window: &MainWindow, prefs: &AppearancePreferences) {
 /// Validate both CSS documents before saving only the font change.
 pub(super) fn change(
     window: &MainWindow,
-    state: &Rc<RefCell<AppState>>,
+    host: &dyn AppearanceHost,
     size: f32,
     persist: bool,
 ) -> Result<(), String> {
@@ -30,14 +29,14 @@ pub(super) fn change(
     }
     let settings = window.global::<SettingsState>();
     let mut draft = parse_css(settings.get_theme_css().as_str())?;
-    let mut prefs = state.borrow().ui.appearance.clone();
+    let mut prefs = host.appearance();
     let mut saved = parse_css(&prefs.custom_css)?;
     draft.font_size = size;
     saved.font_size = size;
     prefs.font_size = size;
     prefs.custom_css = saved.to_css();
     let custom = settings.get_theme_mode() == "custom";
-    super::commit(window, state, prefs, persist)?;
+    super::commit(window, host, prefs, persist)?;
     let css = draft.to_css();
     settings.set_theme_css(css.as_str().into());
     if custom {

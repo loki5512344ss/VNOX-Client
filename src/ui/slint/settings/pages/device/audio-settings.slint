@@ -19,7 +19,7 @@ export component AudioSettings inherits Rectangle {
             selected(value) => { SettingsState.audio-settings-changed(SettingsState.input-device-index, SettingsState.output-device-index, SettingsState.voice-bitrate, SettingsState.vad-mode, SettingsState.volume); }
         }
         if SettingsState.input-devices.length == 0 : Rectangle {
-            height: 40px; background: Theme.bg-interactive; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border;
+            height: 40px; background: Theme.bg-interactive; border-radius: Theme.control-radius; border-width: 1px; border-color: Theme.border;
             Text { x: 14px; width: parent.width - 28px; height: parent.height; text: @tr("No devices found - using default device"); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 2px, 11px); vertical-alignment: center; overflow: elide; }
         }
         Rectangle { height: 19px; }
@@ -31,7 +31,7 @@ export component AudioSettings inherits Rectangle {
             selected(value) => { SettingsState.audio-settings-changed(SettingsState.input-device-index, SettingsState.output-device-index, SettingsState.voice-bitrate, SettingsState.vad-mode, SettingsState.volume); }
         }
         if SettingsState.output-devices.length == 0 : Rectangle {
-            height: 40px; background: Theme.bg-interactive; border-radius: Theme.radius; border-width: 1px; border-color: Theme.border;
+            height: 40px; background: Theme.bg-interactive; border-radius: Theme.control-radius; border-width: 1px; border-color: Theme.border;
             Text { x: 14px; width: parent.width - 28px; height: parent.height; text: @tr("No devices found - using default device"); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 2px, 11px); vertical-alignment: center; overflow: elide; }
         }
         Rectangle { height: 29px; }
@@ -56,7 +56,7 @@ export component AudioSettings inherits Rectangle {
         }
         if !SettingsState.noise-suppress-available : Text { text: @tr("Noise suppression is not included in this build."); color: Theme.text-muted; font-size: 13px; wrap: word-wrap; }
         Rectangle { height: 26px; }
-        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 1px; background: Theme.line-soft; }
         Rectangle { height: 26px; }
         HorizontalLayout {
             spacing: 20px;
@@ -67,7 +67,7 @@ export component AudioSettings inherits Rectangle {
         Rectangle { height: 10px; }
         AudioSlider { minimum: 0; maximum: 100; value <=> SettingsState.volume; changed(value) => { SettingsState.audio-settings-changed(SettingsState.input-device-index, SettingsState.output-device-index, SettingsState.voice-bitrate, SettingsState.vad-mode, SettingsState.volume); } }
         Rectangle { height: 25px; }
-        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 1px; background: Theme.line-soft; }
         Rectangle { height: 26px; }
         Text { text: @tr("Voice input"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
         Text { text: @tr("Choose when others can hear you."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }

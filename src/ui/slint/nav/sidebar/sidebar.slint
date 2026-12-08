@@ -15,6 +15,8 @@ export component Sidebar inherits Rectangle {
     in property <length> window-width: 1280px;
     width: root.window-width < 1000px ? 216px : 240px;
     background: Theme.bg-surface;
+    border-radius: Theme.panel-radius;
+    clip: Theme.modern;
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 1 { jump.focus(); } }
     VerticalLayout {
@@ -41,7 +43,7 @@ export component Sidebar inherits Rectangle {
             content-width: self.width;
             TouchArea { enabled: NavState.node-admin && !NavState.show-dms && NavState.active-guild-idx < 0; pointer-event(event) => { if event.button == PointerEventButton.right && event.kind == PointerEventKind.up { NavState.open-channel-menu("",(self.absolute-position.x+self.mouse-x)/1px,(self.absolute-position.y+self.mouse-y)/1px); } } }
             VerticalLayout {
-                padding: 8px; spacing: 3px; alignment: start;
+                padding: Theme.list-pad; spacing: Theme.modern ? 4px : 3px; alignment: start;
                 if NavState.show-dms : ChannelRow { label: @tr("Friends"); symbol: "users"; selected: NavState.show-friends; clicked => { NavState.show-friends-view(); } }
                 if NavState.show-dms : HorizontalLayout {
                     height: 28px;

@@ -22,8 +22,8 @@ export component Composer inherits Rectangle {
         editor.set-selection-offsets(editor.cursor-position-byte-offset, editor.cursor-position-byte-offset);
     }
     min-height: 96px;
-    background: Theme.bg-interactive; border-radius: 8px;
-    border-width: 1px; border-color: editor.has-focus ? Theme.accent : Theme.border;
+    background: Theme.composer-bg; border-radius: Theme.composer-radius;
+    border-width: editor.has-focus ? 2px : 0px; border-color: Theme.accent;
     HorizontalLayout {
         padding: 12px; spacing: 10px;
         Rectangle {

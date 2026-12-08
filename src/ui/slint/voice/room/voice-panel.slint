@@ -124,7 +124,9 @@ export component VoicePanel inherits Rectangle {
     private property <length> block-height: root.rows * root.card-height + (root.rows - 1) * root.gap + root.hint-height;
     private property <length> origin-x: Math.max(0px, (grid.width - root.block-width) / 2);
     private property <length> origin-y: Math.max(0px, (grid.height - root.block-height) / 2);
-    background: @linear-gradient(180deg, Theme.bg-base 0%, Theme.bg-surface 100%);
+    background: Theme.bg-base;
+    border-radius: Theme.panel-radius;
+    clip: Theme.modern;
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 2 { grid-focus.focus(); } }
     VerticalLayout {
@@ -136,7 +138,7 @@ export component VoicePanel inherits Rectangle {
                 Rectangle { horizontal-stretch: 1; }
         }
         VerticalLayout {
-            padding: 24px; spacing: 16px;
+            padding: Theme.content-pad; spacing: 16px;
             if VoiceState.broadcasts.length > 0 || VoiceState.broadcast-error != "" : BroadcastList { }
             grid := Flickable {
                 vertical-stretch: 1;

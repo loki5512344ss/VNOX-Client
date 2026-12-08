@@ -31,7 +31,7 @@ export component SoundSettings inherits Rectangle {
     VerticalLayout {
         spacing: 6px;
         alignment: start;
-        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 1px; background: Theme.line-soft; }
         Rectangle { height: 26px; }
         Text { text: @tr("Sounds"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
         Text { text: @tr("Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }

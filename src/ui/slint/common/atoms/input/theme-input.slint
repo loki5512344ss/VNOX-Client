@@ -9,9 +9,9 @@ export component ThemeInput inherits Rectangle {
     callback edited(string);
     height: 38px;
     background: Theme.bg-interactive;
-    border-radius: 6px;
-    border-width: 1px;
-    border-color: editor.has-focus ? Theme.accent : Theme.border;
+    border-radius: Theme.control-radius;
+    border-width: editor.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
     Text {
         x: 12px; y: 0px; width: parent.width - 24px; height: parent.height;
         visible: root.text == "" && !editor.has-focus;

@@ -12,6 +12,7 @@ import { HomeState } from "../home/home-state.slint";
 import { PersonCard } from "../home/dialogs/person-card.slint";
 
 export component Shell inherits Rectangle {
+    background: Theme.modern ? Theme.bg-rail : Theme.bg-base;
     private property <bool> profile-open: HomeState.profile-id != "";
     private property <bool> popup-open: profile-popup.is-open;
     changed profile-open => { if root.profile-open { profile-popup.show(); } else { profile-popup.close(); } }
@@ -19,11 +20,12 @@ export component Shell inherits Rectangle {
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 2 && NavState.show-friends { content-focus.focus(); } }
     HorizontalLayout {
-        spacing: 0;
+        spacing: Theme.panel-gap;
+        padding: Theme.panel-gap;
         ServerRail { }
-        Rectangle { width: 1px; background: Theme.line-soft; }
+        if !Theme.modern : Rectangle { width: 1px; background: Theme.line-soft; }
         Sidebar { window-width: root.width; }
-        Rectangle { width: 1px; background: Theme.line-soft; }
+        if !Theme.modern : Rectangle { width: 1px; background: Theme.line-soft; }
         Rectangle {
             horizontal-stretch: 1;
             content-focus := FocusScope {

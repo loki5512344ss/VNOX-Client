@@ -11,27 +11,25 @@ use crate::ui::slint::MainWindow;
 mod font;
 mod palette;
 mod selection;
-pub use palette::{apply_main, apply_unlock};
-pub fn restore(window: &MainWindow, prefs: &AppearancePreferences) {
-    font::sync_editor(window, prefs);
-    if let Ok(spec) = prefs.resolve() {
-        apply_main(window, &spec);
+pub use palette::{apply_main, apply_unlock, restore};
+
+/// Storage behind appearance preferences. The app stores them in [`AppState`];
+/// the preview example keeps an in-memory copy so it never writes to disk.
+pub trait AppearanceHost {
+    fn appearance(&self) -> AppearancePreferences;
+    fn store_appearance(&self, prefs: AppearancePreferences);
+}
+
+struct StateHost(Rc<RefCell<AppState>>);
+
+impl AppearanceHost for StateHost {
+    fn appearance(&self) -> AppearancePreferences {
+        self.0.borrow().ui.appearance.clone()
     }
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_mode(prefs.mode.as_str().into());
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_text_size(prefs.font_size);
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_preview(false);
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_error("".into());
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_status("".into());
+
+    fn store_appearance(&self, prefs: AppearancePreferences) {
+        self.0.borrow_mut().ui.appearance = prefs;
+    }
 }
 
 fn report(window: &MainWindow, result: Result<(), String>) {
@@ -47,7 +45,7 @@ fn report(window: &MainWindow, result: Result<(), String>) {
 
 fn commit(
     window: &MainWindow,
-    state: &Rc<RefCell<AppState>>,
+    host: &dyn AppearanceHost,
     prefs: AppearancePreferences,
     persist: bool,
 ) -> Result<(), String> {
@@ -60,12 +58,15 @@ fn commit(
             )
         })?;
     }
-    state.borrow_mut().ui.appearance = prefs.clone();
+    host.store_appearance(prefs.clone());
     font::sync_editor(window, &prefs);
     apply_main(window, &spec);
     window
         .global::<crate::ui::slint::SettingsState>()
         .set_theme_mode(prefs.mode.as_str().into());
+    window
+        .global::<crate::ui::slint::SettingsState>()
+        .set_theme_style(prefs.style.as_str().into());
     window
         .global::<crate::ui::slint::SettingsState>()
         .set_text_size(spec.font_size);
@@ -107,7 +108,11 @@ fn preview(window: &MainWindow, css: &str) -> Result<(), String> {
 }
 
 pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
-    let prefs = state.borrow().ui.appearance.clone();
+    wire_host(window, Rc::new(StateHost(state.clone())), persist);
+}
+
+pub fn wire_host(window: &MainWindow, host: Rc<dyn AppearanceHost>, persist: bool) {
+    let prefs = host.appearance();
     restore(window, &prefs);
     let editor_css = if !matches!(prefs.mode.as_str(), "light" | "dark" | "black" | "custom") {
         prefs
@@ -126,30 +131,43 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
         .set_theme_file_path(default_theme_path().to_string_lossy().as_ref().into());
     {
         let weak = window.as_weak();
-        let state = state.clone();
+        let host = host.clone();
         window
             .global::<crate::ui::slint::SettingsState>()
             .on_theme_selected(move |mode| {
                 if let Some(window) = weak.upgrade() {
                     report(
                         &window,
-                        selection::select(&window, &state, mode.as_str(), persist),
+                        selection::select(&window, host.as_ref(), mode.as_str(), persist),
                     );
                 }
             });
     }
     {
         let weak = window.as_weak();
-        let state = state.clone();
+        let host = host.clone();
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .on_style_selected(move |style| {
+                if let Some(window) = weak.upgrade() {
+                    let mut prefs = host.appearance();
+                    prefs.style = style.to_string();
+                    report(&window, commit(&window, host.as_ref(), prefs, persist));
+                }
+            });
+    }
+    {
+        let weak = window.as_weak();
+        let host = host.clone();
         window
             .global::<crate::ui::slint::SettingsState>()
             .on_text_size_changed(move |size| {
                 if let Some(window) = weak.upgrade() {
-                    let result = font::change(&window, &state, size, persist);
+                    let result = font::change(&window, host.as_ref(), size, persist);
                     if result.is_err() {
                         window
                             .global::<crate::ui::slint::SettingsState>()
-                            .set_text_size(state.borrow().ui.appearance.font_size);
+                            .set_text_size(host.appearance().font_size);
                     }
                     report(&window, result);
                 }
@@ -167,7 +185,7 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
     }
     {
         let weak = window.as_weak();
-        let state = state.clone();
+        let host = host.clone();
         window
             .global::<crate::ui::slint::SettingsState>()
             .on_apply_theme(move |css| {
@@ -177,9 +195,10 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
                             mode: "custom".into(),
                             custom_css: spec.to_css(),
                             font_size: spec.font_size,
+                            style: host.appearance().style,
                         };
                         let canonical = prefs.custom_css.clone();
-                        commit(&window, &state, prefs, persist)?;
+                        commit(&window, host.as_ref(), prefs, persist)?;
                         window
                             .global::<crate::ui::slint::SettingsState>()
                             .set_theme_css(canonical.into());
@@ -191,14 +210,14 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
     }
     {
         let weak = window.as_weak();
-        let state = state.clone();
+        let host = host.clone();
         window
             .global::<crate::ui::slint::SettingsState>()
             .on_reset_theme(move || {
                 if let Some(window) = weak.upgrade() {
                     let prefs = AppearancePreferences::default();
                     let css = prefs.custom_css.clone();
-                    let result = commit(&window, &state, prefs, persist);
+                    let result = commit(&window, host.as_ref(), prefs, persist);
                     if result.is_ok() {
                         window
                             .global::<crate::ui::slint::SettingsState>()
@@ -231,7 +250,7 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
     }
     {
         let weak = window.as_weak();
-        let state = state.clone();
+        let host = host.clone();
         window
             .global::<crate::ui::slint::SettingsState>()
             .on_export_theme(move |path| {
@@ -248,7 +267,7 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
                                 .as_str(),
                         )
                     } else {
-                        state.borrow().ui.appearance.resolve()
+                        host.appearance().resolve()
                     }
                     .and_then(|spec| {
                         crate::ui::appearance::storage::export_css(Path::new(path.as_str()), &spec)

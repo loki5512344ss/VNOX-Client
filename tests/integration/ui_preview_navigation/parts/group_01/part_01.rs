@@ -150,7 +150,7 @@ fn cli_forum_selects_its_channel_instead_of_general() {
     let screen = cli::parse(["--screen".into(), "forum".into()])
         .expect("valid screen")
         .expect("screen requested");
-    navigation::show(&window, screen);
+    navigation::show(&window, screen.screen);
     assert!(window.global::<generated::NavState>().get_show_forum());
     assert_eq!(
         window
@@ -172,7 +172,7 @@ fn cli_voice_selects_its_room_instead_of_general() {
     let screen = cli::parse(["--screen".into(), "voice".into()])
         .expect("valid screen")
         .expect("screen requested");
-    navigation::show(&window, screen);
+    navigation::show(&window, screen.screen);
     assert!(window.global::<generated::NavState>().get_show_voice());
     assert!(
         window

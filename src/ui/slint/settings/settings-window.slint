@@ -52,12 +52,12 @@ export component SettingsWindow inherits Rectangle {
                 SettingsNav { label: @tr("Profile and keys"); mark: "user"; active: SettingsState.active-tab == "identity"; clicked => { SettingsState.active-tab = "identity"; } }
                 SettingsNav { label: @tr("Updates"); mark: "shield-check"; active: SettingsState.active-tab == "updates"; clicked => { SettingsState.active-tab = "updates"; } }
                 Rectangle { vertical-stretch: 1; }
-                Rectangle { height: 1px; background: Theme.border; }
+                Rectangle { height: 1px; background: Theme.line-soft; }
                 Text { text: "VNOX"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 3px, 11px); font-weight: 700; height: 30px; vertical-alignment: bottom; }
                 if SessionState.account-name != "" : Text { text: SessionState.account-name; color: Theme.text-primary; font-size: 13px; overflow: elide; }
             }
         }
-        Rectangle { width: 1px; background: Theme.border; }
+        Rectangle { width: 1px; background: Theme.line-soft; }
         content-pane := VerticalLayout {
             spacing: 0; horizontal-stretch: 1; min-width: 0px;
             Rectangle {
@@ -72,7 +72,7 @@ export component SettingsWindow inherits Rectangle {
                     VerticalLayout { alignment: start; ActionButton { text: @tr("Close settings"); icon: "x"; width: 34px; height: 34px; quiet: true; clicked => { SettingsState.close-settings(); } } }
                 }
             }
-            Rectangle { height: 1px; background: Theme.border; }
+            Rectangle { height: 1px; background: Theme.line-soft; }
             Rectangle {
               vertical-stretch: 1;
               clip: true;

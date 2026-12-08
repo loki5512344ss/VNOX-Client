@@ -11,7 +11,7 @@ export component AudioDeviceButton inherits FocusScope {
     callback clicked();
     callback refresh();
     callback chosen(int);
-    width: 46px; height: 32px;
+    width: 40px; height: 32px;
     focus-on-click: false;
     capture-key-pressed(event) => {
         if (event.modifiers.shift && event.text == Key.F10) || event.text == Key.Menu { root.refresh(); devices.show(); return accept; }
@@ -19,8 +19,8 @@ export component AudioDeviceButton inherits FocusScope {
     }
     HorizontalLayout {
         spacing: 0;
-        ActionButton { text: root.text; icon: root.icon; danger: root.danger; width: 30px; clicked => { root.clicked(); } right-clicked => { root.refresh(); devices.show(); } }
-        ActionButton { text: root.heading; icon: "chevron-down"; width: 16px; clicked => { root.refresh(); devices.show(); } right-clicked => { root.refresh(); devices.show(); } }
+        ActionButton { text: root.text; icon: root.icon; danger: root.danger; width: 28px; clicked => { root.clicked(); } right-clicked => { root.refresh(); devices.show(); } }
+        ActionButton { text: root.heading; icon: "chevron-down"; width: 12px; tooltip: root.text; clicked => { root.refresh(); devices.show(); } right-clicked => { root.refresh(); devices.show(); } }
     }
     devices := PopupWindow {
         width: 310px;

@@ -27,6 +27,7 @@ export global SettingsState {
     in-out property <string> language-choice: "system";
     callback language-selected(string);
     in-out property <string> theme-mode: "black";
+    in-out property <string> theme-style: "minimal";
     in-out property <string> theme-css;
     in-out property <string> theme-file-path;
     in-out property <float> text-size: 16;
@@ -49,6 +50,7 @@ export global SettingsState {
     in-out property <string> import-pass-input;
     in-out property <string> import-error;
     callback theme-selected(string);
+    callback style-selected(string);
     callback text-size-changed(float);
     callback preview-theme(string);
     callback apply-theme(string);

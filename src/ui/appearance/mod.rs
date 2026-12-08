@@ -1,4 +1,4 @@
-mod bindings;
+pub mod bindings;
 mod css;
 mod storage;
 
@@ -28,7 +28,12 @@ impl Rgba {
 pub struct ThemeSpec {
     pub colors: [Rgba; 17],
     pub font_size: f32,
+    /// Layout style identifier: `minimal` or `modern`.
+    pub style: String,
 }
+
+/// Stable persisted interface-style identifiers.
+pub const STYLE_IDS: [&str; 2] = ["minimal", "modern"];
 
 pub const COLOR_TOKENS: [&str; 17] = [
     "--vnox-bg",
@@ -153,6 +158,7 @@ impl ThemeSpec {
                 }
             }),
             font_size: 16.0,
+            style: "minimal".into(),
         }
     }
 

@@ -44,6 +44,8 @@ export component FriendsPanel inherits Rectangle {
     // Number of friends that are not offline; -1 when the host does not provide it.
     property <bool> can-add: HomeState.add-friend-input != "";
     background: Theme.bg-base;
+    border-radius: Theme.panel-radius;
+    clip: Theme.modern;
     VerticalLayout {
         spacing: 0;
         PanelHeader {
@@ -57,7 +59,7 @@ export component FriendsPanel inherits Rectangle {
                 VerticalLayout { alignment: center; ActionButton { text: @tr("Add"); primary: true; active: HomeState.friends-active-tab == "add"; clicked => { HomeState.friends-tab-changed("add"); } } }
         }
         VerticalLayout {
-            padding: 22px; spacing: 16px;
+            padding: Theme.content-pad; spacing: 16px;
             if HomeState.friends.length >= 8 && (HomeState.friends-active-tab == "all" || HomeState.friends-active-tab == "online") : ThemeInput { text <=> root.query; placeholder-text: @tr("Search friends"); }
             if HomeState.friends-active-tab == "add" : HorizontalLayout {
                 spacing: 9px;
@@ -78,7 +80,7 @@ export component FriendsPanel inherits Rectangle {
                     spacing: 4px;
                     for friend in root.filtered-friends: Rectangle {
                         visible: HomeState.friends-active-tab == "all" || (HomeState.friends-active-tab == "online" && friend.status != "offline" && friend.status != "OFFLINE");
-                        height: 58px; border-radius: 7px;
+                        height: Theme.friend-row-height; border-radius: Theme.nav-radius;
                         background: row-touch.has-hover ? Theme.bg-elevated : transparent;
                         row-touch := TouchArea {
                             clicked => { HomeState.open-profile(friend.user_id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
@@ -87,9 +89,9 @@ export component FriendsPanel inherits Rectangle {
                         HorizontalLayout {
                             padding: 10px; spacing: 12px;
                             Rectangle {
-                                width: 36px;
-                                AvatarView { width: 36px; height: 36px; y: (parent.height - self.height) / 2; source: friend.avatar; has-source: friend.has_avatar; initials: friend.avatar_text; }
-                                PresenceDot { x: 25px; y: parent.height / 2 + 6px; presence: friend.status == "offline" ? "" : friend.status; ring: row-touch.has-hover ? Theme.bg-elevated : Theme.bg-base; }
+                                width: Theme.friend-avatar;
+                                AvatarView { width: Theme.friend-avatar; height: Theme.friend-avatar; y: (parent.height - self.height) / 2; source: friend.avatar; has-source: friend.has_avatar; initials: friend.avatar_text; }
+                                PresenceDot { x: Theme.friend-avatar - 11px; y: parent.height / 2 + 6px; presence: friend.status == "offline" ? "" : friend.status; ring: row-touch.has-hover ? Theme.bg-elevated : Theme.bg-base; }
                             }
                             VerticalLayout {
                                 spacing: 2px; horizontal-stretch: 1; min-width: 0px; alignment: center;

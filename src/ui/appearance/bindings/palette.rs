@@ -1,7 +1,23 @@
 use slint::ComponentHandle;
 
-use crate::ui::appearance::{Rgba, ThemeSpec};
-use crate::ui::slint::{MainWindow, Theme, UnlockWindow};
+use crate::ui::appearance::{AppearancePreferences, Rgba, ThemeSpec};
+use crate::ui::slint::{MainWindow, SettingsState, Theme, UnlockWindow};
+
+use super::font;
+
+pub fn restore(window: &MainWindow, prefs: &AppearancePreferences) {
+    font::sync_editor(window, prefs);
+    if let Ok(spec) = prefs.resolve() {
+        apply_main(window, &spec);
+    }
+    let settings = window.global::<SettingsState>();
+    settings.set_theme_mode(prefs.mode.as_str().into());
+    settings.set_theme_style(prefs.style.as_str().into());
+    settings.set_text_size(prefs.font_size);
+    settings.set_theme_preview(false);
+    settings.set_theme_error("".into());
+    settings.set_theme_status("".into());
+}
 
 fn mix(a: Rgba, b: Rgba) -> Rgba {
     Rgba(
@@ -17,6 +33,7 @@ macro_rules! apply_palette {
         let theme = $global;
         let spec = $spec;
         let c = spec.colors;
+        theme.set_style(spec.style.as_str().into());
         theme.set_bg_base(c[0].color());
         theme.set_bg_surface(c[1].color());
         theme.set_bg_rail(c[2].color());

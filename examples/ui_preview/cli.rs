@@ -11,23 +11,78 @@ pub enum Screen {
     Settings,
 }
 
-pub const HELP: &str = "Usage: ui_preview [--screen connect|home|chat|dm|voice|forum|settings]\nOffline mock UI; no account, network, audio, or profile access.";
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Options {
+    pub screen: Screen,
+    pub theme: String,
+    pub style: String,
+}
 
-pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Option<Screen>, String> {
-    let args: Vec<_> = args.into_iter().collect();
-    match args.as_slice() {
-        [] => Ok(Some(Screen::default())),
-        [help] if help == "--help" || help == "-h" => Ok(None),
-        [flag, name] if flag == "--screen" => match name.as_str() {
-            "connect" => Ok(Some(Screen::Connect)),
-            "home" => Ok(Some(Screen::Home)),
-            "chat" => Ok(Some(Screen::Chat)),
-            "dm" => Ok(Some(Screen::Dm)),
-            "voice" => Ok(Some(Screen::Voice)),
-            "forum" => Ok(Some(Screen::Forum)),
-            "settings" => Ok(Some(Screen::Settings)),
-            _ => Err(format!("unknown preview screen: {name}\n{HELP}")),
-        },
-        _ => Err(HELP.to_owned()),
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            screen: Screen::default(),
+            theme: "black".into(),
+            style: "minimal".into(),
+        }
     }
+}
+
+pub const HELP: &str = "Usage: ui_preview [--screen connect|home|chat|dm|voice|forum|settings] [--theme <id>] [--style minimal|modern]\nOffline mock UI; no account, network, audio, or profile access.";
+
+pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Option<Options>, String> {
+    let mut options = Options::default();
+    let mut seen_screen = false;
+    let mut seen_theme = false;
+    let mut seen_style = false;
+    let mut args = args.into_iter();
+    while let Some(flag) = args.next() {
+        match flag.as_str() {
+            "--help" | "-h" => return Ok(None),
+            "--screen" => {
+                if seen_screen {
+                    return Err(format!("duplicate --screen\n{HELP}"));
+                }
+                seen_screen = true;
+                options.screen = match next(&mut args, "--screen")?.as_str() {
+                    "connect" => Screen::Connect,
+                    "home" => Screen::Home,
+                    "chat" => Screen::Chat,
+                    "dm" => Screen::Dm,
+                    "voice" => Screen::Voice,
+                    "forum" => Screen::Forum,
+                    "settings" => Screen::Settings,
+                    name => return Err(format!("unknown preview screen: {name}\n{HELP}")),
+                };
+            }
+            "--theme" => {
+                if seen_theme {
+                    return Err(format!("duplicate --theme\n{HELP}"));
+                }
+                seen_theme = true;
+                let theme = next(&mut args, "--theme")?;
+                if theme == "custom" {
+                    return Err(format!("--theme requires a built-in id\n{HELP}"));
+                }
+                options.theme = theme;
+            }
+            "--style" => {
+                if seen_style {
+                    return Err(format!("duplicate --style\n{HELP}"));
+                }
+                seen_style = true;
+                options.style = match next(&mut args, "--style")?.as_str() {
+                    style @ ("minimal" | "modern") => style.to_owned(),
+                    style => return Err(format!("unknown interface style: {style}\n{HELP}")),
+                };
+            }
+            other => return Err(format!("unknown preview argument: {other}\n{HELP}")),
+        }
+    }
+    Ok(Some(options))
+}
+
+fn next(args: &mut impl Iterator<Item = String>, flag: &str) -> Result<String, String> {
+    args.next()
+        .ok_or_else(|| format!("{flag} requires a value\n{HELP}"))
 }

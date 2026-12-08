@@ -29,17 +29,85 @@ use generated::{
 
 use slint::{ComponentHandle, ModelRc, VecModel};
 
+// The main crate exposes these modules only inside its binary. Reuse the real
+// appearance implementation by giving it the same paths it expects.
+#[path = "../src/ui/appearance/mod.rs"]
+#[allow(
+    unused_imports,
+    dead_code,
+    reason = "the preview reuses only the appearance parts it renders"
+)]
+mod appearance_impl;
+
+mod ui {
+    pub(crate) use crate::appearance_impl as appearance;
+
+    pub mod i18n {
+        pub fn text(message: &str) -> String {
+            message.to_owned()
+        }
+
+        pub fn format(template: &str, values: &[(&str, String)]) -> String {
+            values
+                .iter()
+                .fold(template.to_owned(), |text, (key, value)| {
+                    text.replace(&format!("{{{key}}}"), value)
+                })
+        }
+    }
+
+    pub mod slint {
+        pub use crate::generated::*;
+    }
+}
+
+// The appearance bindings name the app state only to read and store preferences.
+#[derive(Default)]
+#[allow(dead_code, reason = "kept only for the included appearance bindings")]
+struct AppState {
+    ui: PreviewUi,
+}
+
+#[derive(Default)]
+#[allow(dead_code, reason = "kept only for the included appearance bindings")]
+struct PreviewUi {
+    appearance: ui::appearance::AppearancePreferences,
+}
+
+struct PreviewHost(std::cell::RefCell<ui::appearance::AppearancePreferences>);
+
+impl ui::appearance::bindings::AppearanceHost for PreviewHost {
+    fn appearance(&self) -> ui::appearance::AppearancePreferences {
+        self.0.borrow().clone()
+    }
+
+    fn store_appearance(&self, prefs: ui::appearance::AppearancePreferences) {
+        *self.0.borrow_mut() = prefs;
+    }
+}
+
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
     std::rc::Rc::new(VecModel::from(rows)).into()
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let Some(screen) = cli::parse(std::env::args().skip(1))? else {
+    let Some(options) = cli::parse(std::env::args().skip(1))? else {
         println!("{}", cli::HELP);
         return Ok(());
     };
+    let screen = options.screen;
     vnox_client::fonts::initialize()?;
     let window = MainWindow::new()?;
+    let mut prefs = ui::appearance::AppearancePreferences {
+        mode: options.theme.clone(),
+        style: options.style,
+        ..ui::appearance::AppearancePreferences::default()
+    };
+    if let Ok(spec) = prefs.resolve() {
+        prefs.custom_css = spec.to_css();
+    }
+    let host = std::rc::Rc::new(PreviewHost(std::cell::RefCell::new(prefs)));
+    ui::appearance::bindings::wire_host(&window, host, false);
     // Native acceptance can opt into persistence inside its isolated HOME.
     let persist_background =
         std::env::var("VNOX_PREVIEW_PERSIST_BACKGROUND").is_ok_and(|value| value == "1");

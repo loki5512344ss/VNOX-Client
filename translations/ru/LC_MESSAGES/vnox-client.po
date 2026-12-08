@@ -170,6 +170,9 @@ msgstr "Выберите начальную палитру, затем изме�
 msgid "Choose an image and crop it for your avatar."
 msgstr "Выберите изображение и обрежьте его под аватар."
 
+msgid "Choose how panels and controls are arranged."
+msgstr "Выберите расположение панелей и элементов."
+
 msgid "Choose image..."
 msgstr "Выбрать картинку..."
 
@@ -491,6 +494,9 @@ msgstr "Установленная версия"
 msgid "Integration name"
 msgstr "Название интеграции"
 
+msgid "Interface style"
+msgstr "Стиль интерфейса"
+
 msgid "Invisible"
 msgstr "Невидимый"
 
@@ -614,8 +620,14 @@ msgstr "Микрофон управляется обычными кнопкам�
 msgid "Midnight"
 msgstr "Полночь"
 
+msgid "Minimal"
+msgstr "Минимальный"
+
 msgid "Mist"
 msgstr "Дымка"
+
+msgid "Modern"
+msgstr "Современный"
 
 msgid "More"
 msgstr "Ещё"

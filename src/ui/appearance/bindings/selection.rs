@@ -1,23 +1,22 @@
-use std::{cell::RefCell, rc::Rc};
-
 use slint::ComponentHandle;
 
-use crate::AppState;
 use crate::ui::appearance::{BUILTIN_THEME_IDS, ThemeSpec};
 use crate::ui::slint::{MainWindow, SettingsState};
+
+use super::AppearanceHost;
 
 /// Primary choices persist immediately; secondary presets seed an unsaved custom preview.
 pub(super) fn select(
     window: &MainWindow,
-    state: &Rc<RefCell<AppState>>,
+    host: &dyn AppearanceHost,
     mode: &str,
     persist: bool,
 ) -> Result<(), String> {
     let settings = window.global::<SettingsState>();
     if matches!(mode, "light" | "dark" | "black") {
-        let mut prefs = state.borrow().ui.appearance.clone();
+        let mut prefs = host.appearance();
         prefs.mode = mode.into();
-        return super::commit(window, state, prefs, persist);
+        return super::commit(window, host, prefs, persist);
     }
     if mode != "custom" {
         if !BUILTIN_THEME_IDS.contains(&mode) {

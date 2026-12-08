@@ -36,4 +36,26 @@ export global Theme {
     // One icon size and one minimum hit area for all toolbar/icon buttons.
     out property <length> icon-size: 20px;
     out property <length> hit-size: 32px;
+    // Interface style tokens. This is the only place that branches on the style;
+    // components consume the derived radii, gaps, colours and list metrics.
+    in-out property <string> style: "minimal";
+    out property <bool> modern: style == "modern";
+    out property <length> panel-radius: modern ? 12px : 0px;
+    out property <length> panel-gap: modern ? 8px : 0px;
+    out property <length> control-radius: modern ? 8px : 6px;
+    out property <length> nav-radius: modern ? 10px : 6px;
+    out property <color> nav-selected: modern ? accent.with-alpha(0.18) : selected;
+    out property <color> nav-selected-ink: modern ? accent : text-primary;
+    out property <color> composer-bg: modern ? bg-elevated : bg-interactive;
+    out property <length> composer-radius: modern ? 14px : 9px;
+    out property <length> composer-gap: modern ? 16px : 12px;
+    out property <length> content-pad: modern ? 24px : 20px;
+    out property <length> list-pad: modern ? 12px : 8px;
+    out property <length> channel-height: modern ? 36px : 32px;
+    out property <length> channel-category-height: modern ? 30px : 28px;
+    out property <length> list-avatar: modern ? 26px : 24px;
+    out property <length> member-avatar: modern ? 34px : 30px;
+    out property <length> member-row-height: modern ? 56px : 52px;
+    out property <length> friend-row-height: modern ? 62px : 58px;
+    out property <length> friend-avatar: modern ? 40px : 36px;
 }

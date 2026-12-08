@@ -169,6 +169,9 @@ msgstr "Choose a starting palette, then edit and apply your custom theme."
 msgid "Choose an image and crop it for your avatar."
 msgstr "Choose an image and crop it for your avatar."
 
+msgid "Choose how panels and controls are arranged."
+msgstr "Choose how panels and controls are arranged."
+
 msgid "Choose image..."
 msgstr "Choose image..."
 
@@ -490,6 +493,9 @@ msgstr "Installed version"
 msgid "Integration name"
 msgstr "Integration name"
 
+msgid "Interface style"
+msgstr "Interface style"
+
 msgid "Invisible"
 msgstr "Invisible"
 
@@ -613,8 +619,14 @@ msgstr "Microphone uses your existing voice controls. This preview never enables
 msgid "Midnight"
 msgstr "Midnight"
 
+msgid "Minimal"
+msgstr "Minimal"
+
 msgid "Mist"
 msgstr "Mist"
+
+msgid "Modern"
+msgstr "Modern"
 
 msgid "More"
 msgstr "More"

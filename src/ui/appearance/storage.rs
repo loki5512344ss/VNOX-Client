@@ -12,6 +12,8 @@ pub struct AppearancePreferences {
     pub mode: String,
     pub custom_css: String,
     pub font_size: f32,
+    /// Layout style: `minimal` (flat, default) or `modern` (carded).
+    pub style: String,
 }
 
 impl Default for AppearancePreferences {
@@ -20,6 +22,7 @@ impl Default for AppearancePreferences {
             mode: "black".into(),
             custom_css: ThemeSpec::builtin("black").to_css(),
             font_size: 16.0,
+            style: "minimal".into(),
         }
     }
 }
@@ -57,12 +60,16 @@ impl AppearancePreferences {
                 "Text size must be between 12px and 22px.",
             ));
         }
+        if !super::STYLE_IDS.contains(&self.style.as_str()) {
+            return Err(crate::ui::i18n::text("Unknown interface style."));
+        }
         let mut theme = if self.mode == "custom" {
             parse_css(&self.custom_css)?
         } else {
             ThemeSpec::builtin(&self.mode)
         };
         theme.font_size = self.font_size;
+        theme.style = self.style.clone();
         Ok(theme)
     }
 

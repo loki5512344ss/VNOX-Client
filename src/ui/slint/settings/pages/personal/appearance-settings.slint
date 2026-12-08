@@ -113,6 +113,16 @@ export component AppearanceSettings inherits Rectangle {
             ThemeChoice { label: @tr("Mega-dark"); selected: SettingsState.theme-mode == "black"; preview-background: #090909; preview-sidebar: #111111; preview-rail: #000000; preview-selected: #303030; preview-input: #202020; preview-ink: #f2f0f5; preview-accent: #d5b58a; clicked => { SettingsState.theme-selected("black"); } }
             ThemeChoice { label: @tr("Custom"); selected: root.custom-group; preview-background: Theme.bg-base; preview-sidebar: Theme.bg-surface; preview-rail: Theme.bg-rail; preview-selected: Theme.selected; preview-input: Theme.bg-interactive; preview-ink: Theme.text-primary; preview-accent: Theme.accent; clicked => { SettingsState.theme-selected("custom"); } }
         }
+        Rectangle { height: 24px; }
+        Text { text: @tr("Interface style"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.25); font-weight: 600; }
+        Text { text: @tr("Choose how panels and controls are arranged."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
+        Rectangle { height: 12px; }
+        HorizontalLayout {
+            spacing: 8px;
+            ActionButton { text: @tr("Minimal"); active: SettingsState.theme-style == "minimal"; clicked => { SettingsState.style-selected("minimal"); } }
+            ActionButton { text: @tr("Modern"); active: SettingsState.theme-style == "modern"; clicked => { SettingsState.style-selected("modern"); } }
+            Rectangle { horizontal-stretch: 1; }
+        }
         Rectangle { height: 12px; }
         if root.custom-group : VerticalLayout {
                 Text { text: @tr("Start from a preset"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; }
@@ -138,7 +148,7 @@ export component AppearanceSettings inherits Rectangle {
                 }
         }
         Rectangle { height: 24px; }
-        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle { height: 1px; background: Theme.line-soft; }
         Rectangle { height: 24px; }
         HorizontalLayout {
             Text { text: @tr("Text size"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; horizontal-stretch: 1; }
@@ -150,7 +160,7 @@ export component AppearanceSettings inherits Rectangle {
         Rectangle { height: 24px; }
         if root.custom-group : VerticalLayout {
             spacing: 12px; alignment: start;
-            Rectangle { height: 1px; background: Theme.border; }
+            Rectangle { height: 1px; background: Theme.line-soft; }
             Rectangle { height: 8px; }
             HorizontalLayout {
                 Text { text: @tr("Theme editor"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.25); font-weight: 600; horizontal-stretch: 1; }
@@ -167,7 +177,7 @@ export component AppearanceSettings inherits Rectangle {
             }
             Text { text: @tr("Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); wrap: word-wrap; }
             Rectangle { height: 8px; }
-            Rectangle { height: 1px; background: Theme.border; }
+            Rectangle { height: 1px; background: Theme.line-soft; }
             Rectangle { height: 8px; }
             Text { text: @tr("Theme file"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); font-weight: 600; }
             Text { text: @tr("Enter a local .css path to import or export a theme."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }

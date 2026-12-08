@@ -18,14 +18,16 @@ export component ActionButton inherits Rectangle {
     in property <string> tooltip: icon != "" && !labeled ? text : "";
     callback clicked();
     callback right-clicked();
+    out property <bool> keyboard-focused: keyboard.has-focus;
     min-width: Theme.hit-size;
     horizontal-stretch: 0;
     preferred-width: icon == "" ? label.preferred-width + 22px : labeled ? label.preferred-width + 48px : Theme.hit-size;
     height: Theme.hit-size;
-    border-radius: 6px;
+    border-radius: Theme.control-radius;
     background: primary ? (touch.has-hover ? Theme.accent.brighter(8%) : Theme.accent) : active ? Theme.selected : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
-    border-width: keyboard.has-focus || !quiet ? 1px : 0px;
-    border-color: keyboard.has-focus ? Theme.accent : Theme.line;
+    // Resting icon/text buttons stay frameless; only keyboard focus draws a ring.
+    border-width: keyboard.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
     accessible-role: button;
     accessible-label: text;
     Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary; width: Theme.icon-size; height: Theme.icon-size; x: root.labeled ? 12px : (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }

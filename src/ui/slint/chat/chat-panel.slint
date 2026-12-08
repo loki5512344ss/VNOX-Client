@@ -19,7 +19,7 @@ export component ChatPanel inherits Rectangle {
     // Local window geometry retains the existing responsive members breakpoint.
     in property <length> window-width;
     private property <bool> members-overlay-open <=> ChatState.members-overlay-visible;
-    background: Theme.bg-base;
+    background: transparent;
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 2 { keyboard.focus(); } if root.observed-focus == 3 { editor.focus(); } }
     function page(delta: int) { messages.content-y = Math.clamp(messages.content-y - delta * messages.height, Math.min(0px, messages.height - messages.content-height), 0px); }
@@ -50,7 +50,14 @@ export component ChatPanel inherits Rectangle {
         if event.modifiers.control && event.text == Key.End { root.latest(); return accept; }
         return reject;
     }
-    VerticalLayout {
+    HorizontalLayout {
+        spacing: Theme.panel-gap;
+        Rectangle {
+            horizontal-stretch: 1; min-width: 0px;
+            background: Theme.bg-base;
+            border-radius: Theme.panel-radius;
+            clip: Theme.modern;
+            VerticalLayout {
         spacing: 0;
         PanelHeader {
                 if !ChatState.is-dm : Symbol { kind: "hash"; ink: Theme.text-muted; width: Theme.icon-size; height: Theme.icon-size; y: (parent.height - self.height) / 2; }
@@ -74,8 +81,6 @@ export component ChatPanel inherits Rectangle {
                 Rectangle { horizontal-stretch: 1; }
                 if !ChatState.is-dm : VerticalLayout { alignment: center; ActionButton { text: @tr("Members"); icon: "users"; active: root.window-width < 1240px ? root.members-overlay-open : ChatState.members-visible; clicked => { if root.window-width < 1240px { root.members-overlay-open = !root.members-overlay-open; } else { ChatState.members-visible = !ChatState.members-visible; } } } }
         }
-        HorizontalLayout {
-            spacing: 0;
             VerticalLayout {
                 spacing: 0; horizontal-stretch: 1;
                 if ChatState.messages.length == 0 : Rectangle {
@@ -152,14 +157,14 @@ export component ChatPanel inherits Rectangle {
                     }
                 }
                 Rectangle {
-                    height: composer.height + 24px;
+                    height: composer.height + Theme.composer-gap + 12px;
                     composer := Rectangle {
-                        x: 20px; y: 8px;
-                        width: parent.width - 40px;
+                        x: Theme.modern ? 14px : 20px; y: Theme.composer-gap;
+                        width: parent.width - 2 * self.x;
                         private property <length> preview-height: !ChatState.is-dm && (ChatState.has-pending-image || ChatState.image-status != "") ? 120px : 0px;
                         height: Math.min(150px, Math.max(48px, editor.preferred-height + 22px)) + self.preview-height;
-                        background: Theme.bg-interactive; border-radius: 9px;
-                        border-width: 1px; border-color: editor.has-focus ? Theme.accent : Theme.line;
+                        background: Theme.composer-bg; border-radius: Theme.composer-radius;
+                        border-width: editor.has-focus ? 2px : 0px; border-color: Theme.accent;
                         HorizontalLayout {
                             y: composer.preview-height; height: parent.height - composer.preview-height;
                             padding-left: 14px; padding-right: 8px; padding-top: 11px; padding-bottom: 11px; spacing: 6px;
@@ -226,9 +231,10 @@ export component ChatPanel inherits Rectangle {
                     }
                 }
             }
-            if ChatState.members-visible && root.window-width >= 1240px && !ChatState.is-dm : MembersPanel {
-                width: 240px;
             }
+        }
+        if ChatState.members-visible && root.window-width >= 1240px && !ChatState.is-dm : MembersPanel {
+            width: 240px;
         }
     }
     if root.members-overlay-open && root.window-width < 1240px && !ChatState.is-dm : Rectangle {

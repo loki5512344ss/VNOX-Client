@@ -6,7 +6,7 @@ import { NodeBadge } from "node-badge.slint";
 
 export component ServerRail inherits Rectangle {
     width: 64px;
-    background: Theme.bg-rail;
+    background: Theme.modern ? transparent : Theme.bg-rail;
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 0 { home.focus(); } }
     VerticalLayout {
