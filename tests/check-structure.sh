@@ -48,7 +48,7 @@ write_lines src/over.slint 301
 write_lines src/ignored.txt 500
 write_lines src/ignored.rs.bak 500
 write_lines src/ignored.slint.bak 500
-for excluded in target patches assets .claude nested/target nested/patches nested/assets nested/.claude; do
+for excluded in target patches assets .cache nested/target nested/patches nested/assets nested/.cache; do
     write_lines "$excluded/ignored.rs" 500
     write_lines "$excluded/ignored.slint" 500
 done
@@ -127,7 +127,7 @@ check_run 'proto-only and test directories obey file count' 1 'lines=1 files_per
 
 printf 'TODO without link in documentation\n' > "$fixture/README.md"
 printf 'FIXME without link in tracking document\n' > "$fixture/TODO.md"
-for excluded in assets target patches .claude; do
+for excluded in assets target patches .cache; do
     for n in 1 2 3 4 5; do
         printf '// TODO without link\n' > "$fixture/$excluded/$n.proto"
     done

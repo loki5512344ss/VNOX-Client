@@ -15,7 +15,7 @@ expect_usage() {
 }
 expect_usage
 expect_usage chat
-expect_usage invalid /tmp/opencode/invalid.png
-expect_usage chat /tmp/opencode/invalid.jpg
-expect_usage chat /tmp/opencode/invalid.png extra
+expect_usage invalid /tmp/vnox/invalid.png
+expect_usage chat /tmp/vnox/invalid.jpg
+expect_usage chat /tmp/vnox/invalid.png extra
 echo 'PASS: screenshot argument validation (missing arguments, screen, PNG extension)'

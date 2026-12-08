@@ -97,7 +97,7 @@ Perl required). Violations fail by default, as they do in CI; set
 `VNOX_STRUCTURE_MODE=warn` for an explicit diagnostic-only run.
 `VNOX_MAX_FILE_LINES` defaults to 300 and `VNOX_MAX_FILES_PER_DIR` to 4.
 The checker scans `.rs`, `.slint` and `.proto`, excluding `assets/`, `target/`,
-`patches/`, `.claude/` and Git metadata. Line limits apply to Rust and Slint;
+`patches/` and hidden directories. Line limits apply to Rust and Slint;
 directory counts include all three extensions. Rust attributes are checked across
 lines for unjustified `allow` and test modules outside `tests/`: only external
 declarations with `#[path]` are accepted.
@@ -112,7 +112,7 @@ networking, Central authentication, audio, or loading the user's profile:
 ```bash
 cargo build --example ui_preview
 cargo run --example ui_preview -- --screen chat
-scripts/ui-screenshot.sh chat /tmp/opencode/shots/chat.png
+scripts/ui-screenshot.sh chat /tmp/vnox/shots/chat.png
 ```
 
 Screens: `connect`, `home`, `chat`, `dm`, `voice`, `forum`, `settings`.

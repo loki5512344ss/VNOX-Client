@@ -1,4 +1,4 @@
-//! Independent contract tests from /tmp/opencode/task3-font-api-spec.md.
+//! Independent contract tests for the font configuration API.
 //! Synthetic IDs test mapping policy, not font rendering or glyph coverage.
 
 use slint::fontique_012::fontique::{

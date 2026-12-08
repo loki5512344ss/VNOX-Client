@@ -17,7 +17,7 @@ if [[ "$VNOX_STRUCTURE_MODE" != warn && "$VNOX_STRUCTURE_MODE" != error ]]; then
 fi
 cd "$(dirname "$0")/.."
 
-mapfile -d '' -t files < <(find . -type d \( -name target -o -name patches -o -name assets -o -name .claude -o -name .git \) -prune -o \
+mapfile -d '' -t files < <(find . -type d \( -name target -o -name patches -o -name assets -o -name '.?*' \) -prune -o \
     -type f \( -name '*.rs' -o -name '*.slint' -o -name '*.proto' \) -print0)
 
 perl - "${files[@]}" <<'PERL'
