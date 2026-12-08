@@ -20,6 +20,23 @@ use generated::{
 mod fixtures;
 
 #[test]
+fn portraits_have_transparent_corners_and_antialiased_circle_edges() {
+    let pixels = fixtures::own_avatar().to_rgba8().unwrap();
+    let at = |x: usize, y: usize| pixels.as_slice()[y * 96 + x];
+    for (x, y) in [(0, 0), (95, 0), (0, 95), (95, 95)] {
+        assert_eq!(at(x, y).a, 0, "corner ({x}, {y}) must reveal any backdrop");
+    }
+    assert_eq!(at(48, 48).a, 255);
+    assert!(pixels.as_slice().iter().any(|p| p.a > 0 && p.a < 255));
+    for y in 0..96 {
+        for x in 0..96 {
+            assert_eq!(at(x, y).a, at(95 - x, y).a);
+            assert_eq!(at(x, y).a, at(x, 95 - y).a);
+        }
+    }
+}
+
+#[test]
 fn generated_portrait_has_supersampled_contours() {
     let pixels = fixtures::own_avatar()
         .to_rgba8()

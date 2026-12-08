@@ -9,6 +9,22 @@ fn encoded(image: &DynamicImage) -> Vec<u8> {
 }
 
 #[test]
+fn displayed_avatar_is_circular_but_crop_editor_keeps_the_original_photo() {
+    let source = CropSource::decode(&encoded(&DynamicImage::ImageRgba8(
+        image::RgbaImage::from_pixel(64, 32, Rgba([80, 120, 160, 128])),
+    )))
+    .unwrap();
+    let editor = source.ui_image().to_rgba8().unwrap();
+    assert_eq!((editor.width(), editor.height()), (64, 32));
+    assert_eq!(editor.as_slice()[0].a, 128);
+    let avatar = source.cropped_ui_image().to_rgba8().unwrap();
+    assert_eq!((avatar.width(), avatar.height()), (256, 256));
+    assert_eq!(avatar.as_slice()[0].a, 0);
+    assert_eq!(avatar.as_slice()[128 * 256 + 128].a, 128);
+    assert!(avatar.as_slice().iter().any(|p| p.a > 0 && p.a < 128));
+}
+
+#[test]
 fn bounded_crop_covers_square_and_pan_direction_matches_preview() {
     let pixels = image::RgbaImage::from_fn(400, 200, |x, _| {
         if x < 200 {

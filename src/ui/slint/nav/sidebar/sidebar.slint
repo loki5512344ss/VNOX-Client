@@ -75,7 +75,7 @@ export component Sidebar inherits Rectangle {
                     accessible-label: member.nickname + (member.status == "speaking" ? " · " + @tr("Speaking") : member.status == "muted" ? " · " + @tr("Microphone muted") : "");
                     HorizontalLayout {
                       padding-left: ch.indented ? 40px : 28px; padding-right: 8px; spacing: 7px;
-                      AvatarView { width: 24px; height: 24px; y: (parent.height - self.height)/2; source: member.avatar; has-source: member.has_avatar; initials: member.avatar_text; speaking: member.status == "speaking"; mask: Theme.bg-surface; }
+                      AvatarView { width: 24px; height: 24px; y: (parent.height - self.height)/2; source: member.avatar; has-source: member.has_avatar; initials: member.avatar_text; speaking: member.status == "speaking"; }
                       Text { text: member.nickname; min-width: 0px; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; font-size: 12px; color: member.status == "speaking" ? Theme.success : Theme.text-secondary; }
                       if member.status != "" : Rectangle { width: 16px; Symbol { width: 14px; height: 14px; y: (parent.height - self.height)/2; kind: member.status == "muted" ? "mic-off" : "audio-lines"; ink: member.status == "muted" ? Theme.danger : Theme.success; } }
                     }

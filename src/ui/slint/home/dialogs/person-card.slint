@@ -9,6 +9,7 @@ import { PresenceDot } from "../../common/avatar/presence-dot.slint";
 
 export component PersonCard inherits Rectangle {
     background: Theme.bg-elevated; border-radius: 12px;
+    out property <length> content-height: content.min-height;
     private property <string> draft;
     private property <string> observed-person: HomeState.profile-id;
     changed observed-person => { root.draft = ""; }
@@ -20,29 +21,32 @@ export component PersonCard inherits Rectangle {
         }
     }
     FocusScope {
+        width: root.width; height: root.height;
         init => { self.focus(); }
         capture-key-pressed(event) => {
             if event.text == Key.Escape { HomeState.profile-id = ""; return accept; }
             return reject;
         }
         Flickable {
+            width: parent.width; height: parent.height;
             content-width: self.width;
-            VerticalLayout {
+            content-height: root.content-height;
+            content := VerticalLayout {
                 spacing: 10px; padding-bottom: 16px;
                 Rectangle {
                     height: 116px;
-                    Rectangle { height: 80px; background: HomeState.profile-banner; border-top-left-radius: 12px; border-top-right-radius: 12px; }
-                    // Banner ends 40px into the 72px avatar; corner paint must match both backgrounds.
+                    Rectangle {
+                        y: 0px; height: 80px; background: HomeState.profile-banner; border-top-left-radius: 12px; border-top-right-radius: 12px;
+                        ActionButton { x: parent.width - self.width - 8px; y: 8px; width: 32px; height: 32px; text: @tr("Close"); icon: "x"; quiet: true; clicked => { HomeState.profile-id = ""; } }
+                    }
                     AvatarView {
                         x: 16px; y: 40px; width: 72px; height: 72px;
                         source: HomeState.profile-avatar; has-source: HomeState.profile-has-avatar; initials: HomeState.profile-initials;
-                        mask: @linear-gradient(180deg, HomeState.profile-banner 0%, HomeState.profile-banner 55.555556%, Theme.bg-elevated 55.555556%, Theme.bg-elevated 100%);
                     }
                     PresenceDot { x: 70px; y: 94px; width: 18px; height: 18px; presence: HomeState.profile-presence; ring: Theme.bg-elevated; }
-                    ActionButton { x: parent.width - self.width - 8px; y: 8px; text: @tr("Close"); icon: "x"; quiet: true; clicked => { HomeState.profile-id = ""; } }
                 }
                 VerticalLayout {
-                    padding-left: 16px; padding-right: 16px; spacing: 8px;
+                    padding-left: 16px; padding-right: 16px; spacing: 8px; vertical-stretch: 0;
                     Text { text: HomeState.profile-name; color: Theme.text-primary; font-size: 20px; font-weight: 700; wrap: word-wrap; }
                     HorizontalLayout {
                         spacing: 4px;
@@ -52,11 +56,18 @@ export component PersonCard inherits Rectangle {
                     if HomeState.profile-status != "" : Text { text: HomeState.profile-status; color: Theme.text-secondary; wrap: word-wrap; }
                     if HomeState.profile-custom-status != "" : Text { text: HomeState.profile-custom-status; color: Theme.text-secondary; wrap: word-wrap; }
                     if HomeState.profile-key-warning != "" : Text { text: HomeState.profile-key-warning; color: Theme.danger; wrap: word-wrap; }
-                    if HomeState.profile-voice-id != "" : ActionButton { text: HomeState.profile-voice-name; icon: "volume-2"; labeled: true; quiet: true; clicked => { NavState.channel-selected(HomeState.profile-voice-id); HomeState.profile-id = ""; } }
+                    if HomeState.profile-voice-id != "" : VerticalLayout {
+                        spacing: 4px;
+                        Text { text: @tr("In voice channel"); color: Theme.text-muted; font-size: 11px; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { text: HomeState.profile-voice-name; color: Theme.text-primary; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                            ActionButton { text: @tr("Join"); icon: "volume-2"; labeled: true; quiet: true; clicked => { NavState.channel-selected(HomeState.profile-voice-id); HomeState.profile-id = ""; } }
+                        }
+                    }
                     Rectangle { height: 1px; background: Theme.line-soft; }
                     if HomeState.profile-dm-available && !HomeState.profile-is-own : ActionButton { text: @tr("Message"); icon: "messages-square"; labeled: true; quiet: true; clicked => { HomeState.start-dm(HomeState.profile-id); HomeState.profile-id = ""; } }
                     if NavState.show-chat && !ChatState.is-dm : ActionButton { text: @tr("Mention"); icon: "at-sign"; labeled: true; quiet: true; clicked => { ChatState.input-text += "@" + HomeState.profile-name + " "; ChatState.input-edited(ChatState.input-text); HomeState.profile-id = ""; } }
-                    ActionButton { text: @tr("Copy ID"); icon: "clipboard"; labeled: true; quiet: true; clicked => { HomeState.copy-id(HomeState.profile-id); } }
                     if HomeState.profile-dm-available && !HomeState.profile-is-own : ActionButton { text: HomeState.profile-blocked ? @tr("Unblock") : @tr("Block"); icon: "ban"; labeled: true; quiet: true; danger: !HomeState.profile-blocked; clicked => { HomeState.set-blocked(HomeState.profile-id, !HomeState.profile-blocked); HomeState.profile-id = ""; } }
                     if HomeState.profile-dm-available && !HomeState.profile-is-own && !HomeState.profile-blocked : HorizontalLayout {
                         spacing: 4px;

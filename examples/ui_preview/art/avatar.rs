@@ -1,5 +1,7 @@
 //! Repeatable, disk-free abstract portraits seeded by the participant's name.
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
+#[path = "../../../src/ui/avatar/round.rs"]
+mod round;
 
 pub fn avatar(name: &str) -> Image {
     let seed = name.bytes().fold(2_166_136_261_u32, |hash, byte| {
@@ -44,5 +46,5 @@ pub fn avatar(name: &str) -> Image {
         let rgb = coverage.map(|value| (value / (SAMPLES * SAMPLES)) as u8);
         *pixel = Rgba8Pixel::new(rgb[0], rgb[1], rgb[2], 255);
     }
-    Image::from_rgba8(buffer)
+    round::circular_image(buffer)
 }

@@ -88,7 +88,7 @@ export component FriendsPanel inherits Rectangle {
                             padding: 10px; spacing: 12px;
                             Rectangle {
                                 width: 36px;
-                                AvatarView { width: 36px; height: 36px; y: (parent.height - self.height) / 2; source: friend.avatar; has-source: friend.has_avatar; initials: friend.avatar_text; mask: row-touch.has-hover ? Theme.bg-elevated : Theme.bg-base; }
+                                AvatarView { width: 36px; height: 36px; y: (parent.height - self.height) / 2; source: friend.avatar; has-source: friend.has_avatar; initials: friend.avatar_text; }
                                 PresenceDot { x: 25px; y: parent.height / 2 + 6px; presence: friend.status == "offline" ? "" : friend.status; ring: row-touch.has-hover ? Theme.bg-elevated : Theme.bg-base; }
                             }
                             VerticalLayout {

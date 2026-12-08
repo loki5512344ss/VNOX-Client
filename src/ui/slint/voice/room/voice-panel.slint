@@ -73,7 +73,7 @@ component ParticipantCard inherits Rectangle {
                 width: root.avatar-size; height: root.avatar-size;
                 source: root.custom-image ? VoiceState.circular-avatar(root.avatar-source) : root.avatar-source;
                 has-source: root.member.is_own ? root.has-own-avatar || root.member.has_avatar : root.member.has_avatar;
-                initials: root.member.avatar_text; mask: root.custom-image ? transparent : root.tile-color;
+                initials: root.member.avatar_text;
                 initials-fill: root.member.initials_color; initials-ink: #ffffff;
                 speaking: root.member.speaking;
             }

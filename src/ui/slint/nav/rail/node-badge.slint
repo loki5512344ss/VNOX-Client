@@ -9,7 +9,6 @@ export component NodeBadge inherits Rectangle {
     in property <image> source;
     in property <bool> has-source;
     in property <bool> active;
-    in property <brush> mask: Theme.bg-rail;
     callback clicked();
     width: 44px; height: 44px;
     button := ActionButton {
@@ -20,6 +19,5 @@ export component NodeBadge inherits Rectangle {
     AvatarView {
         x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
         initials: root.initials; source: root.source; has-source: root.has-source;
-        mask: button.background == transparent ? root.mask : button.background;
     }
 }

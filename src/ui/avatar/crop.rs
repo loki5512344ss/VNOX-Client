@@ -102,7 +102,7 @@ impl CropSource {
     }
 
     pub fn cropped_ui_image(&self) -> slint::Image {
-        to_ui_image(&self.cropped())
+        to_avatar_image(&self.cropped())
     }
 
     pub fn cropped(&self) -> DynamicImage {
@@ -144,7 +144,7 @@ impl CropSource {
                 &[("error", error.to_string())],
             ));
         }
-        Ok(to_ui_image(&image))
+        Ok(to_avatar_image(&image))
     }
 }
 
@@ -194,6 +194,15 @@ fn to_ui_image(image: &DynamicImage) -> slint::Image {
         rgba.height(),
     );
     slint::Image::from_rgba8(pixels)
+}
+
+fn to_avatar_image(image: &DynamicImage) -> slint::Image {
+    let rgba = image.to_rgba8();
+    super::round::circular_image(slint::SharedPixelBuffer::clone_from_slice(
+        rgba.as_raw(),
+        rgba.width(),
+        rgba.height(),
+    ))
 }
 
 #[cfg(test)]

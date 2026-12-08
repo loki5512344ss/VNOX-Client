@@ -98,6 +98,9 @@ msgstr "Blocked"
 msgid "Blocked users"
 msgstr "Blocked users"
 
+msgid "Bookmark"
+msgstr "Bookmark"
+
 msgid "Bookmark removed"
 msgstr "Bookmark removed"
 
@@ -469,6 +472,9 @@ msgstr "Importing replaces your saved profile. Back up your current keys first."
 msgid "In voice"
 msgstr "In voice"
 
+msgid "In voice channel"
+msgstr "In voice channel"
+
 msgid "Incoming message"
 msgstr "Incoming message"
 
@@ -549,9 +555,6 @@ msgstr "Loading…"
 
 msgid "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
 msgstr "Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."
-
-msgid "Mark unread locally"
-msgstr "Mark unread locally"
 
 msgid "Marked unread on this device"
 msgstr "Marked unread on this device"
@@ -982,9 +985,6 @@ msgstr "Search friends"
 msgid "Search friends and members"
 msgstr "Search friends and members"
 
-msgid "Select all"
-msgstr "Select all"
-
 msgid "Send"
 msgstr "Send"
 
@@ -1135,9 +1135,6 @@ msgstr "This node does not report the user's account. Direct messages are unavai
 msgid "This server does not support forums yet."
 msgstr "This server does not support forums yet."
 
-msgid "Toggle bookmark"
-msgstr "Toggle bookmark"
-
 msgid "Topic title"
 msgstr "Topic title"
 
@@ -1170,6 +1167,9 @@ msgstr "Unmute broadcast"
 
 msgid "Unmute microphone"
 msgstr "Unmute microphone"
+
+msgid "Unread"
+msgstr "Unread"
 
 msgid "Unread from here · this device"
 msgstr "Unread from here · this device"

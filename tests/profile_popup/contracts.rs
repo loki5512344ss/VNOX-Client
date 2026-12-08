@@ -52,19 +52,18 @@ fn inline_profile_submission_saves_authoritative_target_draft_before_send_or_clo
 }
 
 #[test]
-fn avatar_masks_use_actual_idle_and_interactive_surfaces() {
+fn avatars_composite_transparent_pixels_without_surface_masks() {
     let messages = include_str!("../../src/ui/slint/chat/messages/message-row.slint");
     let channels = include_str!("../../src/ui/slint/nav/sidebar/channel-row.slint");
-    assert!(messages.contains("mask: root.avatar-backdrop"));
-    assert!(messages.contains("Theme.bg-hover : Theme.bg-base"));
-    assert!(channels.contains("mask: root.avatar-backdrop"));
+    assert!(!messages.contains("mask:"));
+    assert!(!channels.contains("mask:"));
     assert!(channels.contains("ring: root.avatar-backdrop"));
     assert!(channels.contains("Theme.bg-hover : Theme.bg-surface"));
     let badge = include_str!("../../src/ui/slint/nav/rail/node-badge.slint");
-    assert!(badge.contains("mask: button.background"));
-    assert!(badge.contains("button.background == transparent ? root.mask : button.background"));
-    assert!(!messages.contains("mask: root.background"));
-    assert!(!channels.contains("mask: root.background"));
+    assert!(!badge.contains("mask:"));
+    let avatar = include_str!("../../src/ui/slint/common/avatar/avatar-view.slint");
+    assert!(!avatar.contains("fill-rule: evenodd"));
+    assert!(avatar.contains("root.has-source ? transparent : root.initials-fill"));
 }
 
 #[test]
@@ -95,7 +94,7 @@ fn category_memory_survives_preview_navigation_and_production_sync() {
 }
 
 #[test]
-fn overlapping_profile_avatar_mask_matches_banner_and_body_at_the_seam() {
+fn overlapping_profile_avatar_uses_transparency_at_the_banner_seam() {
     let avatar = CARD
         .split("AvatarView {")
         .nth(1)
@@ -103,52 +102,8 @@ fn overlapping_profile_avatar_mask_matches_banner_and_body_at_the_seam() {
         .split('}')
         .next()
         .unwrap();
-    let mask = avatar
-        .split("mask:")
-        .nth(1)
-        .unwrap()
-        .split(';')
-        .next()
-        .unwrap();
-    assert!(
-        mask.contains("@linear-gradient(180deg"),
-        "overlapping avatar needs a split backdrop, not a solid body-colored square"
-    );
-    let length = |source: &str, field: &str| -> f64 {
-        source
-            .split(field)
-            .nth(1)
-            .unwrap()
-            .split("px")
-            .next()
-            .unwrap()
-            .trim()
-            .parse()
-            .unwrap()
-    };
-    let banner_height: f64 = CARD
-        .split("Rectangle { height:")
-        .nth(1)
-        .unwrap()
-        .split("px")
-        .next()
-        .unwrap()
-        .trim()
-        .parse()
-        .unwrap();
-    let seam = (banner_height - length(avatar, "y:")) / length(avatar, "height:");
-    let stops: Vec<f64> = mask
-        .split('%')
-        .take(4)
-        .map(|part| part.split_whitespace().last().unwrap().parse().unwrap())
-        .collect();
-    assert_eq!(stops.len(), 4);
-    assert_eq!(stops[0], 0.0);
-    assert!((stops[1] / 100.0 - seam).abs() < 0.000001);
-    assert!((stops[2] / 100.0 - seam).abs() < 0.000001);
-    assert_eq!(stops[3], 100.0);
-    assert_eq!(mask.matches("HomeState.profile-banner").count(), 2);
-    assert_eq!(mask.matches("Theme.bg-elevated").count(), 2);
+    assert!(!avatar.contains("mask:"));
+    assert!(avatar.contains("HomeState.profile-avatar"));
 }
 
 #[test]
@@ -156,6 +111,7 @@ fn profile_has_one_shell_popup_clamped_to_click_anchor() {
     assert!(SHELL.contains("profile-anchor-x"));
     assert!(SHELL.contains("Math.clamp"));
     assert!(SHELL.contains("close-on-click-outside"));
+    assert_eq!(SHELL.matches("PersonCard {").count(), 1);
     assert!(!CARD.contains("#00000080"));
     assert!(!CARD.contains("(parent.width - self.width) / 2"));
 }

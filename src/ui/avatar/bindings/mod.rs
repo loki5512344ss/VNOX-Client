@@ -91,7 +91,7 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
             Ok(source) => {
                 window
                     .global::<crate::ui::slint::SessionState>()
-                    .set_own_avatar(source.ui_image());
+                    .set_own_avatar(source.cropped_ui_image());
                 window
                     .global::<crate::ui::slint::SessionState>()
                     .set_has_avatar(true);

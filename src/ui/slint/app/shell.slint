@@ -40,10 +40,10 @@ export component Shell inherits Rectangle {
         }
     }
     profile-popup := PopupWindow {
-        width: Math.min(340px, root.width - 16px); height: Math.min(560px, root.height - 16px);
-        x: Math.clamp(HomeState.profile-anchor-x - root.absolute-position.x + 8px, 8px, Math.max(8px, root.width - self.width - 8px));
+        width: Math.min(340px, root.width - 16px); height: Math.min(card.content-height, root.height - 16px);
+        x: Math.clamp(HomeState.profile-anchor-x - root.absolute-position.x + 8px + self.width <= root.width - 8px ? HomeState.profile-anchor-x - root.absolute-position.x + 8px : HomeState.profile-anchor-x - root.absolute-position.x - self.width - 8px, 8px, Math.max(8px, root.width - self.width - 8px));
         y: Math.clamp(HomeState.profile-anchor-y - root.absolute-position.y + 8px, 8px, Math.max(8px, root.height - self.height - 8px));
         close-policy: PopupClosePolicy.close-on-click-outside;
-        PersonCard { }
+        card := PersonCard { }
     }
 }

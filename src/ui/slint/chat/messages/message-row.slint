@@ -83,7 +83,6 @@ export component MessageRow inherits Rectangle {
     min-height: row-content.min-height + (root.message.date_label != "" ? 32px : 0px);
     preferred-height: row-content.preferred-height + (root.message.date_label != "" ? 32px : 0px);
     vertical-stretch: 0;
-    private property <brush> avatar-backdrop: row-touch.has-hover || row-focus.has-focus || root.text-focused ? Theme.bg-hover : Theme.bg-base;
     background: row-touch.has-hover || row-focus.has-focus || root.text-focused ? Theme.bg-hover : transparent;
     public function show-menu() { message-menu.show(); }
     row-focus := FocusScope { focus-on-click: false; key-pressed(event) => {
@@ -121,7 +120,7 @@ export component MessageRow inherits Rectangle {
                 x: 0px; y: 0px;
                 width: 36px; height: 36px; visible: root.message.show_author;
                 source: root.message.avatar; has-source: root.message.has_avatar;
-                initials: root.message.avatar_text; mask: root.avatar-backdrop;
+                initials: root.message.avatar_text;
                 }
                 TouchArea { visible: root.message.show_author; width: 36px; height: 36px; clicked => { HomeState.open-profile(root.message.sender_id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); } }
                 if !root.message.show_author && (row-touch.has-hover || root.text-focused) : Text { x: 0px; y: 0px; text: root.message.timestamp; color: Theme.text-muted; font-size: 11px; overflow: elide; width: parent.width; }
@@ -246,15 +245,14 @@ export component MessageRow inherits Rectangle {
                 { text: root.message.reactions.length > 0 ? @tr("Show reactions") : "", icon: "users", action: "reaction-people", danger: false },
                 { text: self.mutable && root.message.is_own ? @tr("Edit") : "", icon: "pencil", action: "edit", danger: false },
                 { text: ChatState.message-actions(root.message.is_own, root.is-dm, self.selected-text, root.actions-enabled).reply ? @tr("Reply") : "", icon: "reply", action: "reply", danger: false },
-                { text: root.actions-enabled && root.message.content != "" ? @tr("Forward") : "", icon: "reply", action: "forward", danger: false },
+                { text: root.actions-enabled && root.message.content != "" ? @tr("Forward") : "", icon: "send", action: "forward", danger: false },
                 { text: @tr("Copy text"), icon: "clipboard", action: "copy", danger: false },
                 { text: self.selected-text ? @tr("Copy selected") : "", icon: "clipboard", action: "selection", danger: false },
                 { text: root.first-link != "" ? @tr("Copy link") : "", icon: "clipboard", action: "link-copy", danger: false },
                 { text: root.first-link != "" ? @tr("Open link") : "", icon: "external-link", action: "link-open", danger: false },
-                { text: @tr("Select all"), icon: "clipboard", action: "select", danger: false },
-                { text: @tr("Toggle bookmark"), icon: "pin", action: "bookmark", danger: false },
+                { text: @tr("Bookmark"), icon: "pin", action: "bookmark", danger: false },
                 { text: @tr("Saved messages"), icon: "pin", action: "bookmarks", danger: false },
-                { text: @tr("Mark unread locally"), icon: "messages-square", action: "unread", danger: false },
+                { text: @tr("Unread"), icon: "messages-square", action: "unread", danger: false },
                 { text: self.mutable && root.message.is_own ? @tr("Delete") : "", icon: "trash-2", action: "delete", danger: true },
                 { text: @tr("Copy ID"), icon: "clipboard", action: "copy-id", danger: false }
             ]);
@@ -263,7 +261,6 @@ export component MessageRow inherits Rectangle {
                 message-menu.close();
                 if action == "copy" { message-text.copy-all(); root.copied = true; }
                 if action == "selection" { message-text.copy-selected(); root.copied = true; }
-                if action == "select" { message-text.select-all(); }
                 if action == "link-copy" { message-text.copy-value(root.first-link); }
                 if action == "link-open" { ChatState.open-message-link(root.first-link); }
                 if action == "reply" { root.reply-to-msg(root.message.message_id); }

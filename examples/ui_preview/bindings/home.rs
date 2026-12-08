@@ -149,8 +149,20 @@ pub fn bind(window: &crate::MainWindow) {
         home.set_profile_blocked(home.get_blocked_users().iter().any(|user| user == id));
         home.set_profile_custom_status("".into());
         home.set_profile_key_warning("".into());
-        home.set_profile_voice_id("".into());
-        home.set_profile_voice_name("".into());
+        let voice = crate::fixtures::channels().into_iter().find(|channel| {
+            channel.kind == "voice"
+                && channel
+                    .voice_members
+                    .iter()
+                    .any(|member| member.user_id == id)
+        });
+        home.set_profile_voice_id(
+            voice
+                .as_ref()
+                .map(|c| c.channel_id.clone())
+                .unwrap_or_default(),
+        );
+        home.set_profile_voice_name(voice.map(|c| c.name).unwrap_or_default());
     });
     let weak = window.as_weak();
     window.global::<ChatState>().on_reply_to_msg(move |id| {

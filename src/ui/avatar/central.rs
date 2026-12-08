@@ -54,8 +54,10 @@ pub fn image(path: &str) -> slint::Image {
             let buffer =
                 slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(&rgba, w, h);
             CACHE.with(|c| {
-                c.borrow_mut()
-                    .insert(url, CachedAvatar::Ready(slint::Image::from_rgba8(buffer)))
+                c.borrow_mut().insert(
+                    url,
+                    CachedAvatar::Ready(super::round::circular_image(buffer)),
+                )
             });
         } else {
             CACHE.with(|cache| {

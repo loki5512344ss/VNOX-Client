@@ -89,7 +89,7 @@ export component ConnectScreen inherits Rectangle {
                     }
                     for server in SessionState.bookmarks: HorizontalLayout {
                         height: 48px; spacing: 8px;
-                        NodeBadge { name: server.name; initials: server.initials; mask: Theme.bg-surface; clicked => { if !SessionState.connecting { SessionState.connect(server.address); } } }
+                        NodeBadge { name: server.name; initials: server.initials; clicked => { if !SessionState.connecting { SessionState.connect(server.address); } } }
                         VerticalLayout {
                             spacing: 2px; horizontal-stretch: 1;
                             Text { text: server.name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.875); overflow: elide; }

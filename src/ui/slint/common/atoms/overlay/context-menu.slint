@@ -17,7 +17,7 @@ export component ContextMenu inherits Rectangle {
             action == "edit" || action == "reply" || action == "forward" ? 1 :
             action == "delete" ? 3 : action == "copy-id" ? 4 : 2;
     }
-    width: Math.max(280px, 280px * Theme.scale); height: Math.min(root.menu-height-limit, root.actions.length * 32px + 8px + (root.quick-reactions ? 36px : 0px));
+    width: Math.max(280px, 280px * Theme.scale); height: Math.min(root.menu-height-limit, root.actions.length * 40px + 8px + (root.quick-reactions ? 36px : 0px));
     background: Theme.bg-elevated; border-radius: 8px;
     border-width: 1px; border-color: Theme.line;
     drop-shadow-offset-y: 2px; drop-shadow-blur: 8px; drop-shadow-color: #00000040;
@@ -37,7 +37,7 @@ export component ContextMenu inherits Rectangle {
             return reject;
         }
     }
-    changed selected => { scroll.content-y = Math.clamp(-Math.max(0, root.selected) * 32px, Math.min(0px, scroll.height - scroll.content-height), 0px); }
+    changed selected => { scroll.content-y = Math.clamp(-Math.max(0, root.selected) * 40px, Math.min(0px, scroll.height - scroll.content-height), 0px); }
     if root.quick-reactions : HorizontalLayout {
         x: 4px; y: 4px; width: root.width - 8px; height: 32px; spacing: 4px;
         for glyph[index] in root.quick-images : Rectangle {
@@ -49,18 +49,21 @@ export component ContextMenu inherits Rectangle {
     }
     scroll := Flickable {
         x: 4px; y: root.quick-reactions ? 40px : 4px; width: root.width - 8px; height: root.height - self.y - 4px;
-        content-width: self.width; content-height: root.actions.length * 32px;
+        content-width: self.width; content-height: root.actions.length * 40px;
         for action[index] in root.actions : Rectangle {
-            y: index * 32px; width: scroll.width; height: 32px; border-radius: 6px;
-            background: pointer.has-hover || root.selected == index ? Theme.selected : transparent;
-            accessible-role: button; accessible-label: action.text;
-            if index > 0 && root.menu-group(action.action) != root.menu-group(root.actions[index - 1].action) : Rectangle { height: 1px; width: parent.width - 12px; x: 6px; background: Theme.line-soft; }
-            HorizontalLayout {
-                padding-left: 8px; padding-right: 8px; spacing: 8px;
-                Symbol { kind: action.icon; ink: action.danger ? Theme.danger : Theme.text-secondary; width: 16px; height: 16px; y: (parent.height - self.height) / 2; }
-                Text { text: action.text; color: action.danger ? Theme.danger : Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375); vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            y: index * 40px; width: scroll.width; height: 40px;
+            if index > 0 && root.menu-group(action.action) != root.menu-group(root.actions[index - 1].action) : Rectangle { y: 3px; height: 1px; width: parent.width - 12px; x: 6px; background: Theme.line-soft; }
+            Rectangle {
+                y: 8px; width: parent.width; height: 32px; border-radius: 6px;
+                background: pointer.has-hover || root.selected == index ? Theme.selected : transparent;
+                accessible-role: button; accessible-label: action.text;
+                HorizontalLayout {
+                    padding-left: 8px; padding-right: 8px; spacing: 8px;
+                    Symbol { kind: action.icon; ink: action.danger ? Theme.danger : Theme.text-secondary; width: 16px; height: 16px; y: (parent.height - self.height) / 2; }
+                    Text { text: action.text; color: action.danger ? Theme.danger : Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375); vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                }
+                pointer := TouchArea { moved => { root.selected = index; } clicked => { root.chosen(action.action); } }
             }
-            pointer := TouchArea { moved => { root.selected = index; } clicked => { root.chosen(action.action); } }
         }
     }
 }
