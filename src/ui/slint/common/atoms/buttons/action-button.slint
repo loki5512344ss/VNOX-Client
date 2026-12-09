@@ -13,7 +13,14 @@ export component ActionButton inherits Rectangle {
     in property <bool> primary: false;
     // Shows the icon together with the text instead of using the text as a tooltip only.
     in property <bool> labeled: false;
-    in property <length> text-size: 13px;
+    in property <length> text-size: Theme.text-sm;
+    in property <int> text-weight: 600;
+    in property <bool> muted: false;
+    in property <length> radius: Theme.control-radius;
+    in property <length> glyph-size: Theme.icon-size;
+    in property <bool> trailing-icon;
+    out property <bool> focused: keyboard.has-focus;
+    out property <bool> hovered: touch.has-hover;
     // Bubble text. Icon-only buttons show their label here by default.
     in property <string> tooltip: icon != "" && !labeled ? text : "";
     callback clicked();
@@ -22,23 +29,24 @@ export component ActionButton inherits Rectangle {
     min-width: Theme.hit-size;
     horizontal-stretch: 0;
     preferred-width: icon == "" ? label.preferred-width + 22px : labeled ? label.preferred-width + 48px : Theme.hit-size;
-    height: Theme.hit-size;
-    border-radius: Theme.control-radius;
-    background: primary ? (touch.has-hover ? Theme.accent.brighter(8%) : Theme.accent) : active ? Theme.selected : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
+    height: icon != "" && !labeled ? Theme.hit-size : Theme.button-height;
+    border-radius: root.radius;
+    background: primary ? (touch.has-hover ? Theme.accent.brighter(8%) : Theme.accent) : active ? Theme.selected-fill : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
     // Resting icon/text buttons stay frameless; only keyboard focus draws a ring.
     border-width: keyboard.has-focus ? 2px : 0px;
     border-color: Theme.accent;
     accessible-role: button;
     accessible-label: text;
-    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary; width: Theme.icon-size; height: Theme.icon-size; x: root.labeled ? 12px : (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.muted ? Theme.text-muted : root.active ? Theme.text-primary : Theme.text-secondary; width: root.glyph-size; height: root.glyph-size; x: root.trailing-icon ? parent.width - self.width - 8px : root.labeled ? 10px : (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
     label := Text {
         visible: root.icon == "" || root.labeled;
-        x: root.labeled ? 36px : 0px;
-        width: root.labeled ? parent.width - 46px : parent.width;
+        x: root.trailing-icon ? 4px : root.labeled ? 36px : 0px;
+        width: root.trailing-icon ? parent.width - 28px : root.labeled ? parent.width - 46px : parent.width;
         height: parent.height;
         text: root.text;
-        color: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.active ? Theme.text-primary : Theme.text-secondary;
-        font-size: Math.max(11px, root.text-size * Theme.scale);
+        color: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.muted ? Theme.text-muted : root.active ? Theme.text-primary : Theme.text-secondary;
+        font-size: root.text-size;
+        font-weight: root.text-weight;
         horizontal-alignment: root.labeled ? left : center;
         vertical-alignment: center;
         overflow: elide;

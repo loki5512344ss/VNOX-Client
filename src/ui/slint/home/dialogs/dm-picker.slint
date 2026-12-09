@@ -8,12 +8,13 @@ export component DmPicker inherits Rectangle {
     private property <string> query;
     private property <int> selected: 0;
     private property <[FriendItem]> candidates: root.query == "" ? HomeState.dm-candidates : HomeState.filter-dm-candidates(HomeState.dm-candidates, root.query);
-    background: #00000080;
+    background: Theme.overlay;
     TouchArea { clicked => { HomeState.dm-picker-open = false; } }
     Rectangle {
         width: Math.min(440px, parent.width - 32px); height: Math.min(440px, parent.height - 32px);
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-        background: Theme.bg-elevated; border-radius: 12px; border-width: 1px; border-color: Theme.line;
+        background: Theme.bg-elevated; border-radius: Theme.dialog-radius; border-width: 1px; border-color: Theme.line-soft;
+        drop-shadow-blur: Theme.dialog-shadow; drop-shadow-offset-y: Theme.dialog-shadow-y; drop-shadow-color: Theme.shadow;
         TouchArea { }
         FocusScope {
             key-pressed(event) => {
@@ -26,7 +27,7 @@ export component DmPicker inherits Rectangle {
         VerticalLayout {
             padding: 20px; spacing: 12px;
             HorizontalLayout {
-                Text { text: @tr("New message"); color: Theme.text-primary; font-size: 18px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+                Text { text: @tr("New message"); color: Theme.text-primary; font-size: Theme.text-lg; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
                 ActionButton { text: @tr("Close"); icon: "x"; quiet: true; clicked => { HomeState.dm-picker-open = false; } }
             }
             search := ThemeInput { placeholder-text: @tr("Search friends and members"); text <=> root.query; init => { self.focus(); } edited(value) => { root.selected = 0; } accepted => { if root.candidates.length > 0 { HomeState.start-dm(root.candidates[root.selected].user_id); HomeState.dm-picker-open = false; } } }

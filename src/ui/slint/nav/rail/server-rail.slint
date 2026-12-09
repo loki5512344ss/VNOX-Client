@@ -6,13 +6,13 @@ import { NodeBadge } from "node-badge.slint";
 
 export component ServerRail inherits Rectangle {
     width: 64px;
-    background: Theme.modern ? transparent : Theme.bg-rail;
+    background: Theme.bg-rail;
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 0 { home.focus(); } }
     VerticalLayout {
-        padding: 10px; spacing: 10px;
-        home := ActionButton { text: @tr("Home"); icon: "house"; width: 44px; height: 44px; active: NavState.show-dms; clicked => { NavState.show-home-view(); } }
-        Rectangle { height: 1px; background: Theme.line-soft; }
+        padding-left: Theme.rail-inset; padding-right: Theme.rail-inset; padding-top: 10px; padding-bottom: 10px; spacing: 8px;
+        home := ActionButton { text: @tr("Home"); icon: "house"; width: Theme.rail-item; height: Theme.rail-item; radius: Theme.rail-item / 2; active: NavState.show-dms; clicked => { NavState.show-home-view(); } }
+        Rectangle { width: 24px; height: 1px; x: (parent.width - self.width) / 2; background: Theme.line-soft; }
         NodeBadge { name: SessionState.node-name != "" ? SessionState.node-name : @tr("Current node"); initials: SessionState.node-initials; active: !NavState.show-dms && NavState.active-guild-idx < 0; clicked => { NavState.guild-selected(-1); } }
         for guild[index] in NavState.guilds: NodeBadge {
             initials: guild.short_name; name: guild.name;
@@ -20,6 +20,6 @@ export component ServerRail inherits Rectangle {
             clicked => { NavState.guild-selected(index); }
         }
         Rectangle { vertical-stretch: 1; }
-        ActionButton { text: @tr("Nodes"); text-size: 11px; tooltip: @tr("Switch node"); width: 44px; height: 44px; clicked => { NavState.node-switcher-open = !NavState.node-switcher-open; } }
+        ActionButton { text: @tr("Nodes"); text-size: Theme.text-xs; tooltip: @tr("Switch node"); icon: "server"; width: Theme.rail-item; height: Theme.rail-item; radius: Theme.rail-item / 2; clicked => { NavState.node-switcher-open = !NavState.node-switcher-open; } }
     }
 }

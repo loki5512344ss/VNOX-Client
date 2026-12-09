@@ -416,9 +416,6 @@ msgstr "Сообщение добавлено в черновик для пер�
 msgid "Forward message"
 msgstr "Переслать сообщение"
 
-msgid "Friend ID"
-msgstr "ID друга"
-
 msgid "Friends"
 msgstr "Друзья"
 

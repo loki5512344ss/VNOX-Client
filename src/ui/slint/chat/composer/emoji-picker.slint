@@ -37,9 +37,10 @@ export component EmojiPicker inherits Rectangle {
     width: 336px;
     height: 320px;
     background: Theme.bg-elevated;
-    border-radius: 10px;
+    border-radius: Theme.popup-radius;
     border-width: 1px;
-    border-color: Theme.border;
+    border-color: Theme.line-soft;
+    drop-shadow-blur: 16px; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
     init => { search-input.focus(); }
     FocusScope {
     capture-key-pressed(event) => {
@@ -70,7 +71,7 @@ export component EmojiPicker inherits Rectangle {
             background: Theme.bg-interactive;
             border-radius: 6px;
             border-width: 1px;
-            border-color: search-input.has-focus ? Theme.accent : Theme.border;
+            border-color: search-input.has-focus ? Theme.accent : Theme.line-soft;
             Symbol { kind: "search"; ink: Theme.text-muted; width: 16px; height: 16px; x: 9px; y: (parent.height - self.height) / 2; }
             Text {
                 x: 33px; width: parent.width - 42px; height: parent.height;

@@ -21,21 +21,23 @@ export component Composer inherits Rectangle {
         editor.focus(); editor.select-all();
         editor.set-selection-offsets(editor.cursor-position-byte-offset, editor.cursor-position-byte-offset);
     }
-    min-height: 96px;
+    min-height: Theme.composer-min;
     background: Theme.composer-bg; border-radius: Theme.composer-radius;
-    border-width: editor.has-focus ? 2px : 0px; border-color: Theme.accent;
+    border-width: 1px; border-color: editor.has-focus ? Theme.accent : composer-touch.has-hover ? Theme.line : Theme.composer-edge;
+    drop-shadow-blur: Theme.composer-shadow; drop-shadow-offset-y: Theme.composer-shadow-y; drop-shadow-color: Theme.shadow;
+    composer-touch := TouchArea {
     HorizontalLayout {
-        padding: 12px; spacing: 10px;
+        padding-left: 14px; padding-right: 6px; padding-top: 10px; padding-bottom: 10px; spacing: 6px;
         Rectangle {
             horizontal-stretch: 1;
-            Text { text: root.placeholder; visible: root.text == ""; color: Theme.text-muted; font-size: Theme.font-size; }
+            Text { text: root.placeholder; visible: root.text == ""; color: Theme.text-muted; font-size: Theme.text-body; }
             Flickable {
                 content-width: self.width;
                 content-height: Math.max(self.height, editor.preferred-height);
                 editor := ComposerInput {
                     width: parent.width; height: Math.max(parent.height, self.preferred-height);
                     text <=> root.text; read-only: root.busy; single-line: false; wrap: word-wrap;
-                    color: Theme.text-primary; font-size: Theme.font-size;
+                    color: Theme.text-primary; font-size: Theme.text-body;
                     selection-background-color: Theme.selected; selection-foreground-color: Theme.text-primary;
                     edited => { root.edited(self.text); }
                     submission-blocked: root.busy;
@@ -48,7 +50,8 @@ export component Composer inherits Rectangle {
         }
         VerticalLayout {
             alignment: end;
-            ActionButton { text: root.submit-label; icon: "send"; labeled: true; primary: true; opacity: root.busy ? 0.5 : 1; clicked => { if !root.busy && root.text != "" { root.submitted(); } } }
+            ActionButton { text: root.submit-label; icon: "send"; primary: root.text != ""; quiet: root.text == ""; muted: root.text == ""; radius: Theme.send-radius; width: Theme.hit-size; height: Theme.hit-size; opacity: root.busy ? 0.5 : 1; clicked => { if !root.busy && root.text != "" { root.submitted(); } } }
         }
+    }
     }
 }

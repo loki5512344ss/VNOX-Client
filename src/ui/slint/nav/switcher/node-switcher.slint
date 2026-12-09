@@ -13,7 +13,8 @@ export component NodeSwitcher inherits Rectangle {
         Rectangle {
             x: 72px; y: Math.max(16px, parent.height - self.height - 16px); width: 280px;
             height: Math.min(parent.height - 32px, list.preferred-height + 24px);
-            background: Theme.bg-elevated; border-radius: 10px; border-width: 1px; border-color: Theme.border;
+            background: Theme.bg-elevated; border-radius: Theme.popup-radius; border-width: 1px; border-color: Theme.line-soft;
+            drop-shadow-blur: 16px; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
             TouchArea { }
             Flickable {
                 content-width: self.width;

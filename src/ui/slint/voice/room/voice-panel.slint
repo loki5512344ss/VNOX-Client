@@ -18,18 +18,18 @@ component RoundControl inherits Rectangle {
     in property <bool> off: false;
     in property <bool> leave: false;
     callback clicked();
-    width: 52px; height: 52px;
-    border-radius: 26px;
-    background: root.leave ? (touch.has-hover ? Theme.danger.darker(10%) : Theme.danger)
-        : root.off ? Theme.danger.with-alpha(touch.has-hover ? 0.32 : 0.22)
+    width: Theme.round-control; height: Theme.round-control;
+    border-radius: self.height / 2;
+    background: root.leave ? (touch.has-hover ? Theme.danger-fill.darker(10%) : Theme.danger-fill)
+        : root.off ? Theme.danger.with-alpha(touch.has-hover ? 0.32 : 0.2)
         : touch.has-hover ? Theme.bg-hover : Theme.bg-interactive;
-    border-width: keyboard.has-focus ? 2px : 1px;
-    border-color: keyboard.has-focus ? Theme.accent : root.off ? Theme.danger.with-alpha(0.5) : Theme.border;
+    border-width: keyboard.has-focus ? 2px : 0px;
+    border-color: Theme.accent;
     accessible-role: button;
     accessible-label: root.tooltip;
     Symbol {
         kind: root.icon;
-        ink: root.leave ? Theme.on-accent : root.off ? Theme.danger : Theme.text-primary;
+        ink: root.leave ? Theme.on-danger : root.off ? Theme.danger : Theme.text-primary;
         width: 22px; height: 22px;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
     }
@@ -57,11 +57,11 @@ component ParticipantCard inherits Rectangle {
     callback show-background-menu();
     accessible-role: groupbox;
     accessible-label: root.member.nickname + ", " + (root.member.speaking ? @tr("Speaking") : @tr("In voice"));
-    border-radius: 16px;
+    border-radius: Theme.tile-radius;
     background: root.tile-color;
     clip: true;
-    border-width: root.member.speaking ? 3px : 1px;
-    border-color: root.member.speaking ? Theme.success : Theme.border;
+    border-width: root.member.speaking ? 2px : 0px;
+    border-color: Theme.success;
     private property <length> avatar-size: Math.max(56px, Math.min(128px, root.height * 0.42));
     if root.custom-image : Image { source: VoiceState.background-image; width: parent.width; height: parent.height; image-fit: cover; }
     if root.custom-image : Rectangle { width: parent.width; height: parent.height; background: #00000099; }
@@ -78,8 +78,8 @@ component ParticipantCard inherits Rectangle {
                 speaking: root.member.speaking;
             }
         }
-        Text { text: root.member.nickname; color: root.label-color; font-size: Math.max(11px, Theme.font-size * (root.height > 240px ? 1.125 : 0.9375)); font-weight: 600; horizontal-alignment: center; overflow: elide; }
-        Text { text: root.member.speaking ? @tr("Speaking") : @tr("In voice"); color: root.custom ? root.label-color : root.member.speaking ? Theme.success : Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.75); horizontal-alignment: center; }
+        Text { text: root.member.nickname; color: root.label-color; font-size: root.height > 240px ? Theme.text-lg : Theme.text-ui; font-weight: 600; horizontal-alignment: center; overflow: elide; }
+        Text { text: root.member.speaking ? @tr("Speaking") : @tr("In voice"); color: root.custom ? root.label-color : root.member.speaking ? Theme.success : Theme.text-muted; font-size: Theme.text-xs; horizontal-alignment: center; }
     }
     TouchArea {
         clicked => { own-keyboard.focus(); HomeState.open-profile(root.member.user_id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
@@ -97,7 +97,8 @@ component ParticipantCard inherits Rectangle {
         close-policy: PopupClosePolicy.close-on-click-outside;
         x: 8px; y: 8px; width: 370px; height: contents.preferred-height;
         Rectangle {
-            background: Theme.bg-elevated; border-radius: 10px; border-width: 1px; border-color: Theme.border;
+            background: Theme.bg-elevated; border-radius: Theme.popup-radius; border-width: 1px; border-color: Theme.line-soft;
+            drop-shadow-blur: 16px; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
             FocusScope {
                 key-pressed(event) => { if event.text == Key.Escape { background-menu.close(); own-keyboard.focus(); return accept; } return reject; }
             }
@@ -110,7 +111,7 @@ component ParticipantCard inherits Rectangle {
 }
 
 export component VoicePanel inherits Rectangle {
-    private property <length> gap: 14px;
+    private property <length> gap: Theme.tile-gap;
     private property <int> count: VoiceState.voice-members.length;
     private property <bool> alone: root.count == 1 && !VoiceState.voice-joining;
     private property <int> wanted-columns: root.count <= 1 ? 1 : root.count <= 4 ? 2 : root.count <= 6 ? 3 : root.count <= 12 ? 4 : 5;
@@ -133,8 +134,8 @@ export component VoicePanel inherits Rectangle {
         spacing: 0;
         PanelHeader {
                 Symbol { kind: "volume-2"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
-                Text { text: VoiceState.voice-channel-name; color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.0); font-weight: 600; vertical-alignment: center; }
-                Text { text: @tr("{n} participant" | "{n} participants" % VoiceState.voice-members.length); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125); vertical-alignment: center; }
+                Text { text: VoiceState.voice-channel-name; color: Theme.text-primary; font-size: Theme.text-body; font-weight: Theme.header-weight; vertical-alignment: center; }
+                Text { text: @tr("{n} participant" | "{n} participants" % VoiceState.voice-members.length); color: Theme.text-muted; font-size: Theme.text-sm; vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; }
         }
         VerticalLayout {
@@ -159,35 +160,35 @@ export component VoicePanel inherits Rectangle {
                 if root.count == 0 : Text {
                     x: 0px; y: 0px; width: parent.width; height: parent.height;
                     text: @tr("Joining voice…"); color: Theme.text-muted;
-                    font-size: Math.max(11px, Theme.font-size * 0.875);
+                    font-size: Theme.text-md;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
                 if root.alone : VerticalLayout {
                     x: root.origin-x; y: root.origin-y + root.card-height + 20px;
                     width: root.block-width; height: root.hint-height - 20px;
                     spacing: 4px; alignment: start;
-                    Text { text: @tr("It's quiet in here"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375); font-weight: 600; horizontal-alignment: center; }
-                    Text { text: @tr("Invite friends to join this voice channel."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125); horizontal-alignment: center; wrap: word-wrap; }
+                    Text { text: @tr("It's quiet in here"); color: Theme.text-primary; font-size: Theme.text-ui; font-weight: 600; horizontal-alignment: center; }
+                    Text { text: @tr("Invite friends to join this voice channel."); color: Theme.text-muted; font-size: Theme.text-sm; horizontal-alignment: center; wrap: word-wrap; }
                 }
             }
             HorizontalLayout {
                 alignment: center; vertical-stretch: 0;
                 Rectangle {
                     height: dock-content.preferred-height;
-                    background: Theme.bg-elevated; border-radius: 28px;
-                    border-width: 1px; border-color: Theme.border;
+                    background: Theme.bg-elevated; border-radius: Theme.dock-radius;
+                    drop-shadow-blur: Theme.dock-shadow; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
                     dock-content := VerticalLayout {
-                        padding-top: 12px; padding-bottom: 16px; padding-left: 28px; padding-right: 28px; spacing: 10px;
+                        padding-top: 12px; padding-bottom: 12px; padding-left: 16px; padding-right: 16px; spacing: 12px;
                         Text {
                             text: VoiceState.voice-joining ? @tr("Joining voice…") : VoiceState.activity-banner;
-                            color: VoiceState.voice-joining ? Theme.text-muted : Theme.success;
-                            font-size: Math.max(11px, Theme.font-size * 0.8125);
+                            color: !VoiceState.voice-joining && VoiceState.activity-banner != "" ? Theme.success : Theme.text-muted;
+                            font-size: Theme.text-xs;
                             min-height: Math.max(18px, Theme.font-size * 1.1);
                             horizontal-alignment: center; vertical-alignment: center;
                             accessible-role: text;
                         }
                         HorizontalLayout {
-                            alignment: center; spacing: 14px;
+                            alignment: center; spacing: 12px;
                             RoundControl { icon: VoiceState.mic-enabled ? "mic" : "mic-off"; off: !VoiceState.mic-enabled; tooltip: VoiceState.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); clicked => { VoiceState.toggle-mic(); } }
                             RoundControl { icon: VoiceState.deafened ? "headphone-off" : "headphones"; off: VoiceState.deafened; tooltip: VoiceState.deafened ? @tr("Undeafen") : @tr("Deafen"); clicked => { VoiceState.toggle-deafen(); } }
                             RoundControl { icon: "screen-share"; tooltip: @tr("Share screen"); clicked => { VoiceState.open-screen-share(); } }

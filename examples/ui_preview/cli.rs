@@ -16,6 +16,7 @@ pub struct Options {
     pub screen: Screen,
     pub theme: String,
     pub style: String,
+    pub size: (u32, u32),
 }
 
 impl Default for Options {
@@ -24,17 +25,19 @@ impl Default for Options {
             screen: Screen::default(),
             theme: "black".into(),
             style: "minimal".into(),
+            size: (1280, 800),
         }
     }
 }
 
-pub const HELP: &str = "Usage: ui_preview [--screen connect|home|chat|dm|voice|forum|settings] [--theme <id>] [--style minimal|modern]\nOffline mock UI; no account, network, audio, or profile access.";
+pub const HELP: &str = "Usage: ui_preview [--screen connect|home|chat|dm|voice|forum|settings] [--theme <id>] [--style minimal|modern] [--size 1280x800|1000x700]\nOffline mock UI; no account, network, audio, or profile access.";
 
 pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Option<Options>, String> {
     let mut options = Options::default();
     let mut seen_screen = false;
     let mut seen_theme = false;
     let mut seen_style = false;
+    let mut seen_size = false;
     let mut args = args.into_iter();
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -74,6 +77,17 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Option<Options>, 
                 options.style = match next(&mut args, "--style")?.as_str() {
                     style @ ("minimal" | "modern") => style.to_owned(),
                     style => return Err(format!("unknown interface style: {style}\n{HELP}")),
+                };
+            }
+            "--size" => {
+                if seen_size {
+                    return Err(format!("duplicate --size\n{HELP}"));
+                }
+                seen_size = true;
+                options.size = match next(&mut args, "--size")?.as_str() {
+                    "1280x800" => (1280, 800),
+                    "1000x700" => (1000, 700),
+                    size => return Err(format!("unsupported preview size: {size}\n{HELP}")),
                 };
             }
             other => return Err(format!("unknown preview argument: {other}\n{HELP}")),

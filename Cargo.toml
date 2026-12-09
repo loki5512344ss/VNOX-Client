@@ -158,6 +158,10 @@ name = "task14_sidebar_contract"
 path = "tests/integration/task14_sidebar_contract/main.rs"
 
 [[test]]
+name = "ui_style_contract"
+path = "tests/integration/ui_style_contract/main.rs"
+
+[[test]]
 name = "task15_messages"
 path = "tests/task15/messages.rs"
 

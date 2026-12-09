@@ -35,7 +35,9 @@ class ContentContract(unittest.TestCase):
     def test_unread_badge_is_round_and_bounds_large_counts(self):
         row = source("src/ui/slint/nav/sidebar/channel-row.slint")
         self.assertIn('root.unread > 99 ? "99+"', row)
-        self.assertIn("border-radius: self.width / 2", row)
+        self.assertIn("border-radius: 9px", row)
+        self.assertIn("height: 18px", row)
+        self.assertIn("badge.preferred-width + 10px", row)
 
     def test_links_are_not_rendered_twice_and_original_copy_is_preserved(self):
         row = source("src/ui/slint/chat/messages/message-row.slint")
@@ -48,7 +50,9 @@ class ContentContract(unittest.TestCase):
     def test_server_fallback_and_switch_have_meaningful_labels(self):
         rail = source("src/ui/slint/nav/rail/server-rail.slint")
         self.assertIn('SessionState.node-name != ""', rail)
-        self.assertIn('tooltip: guild.name', rail)
+        self.assertIn('name: guild.name', rail)
+        badge = source("src/ui/slint/nav/rail/node-badge.slint")
+        self.assertIn('tooltip: root.name', badge)
         self.assertIn('text: @tr("Nodes")', rail)
         self.assertIn('tooltip: @tr("Switch node")', rail)
 

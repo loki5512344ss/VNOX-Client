@@ -10,14 +10,25 @@ export component NodeBadge inherits Rectangle {
     in property <bool> has-source;
     in property <bool> active;
     callback clicked();
-    width: 44px; height: 44px;
-    button := ActionButton {
+    width: Theme.rail-item; height: Theme.rail-item;
+    border-radius: Theme.rail-item / 2;
+    accessible-role: button;
+    accessible-label: root.name;
+    node-action := ActionButton {
         width: parent.width; height: parent.height;
-        text: ""; accessible-label: root.name; tooltip: root.name; quiet: true; active: root.active;
+        text: ""; accessible-label: root.name; tooltip: root.name; quiet: true; radius: Theme.rail-item / 2;
         clicked => { root.clicked(); }
     }
     AvatarView {
-        x: 4px; y: 4px; width: parent.width - 8px; height: parent.height - 8px;
+        x: (parent.width - Theme.rail-item) / 2; y: (parent.height - Theme.rail-item) / 2; width: Theme.rail-item; height: Theme.rail-item;
         initials: root.initials; source: root.source; has-source: root.has-source;
+    }
+    if node-action.focused : Rectangle {
+        width: parent.width; height: parent.height; border-radius: self.width / 2;
+        border-width: 2px; border-color: Theme.accent;
+    }
+    if root.active || node-action.hovered : Rectangle {
+        x: -12px; y: (parent.height - self.height) / 2; width: 4px;
+        height: root.active ? 24px : 8px; border-radius: 2px; background: Theme.text-primary;
     }
 }

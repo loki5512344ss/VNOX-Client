@@ -6,15 +6,15 @@ import { AvatarView } from "../../../common/avatar/avatar-view.slint";
 import { Theme } from "../../../common/theme/theme.slint";
 import { SettingsState } from "../../settings-state.slint";
 import { TileBackgroundSettings } from "background/tile-background-settings.slint";
+import { SettingsSection } from "../device/settings-section.slint";
 
 export component IdentitySettings inherits Rectangle {
     private property <bool> confirm-remove;
     VerticalLayout {
-        spacing: 6px; alignment: start;
-        if SessionState.account-authenticated : VerticalLayout {
-            spacing: 9px; alignment: start;
-            Text { text: @tr("Account"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-            Text { text: @tr("Display name"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
+        spacing: 32px; alignment: start;
+        if SessionState.account-authenticated : SettingsSection {
+            title: @tr("Account");
+            Text { text: @tr("Display name"); color: Theme.text-primary; font-size: Theme.text-md; font-weight: 600; }
             HorizontalLayout {
                 spacing: 9px;
                 ThemeInput { text <=> SessionState.profile-display-name; placeholder-text: @tr("Your display name"); horizontal-stretch: 1; }
@@ -22,11 +22,9 @@ export component IdentitySettings inherits Rectangle {
             }
             Text { text: @tr("Saved to Central and synced with connected members."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); wrap: word-wrap; }
             if SessionState.profile-error != "" : Text { text: SessionState.profile-error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap; }
-            Rectangle { height: 16px; }
         }
-        Text { text: @tr("Profile photo"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-        Text { text: @tr("Choose an image and crop it for your avatar."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
-        Rectangle { height: 18px; }
+        SettingsSection {
+        title: @tr("Profile photo"); description: @tr("Choose an image and crop it for your avatar.");
         HorizontalLayout {
             spacing: 20px;
             AvatarView { width: 82px; height: 82px; source: SessionState.own-avatar; has-source: SessionState.has-avatar; initials: SessionState.profile-initials; }
@@ -42,22 +40,15 @@ export component IdentitySettings inherits Rectangle {
             }
         }
         if SessionState.avatar-error != "" : Text { text: SessionState.avatar-error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap; }
-        Rectangle { height: 26px; }
-        Rectangle { height: 1px; background: Theme.line-soft; }
-        Rectangle { height: 24px; }
-        TileBackgroundSettings { }
-        Rectangle { height: 24px; }
-        Rectangle { height: 1px; background: Theme.line-soft; }
-        Rectangle { height: 24px; }
-        Text { text: @tr("Your key"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-        Text { text: @tr("Your public key identifies this device. Your Central account keeps your name and photo in sync."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
-        Rectangle { height: 16px; }
+        }
+        SettingsSection { TileBackgroundSettings { } }
+        SettingsSection {
+        title: @tr("Your key"); description: @tr("Your public key identifies this device. Your Central account keeps your name and photo in sync.");
         ThemeEditor { text: SettingsState.identity-pubkey; read-only: true; height: 78px; }
-        Rectangle { height: 28px; }
-        Rectangle { height: 1px; background: Theme.line-soft; }
-        Rectangle { height: 24px; }
+        }
+        SettingsSection {
         HorizontalLayout {
-            Text { text: @tr("Device security"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: @tr("Device security"); color: Theme.text-primary; font-size: Theme.text-lg; font-weight: 600; horizontal-stretch: 1; }
             Text { text: SettingsState.vault-enabled ? @tr("Passphrase protected") : @tr("No passphrase"); color: SettingsState.vault-enabled ? Theme.success : Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); vertical-alignment: center; }
         }
         Rectangle { height: 6px; }
@@ -95,12 +86,9 @@ export component IdentitySettings inherits Rectangle {
                 Rectangle { horizontal-stretch: 1; }
             }
         }
-        Rectangle { height: 28px; }
-        Rectangle { height: 1px; background: Theme.line-soft; }
-        Rectangle { height: 24px; }
-        Text { text: @tr("Backup"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-        Text { text: @tr("Keep your keys in a safe place to restore your profile on another device."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
-        Rectangle { height: 15px; }
+        }
+        SettingsSection {
+        title: @tr("Backup"); description: @tr("Keep your keys in a safe place to restore your profile on another device.");
         HorizontalLayout {
             spacing: 9px;
             ActionButton { text: @tr("Export keys"); clicked => { SettingsState.export-modal-open = !SettingsState.export-modal-open; SettingsState.passphrase-modal-open = false; SettingsState.import-modal-open = false; } }
@@ -140,7 +128,7 @@ export component IdentitySettings inherits Rectangle {
                 Rectangle { horizontal-stretch: 1; }
             }
         }
-        Rectangle { height: 28px; }
+        }
         if SessionState.account-authenticated : VerticalLayout {
             spacing: 12px; alignment: start;
             Rectangle { height: 1px; background: Theme.line-soft; }

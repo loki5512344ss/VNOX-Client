@@ -10,6 +10,6 @@ export component PresenceDot inherits Rectangle {
     Rectangle {
         x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px;
         border-radius: self.width / 2;
-        background: root.presence == "online" ? Theme.success : root.presence == "idle" ? Theme.accent : root.presence == "dnd" ? Theme.danger : Theme.text-disabled;
+        background: root.presence == "online" ? Theme.success : root.presence == "idle" ? Theme.warning : root.presence == "dnd" ? Theme.danger : Theme.text-disabled;
     }
 }

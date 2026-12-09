@@ -5,16 +5,16 @@ import { VoiceState } from "../../../../voice/voice-state.slint";
 
 export component TileBackgroundSettings inherits VerticalLayout {
     spacing: 10px; alignment: start;
-    Text { text: @tr("Voice tile background"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-    Text { text: @tr("Visible only on this device. Auto uses your avatar colors."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap; }
+    Text { text: @tr("Voice tile background"); color: Theme.text-primary; font-size: Theme.text-lg; font-weight: 600; }
+    Text { text: @tr("Visible only on this device. Auto uses your avatar colors."); color: Theme.text-muted; font-size: Theme.text-sm; wrap: word-wrap; }
     ActionButton { text: @tr("Reset to Auto"); active: VoiceState.background-mode == "auto"; clicked => { VoiceState.background-auto(); } }
-    Text { text: @tr("Custom color"); color: Theme.text-primary; font-size: Theme.font-size; }
+    Text { text: @tr("Custom color"); color: Theme.text-primary; font-size: Theme.text-body; }
     HorizontalLayout {
         spacing: 8px;
         ThemeInput { text <=> VoiceState.background-hex; placeholder-text: @tr("Hex color · #675A91"); horizontal-stretch: 1; accepted => { VoiceState.background-set-color(VoiceState.background-hex); } }
         ActionButton { text: @tr("Apply color"); clicked => { VoiceState.background-set-color(VoiceState.background-hex); } }
     }
-    Text { text: @tr("Quick colors"); color: Theme.text-primary; font-size: Theme.font-size; }
+    Text { text: @tr("Quick colors"); color: Theme.text-primary; font-size: Theme.text-body; }
     HorizontalLayout {
         spacing: 10px;
         Rectangle { width: 26px; height: 26px; border-radius: 13px; background: #675A91; TouchArea { clicked => { VoiceState.background-set-color("#675A91"); } } }
@@ -32,6 +32,6 @@ export component TileBackgroundSettings inherits VerticalLayout {
             : VoiceState.background-error == "invalid-image" ? @tr("Choose a local PNG, JPEG, WebP or GIF image up to 16 MB and 4096 × 4096 pixels.")
             : VoiceState.background-error == "load-failed" ? @tr("Your saved tile background could not be loaded. Choose a new background or reset to Auto.")
             : @tr("Your tile background could not be saved. Check your configuration folder permissions.");
-        color: Theme.danger; font-size: Math.max(11px, Theme.font-size - 3px); wrap: word-wrap;
+        color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap;
     }
 }

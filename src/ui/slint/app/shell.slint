@@ -12,7 +12,7 @@ import { HomeState } from "../home/home-state.slint";
 import { PersonCard } from "../home/dialogs/person-card.slint";
 
 export component Shell inherits Rectangle {
-    background: Theme.modern ? Theme.bg-rail : Theme.bg-base;
+    background: Theme.shell-bg;
     private property <bool> profile-open: HomeState.profile-id != "";
     private property <bool> popup-open: profile-popup.is-open;
     changed profile-open => { if root.profile-open { profile-popup.show(); } else { profile-popup.close(); } }
@@ -21,13 +21,18 @@ export component Shell inherits Rectangle {
     changed observed-focus => { if root.observed-focus == 2 && NavState.show-friends { content-focus.focus(); } }
     HorizontalLayout {
         spacing: Theme.panel-gap;
-        padding: Theme.panel-gap;
+        padding-top: Theme.panel-gap; padding-bottom: Theme.panel-gap; padding-right: Theme.panel-gap;
         ServerRail { }
-        if !Theme.modern : Rectangle { width: 1px; background: Theme.line-soft; }
+        if Theme.panel-divider > 0px : Rectangle { width: Theme.panel-divider; background: Theme.line-soft; }
         Sidebar { window-width: root.width; }
-        if !Theme.modern : Rectangle { width: 1px; background: Theme.line-soft; }
+        if Theme.panel-divider > 0px : Rectangle { width: Theme.panel-divider; background: Theme.line-soft; }
         Rectangle {
             horizontal-stretch: 1;
+            background: Theme.bg-base;
+            border-radius: Theme.panel-radius;
+            border-width: Theme.panel-edge-width;
+            border-color: Theme.card-edge;
+            clip: Theme.modern;
             content-focus := FocusScope {
             VerticalLayout {
                 spacing: 0;

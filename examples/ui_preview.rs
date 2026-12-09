@@ -98,6 +98,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let screen = options.screen;
     vnox_client::fonts::initialize()?;
     let window = MainWindow::new()?;
+    window
+        .window()
+        .set_size(slint::PhysicalSize::new(options.size.0, options.size.1));
     let mut prefs = ui::appearance::AppearancePreferences {
         mode: options.theme.clone(),
         style: options.style,

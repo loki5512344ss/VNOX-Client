@@ -8,7 +8,9 @@ import { AvatarView } from "../../common/avatar/avatar-view.slint";
 import { PresenceDot } from "../../common/avatar/presence-dot.slint";
 
 export component PersonCard inherits Rectangle {
-    background: Theme.bg-elevated; border-radius: 12px;
+    background: Theme.bg-elevated; border-radius: Theme.popup-radius;
+    border-width: 1px; border-color: Theme.line-soft;
+    drop-shadow-blur: 16px; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
     out property <length> content-height: content.min-height;
     private property <string> draft;
     private property <string> observed-person: HomeState.profile-id;
@@ -36,7 +38,7 @@ export component PersonCard inherits Rectangle {
                 Rectangle {
                     height: 116px;
                     Rectangle {
-                        y: 0px; height: 80px; background: HomeState.profile-banner; border-top-left-radius: 12px; border-top-right-radius: 12px;
+                        y: 0px; height: 80px; background: HomeState.profile-banner; border-top-left-radius: Theme.popup-radius; border-top-right-radius: Theme.popup-radius;
                         ActionButton { x: parent.width - self.width - 8px; y: 8px; width: 32px; height: 32px; text: @tr("Close"); icon: "x"; quiet: true; clicked => { HomeState.profile-id = ""; } }
                     }
                     AvatarView {
@@ -47,10 +49,10 @@ export component PersonCard inherits Rectangle {
                 }
                 VerticalLayout {
                     padding-left: 16px; padding-right: 16px; spacing: 8px; vertical-stretch: 0;
-                    Text { text: HomeState.profile-name; color: Theme.text-primary; font-size: 20px; font-weight: 700; wrap: word-wrap; }
+                    Text { text: HomeState.profile-name; color: Theme.text-primary; font-size: Theme.text-lg; font-weight: 700; wrap: word-wrap; }
                     HorizontalLayout {
                         spacing: 4px;
-                        TextInput { text: HomeState.profile-id; read-only: true; color: Theme.text-muted; font-size: 11px; horizontal-stretch: 1; single-line: true; }
+                        TextInput { text: HomeState.profile-id; read-only: true; color: Theme.text-muted; font-size: Theme.text-xs; horizontal-stretch: 1; single-line: true; }
                         ActionButton { text: @tr("Copy ID"); icon: "clipboard"; quiet: true; width: 30px; height: 30px; clicked => { HomeState.copy-id(HomeState.profile-id); } }
                     }
                     if HomeState.profile-status != "" : Text { text: HomeState.profile-status; color: Theme.text-secondary; wrap: word-wrap; }
@@ -58,7 +60,7 @@ export component PersonCard inherits Rectangle {
                     if HomeState.profile-key-warning != "" : Text { text: HomeState.profile-key-warning; color: Theme.danger; wrap: word-wrap; }
                     if HomeState.profile-voice-id != "" : VerticalLayout {
                         spacing: 4px;
-                        Text { text: @tr("In voice channel"); color: Theme.text-muted; font-size: 11px; }
+                        Text { text: @tr("In voice channel"); color: Theme.text-muted; font-size: Theme.text-xs; }
                         HorizontalLayout {
                             spacing: 8px;
                             Text { text: HomeState.profile-voice-name; color: Theme.text-primary; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }

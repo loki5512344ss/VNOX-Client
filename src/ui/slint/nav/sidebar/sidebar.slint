@@ -17,37 +17,39 @@ export component Sidebar inherits Rectangle {
     background: Theme.bg-surface;
     border-radius: Theme.panel-radius;
     clip: Theme.modern;
+    border-width: Theme.panel-edge-width;
+    border-color: Theme.card-edge;
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 1 { jump.focus(); } }
     VerticalLayout {
         spacing: 0;
         Rectangle {
-            height: 48px;
+            height: Theme.header-height;
             HorizontalLayout {
-                padding: 8px;
-                if NavState.show-dms : Text { text: @tr("Home"); color: Theme.text-primary; font-weight: 600; vertical-alignment: center; }
+                padding-left: 12px; padding-right: 12px;
+                if NavState.show-dms : Text { text: @tr("Home"); color: Theme.text-primary; font-size: Theme.text-ui; font-weight: Theme.header-weight; vertical-alignment: center; }
                 if !NavState.show-dms : ActionButton {
                     text: NavState.active-guild-idx < 0 ? SessionState.node-name : NavState.guilds[NavState.active-guild-idx].name;
-                    tooltip: @tr("Server menu"); icon: "chevron-down"; labeled: true; quiet: true; horizontal-stretch: 1;
+                    tooltip: @tr("Server menu"); icon: "chevron-down"; labeled: true; trailing-icon: true; quiet: true; horizontal-stretch: 1; text-size: Theme.text-ui; text-weight: Theme.header-weight; glyph-size: 16px; radius: Theme.nav-radius;
                     clicked => { NavState.open-node-menu(self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px); }
                     right-clicked => { NavState.open-node-menu(self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px); }
                 }
             }
+            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.header-line; }
         }
-        Rectangle { height: 1px; background: Theme.line-soft; }
         HorizontalLayout {
             padding: 8px;
-            jump := ActionButton { text: @tr("Find or jump"); tooltip: @tr("Find or jump · Ctrl K"); icon: "search"; labeled: true; height: 32px; horizontal-stretch: 1; clicked => { SwitcherState.show(); } }
+            jump := ActionButton { text: @tr("Find or jump"); tooltip: @tr("Find or jump · Ctrl K"); icon: "search"; glyph-size: 16px; labeled: true; text-size: Theme.text-sm; muted: true; horizontal-stretch: 1; clicked => { SwitcherState.show(); } }
         }
         Flickable {
             content-width: self.width;
             TouchArea { enabled: NavState.node-admin && !NavState.show-dms && NavState.active-guild-idx < 0; pointer-event(event) => { if event.button == PointerEventButton.right && event.kind == PointerEventKind.up { NavState.open-channel-menu("",(self.absolute-position.x+self.mouse-x)/1px,(self.absolute-position.y+self.mouse-y)/1px); } } }
             VerticalLayout {
-                padding: Theme.list-pad; spacing: Theme.modern ? 4px : 3px; alignment: start;
+                padding: Theme.list-pad; spacing: Theme.channel-gap; alignment: start;
                 if NavState.show-dms : ChannelRow { label: @tr("Friends"); symbol: "users"; selected: NavState.show-friends; clicked => { NavState.show-friends-view(); } }
                 if NavState.show-dms : HorizontalLayout {
                     height: 28px;
-                    Text { text: @tr("Direct messages"); color: Theme.text-muted; font-size: 12px; font-weight: 600; horizontal-stretch: 1; vertical-alignment: center; }
+                    Text { text: @tr("Direct messages"); color: Theme.text-muted; font-size: Theme.text-xs; font-weight: 600; horizontal-stretch: 1; vertical-alignment: center; }
                     ActionButton { text: @tr("New message"); icon: "plus"; width: 28px; height: 28px; quiet: true; clicked => { HomeState.open-new-dm(); } }
                 }
                 for dm in HomeState.dm-conversations : ChannelRow {
@@ -57,12 +59,12 @@ export component Sidebar inherits Rectangle {
                 }
                 if !NavState.show-dms : HorizontalLayout {
                     height: 28px;
-                    Text { text: @tr("Channels"); color: Theme.text-muted; font-size: 12px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+                    Text { text: @tr("Channels"); color: Theme.text-muted; font-size: Theme.text-xs; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
                     if NavState.node-admin && NavState.active-guild-idx < 0 : ActionButton { text: @tr("Create channel"); icon: "plus"; quiet: true; width: 28px; height: 28px; clicked => { NavState.open-channel-menu("",self.absolute-position.x/1px,(self.absolute-position.y+self.height)/1px); } }
                 }
-                if !NavState.show-dms && NavState.channels.length == 0 : Text { text: @tr("No channels yet."); color: Theme.text-muted; font-size: 13px; wrap: word-wrap; }
+                if !NavState.show-dms && NavState.channels.length == 0 : Text { text: @tr("No channels yet."); color: Theme.text-muted; font-size: Theme.text-sm; wrap: word-wrap; }
                 for ch in NavState.channels : VerticalLayout {
-                  spacing: 2px;
+                    spacing: 0px; padding-top: ch.kind == "category" && ch.channel_id != NavState.channels[0].channel_id ? 8px : 0px;
                   ChannelRow {
                     visible: !NavState.show-dms;
                     label: ch.name; category: ch.kind == "category"; collapsed: ch.collapsed; indented: ch.indented;
@@ -72,13 +74,13 @@ export component Sidebar inherits Rectangle {
                     context-menu(x,y) => { if NavState.node-admin && NavState.active-guild-idx < 0 { NavState.open-channel-menu(ch.channel_id,x,y); } }
                   }
                   for member in ch.voice-members : Rectangle {
-                    visible: !NavState.show-dms; height: self.visible ? 30px : 0px;
+                    visible: !NavState.show-dms; height: self.visible ? 28px : 0px;
                     accessible-role: text;
                     accessible-label: member.nickname + (member.status == "speaking" ? " · " + @tr("Speaking") : member.status == "muted" ? " · " + @tr("Microphone muted") : "");
                     HorizontalLayout {
-                      padding-left: ch.indented ? 40px : 28px; padding-right: 8px; spacing: 7px;
-                      AvatarView { width: 24px; height: 24px; y: (parent.height - self.height)/2; source: member.avatar; has-source: member.has_avatar; initials: member.avatar_text; speaking: member.status == "speaking"; }
-                      Text { text: member.nickname; min-width: 0px; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; font-size: 12px; color: member.status == "speaking" ? Theme.success : Theme.text-secondary; }
+                      padding-left: 34px; padding-right: 8px; spacing: 7px;
+                      AvatarView { width: 20px; height: 20px; y: (parent.height - self.height)/2; source: member.avatar; has-source: member.has_avatar; initials: member.avatar_text; speaking: member.status == "speaking"; }
+                      Text { text: member.nickname; min-width: 0px; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; font-size: Theme.text-sm; color: member.status == "speaking" ? Theme.success : Theme.text-secondary; }
                       if member.status != "" : Rectangle { width: 16px; Symbol { width: 14px; height: 14px; y: (parent.height - self.height)/2; kind: member.status == "muted" ? "mic-off" : "audio-lines"; ink: member.status == "muted" ? Theme.danger : Theme.success; } }
                     }
                   }
@@ -86,6 +88,6 @@ export component Sidebar inherits Rectangle {
             }
         }
         if VoiceState.voice-connected && !NavState.show-voice : VoiceDock { }
-        UserPanel { }
+        Rectangle { height: 52px + Theme.user-panel-inset * 2; UserPanel { x: Theme.user-panel-inset; y: Theme.user-panel-inset; width: parent.width - 2 * Theme.user-panel-inset; } }
     }
 }

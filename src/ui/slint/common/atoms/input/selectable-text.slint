@@ -3,7 +3,7 @@ import { Theme } from "../../theme/theme.slint";
 export component SelectableText inherits Rectangle {
     in property <string> text;
     in property <string> original: root.text;
-    in property <length> text-size: Theme.font-size;
+    in property <length> text-size: Theme.text-body;
     private property <int> saved-anchor;
     private property <int> saved-cursor;
     out property <bool> has-selection: editor.has-focus ? editor.anchor-position-byte-offset != editor.cursor-position-byte-offset : root.saved-anchor != root.saved-cursor;
@@ -38,6 +38,7 @@ export component SelectableText inherits Rectangle {
         text: root.text;
         read-only: true; single-line: false; wrap: word-wrap;
         color: Theme.text-primary; font-size: Math.max(11px, root.text-size);
+        line-height-factor: Theme.body-line;
         selection-background-color: Theme.selection;
         selection-foreground-color: Theme.text-primary;
         accessible-role: none;

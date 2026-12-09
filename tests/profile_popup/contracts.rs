@@ -58,7 +58,7 @@ fn avatars_composite_transparent_pixels_without_surface_masks() {
     assert!(!messages.contains("mask:"));
     assert!(!channels.contains("mask:"));
     assert!(channels.contains("ring: root.avatar-backdrop"));
-    assert!(channels.contains("Theme.bg-hover : Theme.bg-surface"));
+    assert!(channels.contains("Theme.row-surface-hover : Theme.bg-surface"));
     let badge = include_str!("../../src/ui/slint/nav/rail/node-badge.slint");
     assert!(!badge.contains("mask:"));
     let avatar = include_str!("../../src/ui/slint/common/avatar/avatar-view.slint");

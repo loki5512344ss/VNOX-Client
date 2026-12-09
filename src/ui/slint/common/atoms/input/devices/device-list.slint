@@ -6,8 +6,9 @@ export component DeviceList inherits Rectangle {
     in property <string> heading;
     callback chosen(int);
     background: Theme.bg-surface;
-    border-radius: 8px;
-    border-width: 1px; border-color: Theme.border;
+    border-radius: Theme.popup-radius;
+    border-width: 1px; border-color: Theme.line-soft;
+    drop-shadow-blur: 16px; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
     VerticalLayout {
         padding: 8px; spacing: 6px;
         if root.heading != "" : Text { text: root.heading; height: 28px; color: Theme.text-primary; font-size: 14px; font-weight: 600; vertical-alignment: center; }

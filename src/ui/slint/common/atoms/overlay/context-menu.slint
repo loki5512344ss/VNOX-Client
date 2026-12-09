@@ -18,9 +18,9 @@ export component ContextMenu inherits Rectangle {
             action == "delete" ? 3 : action == "copy-id" ? 4 : 2;
     }
     width: Math.max(280px, 280px * Theme.scale); height: Math.min(root.menu-height-limit, root.actions.length * 40px + 8px + (root.quick-reactions ? 36px : 0px));
-    background: Theme.bg-elevated; border-radius: 8px;
-    border-width: 1px; border-color: Theme.line;
-    drop-shadow-offset-y: 2px; drop-shadow-blur: 8px; drop-shadow-color: #00000040;
+    background: Theme.bg-elevated; border-radius: Theme.popup-radius;
+    border-width: 1px; border-color: Theme.line-soft;
+    drop-shadow-offset-y: 4px; drop-shadow-blur: 16px; drop-shadow-color: Theme.shadow;
     forward-focus: keyboard;
     keyboard := FocusScope {
         init => { self.focus(); }

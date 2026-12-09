@@ -100,11 +100,12 @@ export component MainWindow inherits Window {
         Rectangle {
             width: 420px; height: 170px;
             x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-            background: Theme.bg-surface; border-radius: 10px;
+            background: Theme.bg-elevated; border-radius: Theme.dialog-radius;
+            drop-shadow-blur: Theme.dialog-shadow; drop-shadow-offset-y: Theme.dialog-shadow-y; drop-shadow-color: Theme.shadow;
             VerticalLayout {
                 padding: 22px; spacing: 12px;
-                Text { text: @tr("Delete message?"); font-size: Math.max(11px, Theme.font-size * 1.1875); color: Theme.text-primary; }
-                Text { text: @tr("This cannot be undone."); font-size: Math.max(11px, Theme.font-size * 0.8125); color: Theme.text-muted; }
+                Text { text: @tr("Delete message?"); font-size: Theme.text-lg; font-weight: 600; color: Theme.text-primary; }
+                Text { text: @tr("This cannot be undone."); font-size: Theme.text-sm; color: Theme.text-muted; }
                 HorizontalLayout {
                     ActionButton { text: @tr("Cancel"); clicked => { ChatState.pending-delete-id = ""; } }
                     ActionButton { text: @tr("Delete"); danger: true; clicked => { ChatState.delete-msg(ChatState.pending-delete-id); ChatState.pending-delete-id = ""; } }

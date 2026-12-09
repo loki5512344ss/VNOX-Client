@@ -8,7 +8,8 @@ export component QuickSwitcher inherits Rectangle {
     Rectangle {
         x: (parent.width - self.width) / 2; y: 96px;
         width: Math.min(560px,parent.width - 40px); height: 56px + Math.min(8, Math.max(1, SwitcherState.results.length)) * 40px;
-        background: Theme.bg-elevated; border-radius: 10px; border-width: 1px; border-color: Theme.border;
+        background: Theme.bg-elevated; border-radius: Theme.popup-radius; border-width: 1px; border-color: Theme.line-soft;
+        drop-shadow-blur: 16px; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
         TouchArea { }
         trap := FocusScope {
             capture-key-pressed(event) => {

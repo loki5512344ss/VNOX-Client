@@ -16,11 +16,13 @@ export component UnlockWindow inherits Window {
         Text { text: @tr("Unlock profile"); color: Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 1.375); font-weight: 600; }
         Text { text: @tr("Your keys on this device are protected by a passphrase."); color: Theme.text-muted; font-size: Math.max(11px, Theme.font-size * 0.8125); wrap: word-wrap; }
         password := ThemeInput {
+            height: 38px; text-size: Math.max(12px, Theme.font-size - 2px);
+            border-width: self.focused ? 2px : 0px; border-color: Theme.accent;
             input-type: InputType.password;
             placeholder-text: @tr("Profile passphrase");
             accepted => { root.unlock(self.text); }
         }
         if root.error != "" : Text { text: root.error; color: Theme.danger; font-size: Math.max(11px, Theme.font-size * 0.75); wrap: word-wrap; }
-        ActionButton { text: @tr("Unlock"); primary: true; clicked => { root.unlock(password.text); } }
+        ActionButton { text: @tr("Unlock"); primary: true; height: 32px; text-weight: 400; text-size: Math.max(11px, 13px * Theme.scale); clicked => { root.unlock(password.text); } }
     }
 }

@@ -2,6 +2,7 @@ import { ActionButton } from "../../../common/atoms/buttons/action-button.slint"
 import { AudioSlider } from "../../../common/atoms/input/audio-slider.slint";
 import { Theme } from "../../../common/theme/theme.slint";
 import { SettingsState } from "../../settings-state.slint";
+import { SettingsSection } from "settings-section.slint";
 
 component SoundToggle inherits Rectangle {
     in property <string> label;
@@ -17,8 +18,8 @@ component SoundToggle inherits Rectangle {
         spacing: 12px;
         VerticalLayout {
             alignment: center; spacing: 2px; horizontal-stretch: 1;
-            Text { text: root.label; color: root.enabled ? Theme.text-primary : Theme.text-disabled; font-size: Math.max(Theme.font-size - 2px, 11px); }
-            Text { text: root.detail; color: Theme.text-muted; font-size: Math.max(Theme.font-size - 4px, 11px); overflow: elide; }
+            Text { text: root.label; color: root.enabled ? Theme.text-primary : Theme.text-disabled; font-size: Theme.text-md; }
+            Text { text: root.detail; color: Theme.text-muted; font-size: Theme.text-xs; overflow: elide; }
         }
         ActionButton {
             text: root.checked ? "✓" : "○"; width: 34px; height: 30px; quiet: true;
@@ -28,14 +29,9 @@ component SoundToggle inherits Rectangle {
 }
 
 export component SoundSettings inherits Rectangle {
-    VerticalLayout {
-        spacing: 6px;
-        alignment: start;
-        Rectangle { height: 1px; background: Theme.line-soft; }
-        Rectangle { height: 26px; }
-        Text { text: @tr("Sounds"); color: Theme.text-primary; font-size: Theme.font-size + 2px; font-weight: 600; }
-        Text { text: @tr("Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."); color: Theme.text-muted; font-size: Math.max(Theme.font-size - 3px, 11px); wrap: word-wrap; }
-        Rectangle { height: 14px; }
+    SettingsSection {
+        title: @tr("Sounds");
+        description: @tr("Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened.");
         SoundToggle {
             label: @tr("Play sounds");
             detail: @tr("Master switch, also covers connection and error tones");
@@ -66,8 +62,8 @@ export component SoundSettings inherits Rectangle {
         Rectangle { height: 10px; }
         HorizontalLayout {
             spacing: 20px;
-            Text { text: @tr("Sound volume"); color: Theme.text-primary; font-size: Theme.font-size - 1px; font-weight: 600; horizontal-stretch: 1; }
-            Text { text: Math.round(SettingsState.sounds-volume) + "%"; color: Theme.text-secondary; font-size: Math.max(Theme.font-size - 2px, 11px); horizontal-alignment: right; }
+            Text { text: @tr("Sound volume"); color: Theme.text-primary; font-size: Theme.text-md; font-weight: 600; horizontal-stretch: 1; }
+            Text { text: Math.round(SettingsState.sounds-volume) + "%"; color: Theme.text-secondary; font-size: Theme.text-md; horizontal-alignment: right; }
         }
         Rectangle { height: 10px; }
         AudioSlider { minimum: 0; maximum: 100; value <=> SettingsState.sounds-volume; changed(value) => { SettingsState.sound-settings-changed(SettingsState.sounds-enabled, SettingsState.sounds-volume, SettingsState.sounds-voice-room, SettingsState.sounds-messages, SettingsState.sounds-mentions); } }

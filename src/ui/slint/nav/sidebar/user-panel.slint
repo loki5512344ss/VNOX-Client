@@ -8,13 +8,16 @@ import { SettingsState } from "../../settings/settings-state.slint";
 import { VoiceState } from "../../voice/voice-state.slint";
 
 export component UserPanel inherits Rectangle {
-    height: 56px;
-    private property <length> avatar-size: Theme.modern ? 36px : 32px;
-    background: Theme.bg-elevated;
+    height: 52px;
+    private property <length> avatar-size: 32px;
+    background: Theme.user-panel-fill;
+    border-radius: Theme.user-panel-radius;
+    Rectangle { x: 0px; y: 0px; width: parent.width; height: Theme.panel-divider; background: Theme.line-soft; }
     presence-menu := PopupWindow {
         width: 190px; height: 176px; y: -180px;
         Rectangle {
-            background: Theme.bg-elevated; border-radius: 8px; border-width: 1px; border-color: Theme.border;
+            background: Theme.bg-elevated; border-radius: Theme.popup-radius; border-width: 1px; border-color: Theme.line-soft;
+            drop-shadow-blur: 16px; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
             VerticalLayout {
                 padding: 8px; spacing: 4px;
                 ActionButton { text: @tr("Online"); active: SessionState.own-presence == "online"; clicked => { SessionState.presence-selected("online"); presence-menu.close(); } }
@@ -25,24 +28,30 @@ export component UserPanel inherits Rectangle {
         }
     }
     HorizontalLayout {
-        padding: 8px; spacing: 4px;
+        padding-left: 8px; padding-right: 6px; spacing: 2px;
         Rectangle {
-            width: root.avatar-size; height: root.avatar-size;
+            width: root.avatar-size; height: root.avatar-size; y: (parent.height - self.height) / 2;
             accessible-role: button; accessible-label: @tr("Presence");
             presence-focus := FocusScope {
                 key-pressed(event) => { if event.text == "\n" || event.text == " " { presence-menu.show(); return accept; } return reject; }
             }
             AvatarView { width: root.avatar-size; height: root.avatar-size; y: (parent.height - self.height) / 2; source: SessionState.own-avatar; has-source: SessionState.has-avatar; initials: SessionState.own-initials; speaking: VoiceState.local-speaking; }
-            PresenceDot { x: root.avatar-size - 10px; y: parent.height - 10px; presence: SessionState.own-presence; ring: Theme.bg-elevated; }
+            PresenceDot { x: root.avatar-size - 10px; y: root.avatar-size - 10px; presence: SessionState.own-presence; ring: Theme.user-panel-fill; }
             TouchArea { clicked => { presence-focus.focus(); presence-menu.show(); } }
         }
         VerticalLayout {
             spacing: 1px; horizontal-stretch: 1; min-width: 0px; alignment: center;
-            Text { text: SessionState.username; color: Theme.text-primary; font-size: 13px; font-weight: 600; overflow: elide; }
-            Text { text: SessionState.user-status; color: Theme.success; font-size: 11px; overflow: elide; }
+            Text { text: SessionState.username; color: Theme.text-primary; font-size: Theme.text-sm; font-weight: 600; overflow: elide; }
+            Text { text: SessionState.user-status; color: Theme.text-muted; font-size: Theme.text-xs; overflow: elide; }
         }
-        VerticalLayout { alignment: center; AudioDeviceButton { text: VoiceState.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); icon: VoiceState.mic-enabled ? "mic" : "mic-off"; danger: !VoiceState.mic-enabled; model: SettingsState.input-devices; current-index: SettingsState.input-device-index; heading: @tr("Microphone"); clicked => { VoiceState.toggle-mic(); } refresh => { SettingsState.refresh-audio-devices(); } chosen(index) => { SettingsState.device-selected(index, SettingsState.output-device-index); } } }
-        VerticalLayout { alignment: center; AudioDeviceButton { text: VoiceState.deafened ? @tr("Undeafen") : @tr("Deafen"); icon: VoiceState.deafened ? "headphone-off" : "headphones"; danger: VoiceState.deafened; model: SettingsState.output-devices; current-index: SettingsState.output-device-index; heading: @tr("Headphones or speakers"); clicked => { VoiceState.toggle-deafen(); } refresh => { SettingsState.refresh-audio-devices(); } chosen(index) => { SettingsState.device-selected(SettingsState.input-device-index, index); } } }
-        VerticalLayout { alignment: center; ActionButton { text: @tr("Settings"); icon: "settings"; width: 28px; height: 32px; quiet: true; clicked => { SettingsState.open-settings(); } } }
+        controls := TouchArea {
+            width: controls-layout.preferred-width; height: 32px; y: (parent.height - self.height) / 2; horizontal-stretch: 0;
+            controls-layout := HorizontalLayout {
+                spacing: 2px;
+                AudioDeviceButton { group-hover: controls.has-hover; text: VoiceState.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); icon: VoiceState.mic-enabled ? "mic" : "mic-off"; danger: !VoiceState.mic-enabled; model: SettingsState.input-devices; current-index: SettingsState.input-device-index; heading: @tr("Microphone"); clicked => { VoiceState.toggle-mic(); } refresh => { SettingsState.refresh-audio-devices(); } chosen(index) => { SettingsState.device-selected(index, SettingsState.output-device-index); } }
+                AudioDeviceButton { group-hover: controls.has-hover; text: VoiceState.deafened ? @tr("Undeafen") : @tr("Deafen"); icon: VoiceState.deafened ? "headphone-off" : "headphones"; danger: VoiceState.deafened; model: SettingsState.output-devices; current-index: SettingsState.output-device-index; heading: @tr("Headphones or speakers"); clicked => { VoiceState.toggle-deafen(); } refresh => { SettingsState.refresh-audio-devices(); } chosen(index) => { SettingsState.device-selected(SettingsState.input-device-index, index); } }
+                ActionButton { text: @tr("Settings"); icon: "settings"; width: 32px; height: 32px; quiet: true; clicked => { SettingsState.open-settings(); } }
+            }
+        }
     }
 }

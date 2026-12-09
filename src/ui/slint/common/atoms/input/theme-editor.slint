@@ -13,9 +13,10 @@ export component ThemeEditor inherits Rectangle {
     min-height: 80px;
     preferred-height: 220px;
     background: Theme.bg-interactive;
-    border-radius: 7px;
+    border-radius: Theme.control-radius;
     border-width: 1px;
-    border-color: editor.has-focus ? Theme.accent : Theme.border;
+    border-color: editor.has-focus ? Theme.accent : hover.has-hover ? Theme.line : Theme.line-soft;
+    hover := TouchArea { }
     Flickable {
         x: 12px; y: 10px;
         width: parent.width - 24px; height: parent.height - 20px;
@@ -24,7 +25,7 @@ export component ThemeEditor inherits Rectangle {
         editor := TextInput {
             width: parent.width; height: Math.max(parent.height, self.preferred-height);
             text <=> root.text; read-only: root.read-only; single-line: false;
-            color: Theme.text-primary; font-size: Math.max(12px, Theme.font-size - 3px);
+            color: Theme.text-primary; font-size: Theme.text-sm;
             font-family: root.monospace ? "monospace" : "sans-serif";
             selection-background-color: Theme.selected; selection-foreground-color: Theme.text-primary;
             wrap: word-wrap;
