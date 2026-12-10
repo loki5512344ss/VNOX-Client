@@ -23,7 +23,7 @@ component FriendsEmptyState inherits Rectangle {
             alignment: center;
             Rectangle {
                 width: 56px; height: 56px; border-radius: 28px; background: Theme.bg-elevated;
-                Symbol { kind: root.icon; ink: Theme.text-muted; width: 26px; height: 26px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                Symbol { kind: root.icon; ink: Theme.text-muted; width: Theme.icon-lg; height: Theme.icon-lg; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
             }
         }
         Text { text: root.title; color: Theme.text-primary; font-size: Theme.text-body; font-weight: 600; horizontal-alignment: center; wrap: word-wrap; }
@@ -44,12 +44,10 @@ export component FriendsPanel inherits Rectangle {
     // Number of friends that are not offline; -1 when the host does not provide it.
     property <bool> can-add: HomeState.add-friend-input != "";
     background: Theme.bg-base;
-    border-radius: Theme.panel-radius;
-    clip: Theme.modern;
     VerticalLayout {
         spacing: 0;
         PanelHeader {
-                Symbol { kind: "users"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
+                Symbol { kind: "users"; ink: Theme.text-muted; width: Theme.icon-md; height: Theme.icon-md; y: (parent.height - self.height) / 2; }
                 Text { text: @tr("Friends"); color: Theme.text-primary; font-size: Theme.text-body; font-weight: Theme.header-weight; vertical-alignment: center; }
                 VerticalLayout { alignment: center; ActionButton { text: @tr("Online"); height: 28px; active: HomeState.friends-active-tab == "online"; quiet: true; clicked => { HomeState.friends-tab-changed("online"); } } }
                 VerticalLayout { alignment: center; ActionButton { text: @tr("All"); height: 28px; active: HomeState.friends-active-tab == "all"; quiet: true; clicked => { HomeState.friends-tab-changed("all"); } } }
@@ -93,7 +91,7 @@ export component FriendsPanel inherits Rectangle {
                             Rectangle {
                                 width: Theme.friend-avatar;
                                 AvatarView { width: Theme.friend-avatar; height: Theme.friend-avatar; y: (parent.height - self.height) / 2; source: friend.avatar; has-source: friend.has_avatar; initials: friend.avatar_text; }
-                                PresenceDot { x: Theme.friend-avatar - self.width; y: (parent.height + Theme.friend-avatar) / 2 - self.height; presence: friend.status == "offline" ? "" : friend.status; ring: row-touch.has-hover ? Theme.bg-base.mix(Theme.text-primary, 0.05) : Theme.bg-base; }
+                                PresenceDot { x: Theme.friend-avatar - self.width; y: (parent.height + Theme.friend-avatar) / 2 - self.height; presence: friend.status == "offline" ? "" : friend.status; ring: row-touch.has-hover ? Theme.bg-base.mix(Theme.text-primary, 0.95) : Theme.bg-base; }
                             }
                             VerticalLayout {
                                 spacing: 2px; horizontal-stretch: 1; min-width: 0px; alignment: center;

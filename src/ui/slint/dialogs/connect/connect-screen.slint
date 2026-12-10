@@ -66,7 +66,7 @@ export component ConnectScreen inherits Rectangle {
                                 border-radius: 5px;
                                 background: SessionState.auto-reconnect ? Theme.accent : Theme.bg-interactive;
                                 border-width: 1px; border-color: SessionState.auto-reconnect ? Theme.accent : Theme.text-disabled;
-                                Symbol { visible: SessionState.auto-reconnect; kind: "check"; ink: Theme.on-accent; width: 14px; height: 14px; x: 2px; y: 2px; }
+                                Symbol { visible: SessionState.auto-reconnect; kind: "check"; ink: Theme.on-accent; width: Theme.icon-sm; height: Theme.icon-sm; x: 0px; y: 0px; }
                             }
                         }
                         Text { text: @tr("Reconnect automatically"); color: Theme.text-secondary; font-size: Theme.text-xs; vertical-alignment: center; }
@@ -93,6 +93,7 @@ export component ConnectScreen inherits Rectangle {
                         height: 52px; border-radius: Theme.nav-radius;
                         background: saved-hover.has-hover ? Theme.row-hover : transparent;
                         saved-hover := TouchArea {
+                        clicked => { if !SessionState.connecting { SessionState.connect(server.address); } }
                         HorizontalLayout {
                         padding-left: 8px; padding-right: 8px; spacing: 8px;
                         NodeBadge { name: server.name; initials: server.initials; clicked => { if !SessionState.connecting { SessionState.connect(server.address); } } }
@@ -101,8 +102,8 @@ export component ConnectScreen inherits Rectangle {
                             Text { text: server.name; color: Theme.text-primary; font-size: Theme.text-md; overflow: elide; }
                             Text { text: server.address; color: Theme.text-muted; font-size: Theme.text-xs; overflow: elide; }
                         }
-                        VerticalLayout { alignment: center; ActionButton { text: @tr("Join"); quiet: true; clicked => { if !SessionState.connecting { SessionState.connect(server.address); } } } }
-                        VerticalLayout { alignment: center; ActionButton { text: @tr("Remove saved server"); icon: "x"; width: 28px; quiet: true; clicked => { SessionState.remove-bookmark(server.address); } } }
+                        VerticalLayout { alignment: center; ActionButton { text: @tr("Join"); quiet: true; opacity: saved-hover.has-hover || self.focused ? 1 : 0; clicked => { if !SessionState.connecting { SessionState.connect(server.address); } } } }
+                        VerticalLayout { alignment: center; ActionButton { text: @tr("Remove saved server"); icon: "x"; width: 28px; quiet: true; opacity: saved-hover.has-hover || self.focused ? 1 : 0; clicked => { SessionState.remove-bookmark(server.address); } } }
                         }
                         }
                     }

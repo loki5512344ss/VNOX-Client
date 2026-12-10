@@ -24,12 +24,12 @@ before capture. `target-object`, `node.dont-fallback`, `node.dont-reconnect`,
 stream, microphone or default output. The UI displays actual captured audio
 level. Session teardown stops both pipelines before closing the portal FD.
 
-## Broadcast and watch
+## Share and watch
 
-After the local preview is visible, **Start broadcast** explicitly announces it
+After the local preview is visible, **Start sharing** explicitly announces it
 in the authenticated voice channel. The server checks current voice/guild
-membership and voice-speaking permissions. Other members choose **Watch
-broadcast**; receiving never starts automatically. A separate native viewer
+membership and voice-speaking permissions. Other members choose **Watch** in the
+voice room; receiving never starts automatically. A separate native viewer
 renders actual decoded frames and can mute only the broadcast. Closing the
 viewer revokes its subscription and clears queued samples. Broadcast audio uses
 the same selected CPAL output device and deafen/volume controls as voice; it does

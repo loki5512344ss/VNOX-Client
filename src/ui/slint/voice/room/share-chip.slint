@@ -1,0 +1,21 @@
+import { Symbol } from "../../common/atoms/display/symbol.slint";
+import { Theme } from "../../common/theme/theme.slint";
+
+// Small badge in the top right corner of the tile of a person who is sharing their screen.
+export component ShareChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> interactive: true;
+    callback clicked();
+    height: 24px;
+    width: chip.preferred-width + 8px;
+    border-radius: 12px;
+    background: Theme.bg-elevated.with-alpha(0.85);
+    accessible-role: button;
+    accessible-label: root.label;
+    chip := HorizontalLayout {
+        padding-left: 6px; padding-right: 10px; spacing: 4px;
+        VerticalLayout { alignment: center; Symbol { kind: "screen-share"; ink: Theme.text-primary; width: Theme.icon-sm; height: Theme.icon-sm; } }
+        Text { text: root.label; color: Theme.text-primary; font-size: Theme.text-xs; font-weight: 600; vertical-alignment: center; }
+    }
+    TouchArea { enabled: root.interactive; clicked => { root.clicked(); } }
+}

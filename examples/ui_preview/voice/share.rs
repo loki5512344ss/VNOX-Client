@@ -1,5 +1,5 @@
 //! Offline source picker: reuse the real window without capture or network services.
-use crate::generated::{MainWindow, ScreenShareWindow, Theme};
+use crate::generated::{BroadcastItem, MainWindow, ScreenShareWindow, Theme, VoiceState};
 use slint::ComponentHandle;
 #[path = "share/viewer.rs"]
 mod viewer;
@@ -9,7 +9,7 @@ pub(super) fn prepare(
     result: Result<ScreenShareWindow, slint::PlatformError>,
 ) -> Option<ScreenShareWindow> {
     if let Err(error) = viewer::bind(main) {
-        tracing::warn!(%error, "Cannot create preview broadcast viewer");
+        tracing::warn!(%error, "Cannot create preview screen viewer");
     }
     match result {
         Ok(dialog) => {
@@ -46,4 +46,15 @@ pub(super) fn show(main: &MainWindow, dialog: &ScreenShareWindow) {
     if let Err(error) = dialog.show() {
         tracing::warn!(%error, "Cannot open preview capture window");
     }
+}
+
+/// Fixture variant with one person sharing their screen; the default room has no shares.
+pub(super) fn seed(main: &MainWindow) {
+    let rows = vec![BroadcastItem {
+        id: "preview-maya".into(),
+        user_id: "person-1".into(),
+        name: "Maya Chen".into(),
+    }];
+    main.global::<VoiceState>()
+        .set_broadcasts(crate::model(rows));
 }

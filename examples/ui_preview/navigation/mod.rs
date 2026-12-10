@@ -23,6 +23,11 @@ mod emoji;
 mod screen;
 pub use screen::show;
 
+/// Adds the one-person screen share fixture to the voice room.
+pub fn seed_screen_share(window: &MainWindow) {
+    share::seed(window);
+}
+
 pub fn bind(window: &MainWindow) {
     keyboard::wire(window);
     emoji::wire(window);

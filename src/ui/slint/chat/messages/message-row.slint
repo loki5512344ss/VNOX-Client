@@ -135,7 +135,7 @@ export component MessageRow inherits Rectangle {
                 spacing: 4px; horizontal-stretch: 0;
                 if root.message.reply_to != "" : HorizontalLayout {
                     spacing: 6px;
-                    Symbol { kind: "corner-down-right"; ink: Theme.text-muted; width: 13px; height: 13px; y: (parent.height - self.height) / 2; }
+                    Symbol { kind: "corner-down-right"; ink: Theme.text-muted; width: Theme.icon-sm; height: Theme.icon-sm; y: (parent.height - self.height) / 2; }
                     Text { text: root.message.reply_to; color: Theme.text-muted; font-size: Theme.text-xs; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; }
                 }
                 if root.message.show_author : HorizontalLayout {

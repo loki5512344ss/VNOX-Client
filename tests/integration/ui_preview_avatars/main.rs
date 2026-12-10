@@ -22,16 +22,16 @@ mod fixtures;
 #[test]
 fn portraits_have_transparent_corners_and_antialiased_circle_edges() {
     let pixels = fixtures::own_avatar().to_rgba8().unwrap();
-    let at = |x: usize, y: usize| pixels.as_slice()[y * 96 + x];
-    for (x, y) in [(0, 0), (95, 0), (0, 95), (95, 95)] {
+    let at = |x: usize, y: usize| pixels.as_slice()[y * 256 + x];
+    for (x, y) in [(0, 0), (255, 0), (0, 255), (255, 255)] {
         assert_eq!(at(x, y).a, 0, "corner ({x}, {y}) must reveal any backdrop");
     }
-    assert_eq!(at(48, 48).a, 255);
+    assert_eq!(at(128, 128).a, 255);
     assert!(pixels.as_slice().iter().any(|p| p.a > 0 && p.a < 255));
-    for y in 0..96 {
-        for x in 0..96 {
-            assert_eq!(at(x, y).a, at(95 - x, y).a);
-            assert_eq!(at(x, y).a, at(x, 95 - y).a);
+    for y in 0..256 {
+        for x in 0..256 {
+            assert_eq!(at(x, y).a, at(255 - x, y).a);
+            assert_eq!(at(x, y).a, at(x, 255 - y).a);
         }
     }
 }
@@ -41,7 +41,7 @@ fn generated_portrait_has_supersampled_contours() {
     let pixels = fixtures::own_avatar()
         .to_rgba8()
         .expect("generated portrait");
-    assert_eq!((pixels.width(), pixels.height()), (96, 96));
+    assert_eq!((pixels.width(), pixels.height()), (256, 256));
     let colors: std::collections::HashSet<_> = pixels
         .as_slice()
         .iter()
@@ -63,8 +63,8 @@ fn voice_preview_has_three_distinct_repeatable_avatars_and_initials_fallback() {
         assert_eq!(member.has_avatar, index < 3);
         if index < 3 {
             let pixels = member.avatar.to_rgba8().expect("generated avatar pixels");
-            assert_eq!(pixels.width(), 96);
-            assert_eq!(pixels.height(), 96);
+            assert_eq!(pixels.width(), 256);
+            assert_eq!(pixels.height(), 256);
             assert_eq!(
                 pixels.as_slice(),
                 repeated[index]

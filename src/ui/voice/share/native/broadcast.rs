@@ -54,7 +54,7 @@ impl Controller {
         let Some(share) = share else {
             main.global::<crate::ui::slint::VoiceState>()
                 .set_broadcast_error(
-                    crate::ui::i18n::text("Broadcast is no longer available").into(),
+                    crate::ui::i18n::text("Screen share is no longer available").into(),
                 );
             return;
         };
@@ -92,7 +92,7 @@ impl Controller {
         tracing::warn!(%error, "Cannot open broadcast viewer");
         main.global::<crate::ui::slint::VoiceState>()
             .set_broadcast_error(
-                crate::ui::i18n::text("Could not open broadcast. Try again.").into(),
+                crate::ui::i18n::text("Could not open the screen share. Try again.").into(),
             );
     }
 

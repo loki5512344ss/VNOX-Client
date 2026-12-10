@@ -2,7 +2,7 @@
 # Render an offline preview on a private X server, never on the user's desktop.
 set -euo pipefail
 usage() {
-    echo "Usage: $0 [--theme <id>] [--style minimal|modern] [--size 1280x800|1000x700] [--renderer software|femtovg] [--binary <path>] <connect|home|chat|dm|voice|forum|settings> <out.png>" >&2
+    echo "Usage: $0 [--theme <id>] [--style minimal|modern] [--size 1280x800|1000x700] [--renderer software|femtovg] [--binary <path>] <connect|home|chat|dm|voice|voice-share|forum|settings> <out.png>" >&2
     exit 2
 }
 theme= style= size= renderer=software binary_override=
@@ -25,7 +25,7 @@ while (( $# )); do
 done
 [[ ${#positionals[@]} == 2 && "${positionals[1]}" == *.png ]] || usage
 case "${positionals[0]}" in
-    connect|home|chat|dm|voice|forum|settings) ;;
+    connect|home|chat|dm|voice|voice-share|forum|settings) ;;
     *) usage ;;
 esac
 

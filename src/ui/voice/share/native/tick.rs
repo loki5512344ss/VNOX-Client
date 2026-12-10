@@ -99,17 +99,19 @@ impl Controller {
                 .iter()
                 .map(|share| crate::ui::slint::BroadcastItem {
                     id: share.id.as_str().into(),
+                    user_id: share.publisher_user.as_str().into(),
                     name: state.ui.nick_for(&share.publisher_user).into(),
                 })
                 .collect();
             if let Some(main) = self.main.upgrade() {
                 let voice = main.global::<crate::ui::slint::VoiceState>();
+                voice.set_sharing_screen(manager.publishing());
                 let current = voice.get_broadcasts();
                 if current.row_count() != rows.len()
                     || !current
                         .iter()
                         .zip(&rows)
-                        .all(|(a, b)| a.id == b.id && a.name == b.name)
+                        .all(|(a, b)| a.id == b.id && a.user_id == b.user_id && a.name == b.name)
                 {
                     voice.set_broadcasts(Rc::new(slint::VecModel::from(rows)).into());
                 }

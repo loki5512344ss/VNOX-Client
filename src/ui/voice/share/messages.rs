@@ -3,9 +3,11 @@ pub(in crate::ui) fn media_message(error: &str) -> crate::ui::i18n::Message {
     use crate::ui::i18n::Message;
     match error {
         "Broadcast authorization timed out" => {
-            Message::with("Broadcast authorization timed out", vec![])
+            Message::with("Screen share authorization timed out", vec![])
         }
-        "Broadcast connection timed out" => Message::with("Broadcast connection timed out", vec![]),
+        "Broadcast connection timed out" => {
+            Message::with("Screen share connection timed out", vec![])
+        }
         "WebRTC connection timed out" => Message::with("WebRTC connection timed out", vec![]),
         "Audio source inventory exceeds the supported size." => {
             Message::with("Audio source inventory exceeds the supported size.", vec![])

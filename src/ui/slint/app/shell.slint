@@ -20,18 +20,18 @@ export component Shell inherits Rectangle {
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 2 && NavState.show-friends { content-focus.focus(); } }
     HorizontalLayout {
-        spacing: Theme.panel-gap;
-        padding-top: Theme.panel-gap; padding-bottom: Theme.panel-gap; padding-right: Theme.panel-gap;
+        spacing: 0;
         ServerRail { }
         if Theme.panel-divider > 0px : Rectangle { width: Theme.panel-divider; background: Theme.line-soft; }
         Sidebar { window-width: root.width; }
         if Theme.panel-divider > 0px : Rectangle { width: Theme.panel-divider; background: Theme.line-soft; }
         Rectangle {
             horizontal-stretch: 1;
+            // Modern: the content is one sheet lying on the sidebar colour, rounded only at its top left corner.
+            background: Theme.modern ? Theme.bg-surface : Theme.bg-base;
+            Rectangle {
             background: Theme.bg-base;
-            border-radius: Theme.panel-radius;
-            border-width: Theme.panel-edge-width;
-            border-color: Theme.card-edge;
+            border-top-left-radius: Theme.sheet-radius;
             clip: Theme.modern;
             content-focus := FocusScope {
             VerticalLayout {
@@ -43,6 +43,7 @@ export component Shell inherits Rectangle {
                 if NavState.show-voice : VoicePanel { }
             }
             Toast { x: (parent.width - self.width) / 2; y: parent.height - self.height - 20px; width: Math.min(360px, parent.width - 32px); }
+            }
             }
         }
     }

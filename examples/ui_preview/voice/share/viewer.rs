@@ -1,5 +1,5 @@
 //! Deterministic room entries demonstrate the existing viewer without media services.
-use crate::generated::{BroadcastItem, MainWindow, ScreenViewerWindow, Theme, VoiceState};
+use crate::generated::{MainWindow, ScreenViewerWindow, Theme, VoiceState};
 use slint::{ComponentHandle, Model};
 
 pub(super) fn bind(main: &MainWindow) -> Result<(), slint::PlatformError> {
@@ -10,18 +10,6 @@ pub(super) fn bind(main: &MainWindow) -> Result<(), slint::PlatformError> {
             let _ = viewer.hide();
         }
     });
-    let rows = vec![
-        BroadcastItem {
-            id: "preview-maya".into(),
-            name: "Maya Chen".into(),
-        },
-        BroadcastItem {
-            id: "preview-noah".into(),
-            name: "Noah Rivera".into(),
-        },
-    ];
-    main.global::<VoiceState>()
-        .set_broadcasts(crate::model(rows));
     let weak = main.as_weak();
     main.global::<VoiceState>().on_watch_broadcast(move |id| {
         let Some(main) = weak.upgrade() else { return };
@@ -46,7 +34,7 @@ pub(super) fn bind(main: &MainWindow) -> Result<(), slint::PlatformError> {
         viewer.set_audio_enabled(true);
         voice.set_broadcast_error("".into());
         if let Err(error) = viewer.show() {
-            tracing::warn!(%error, "Cannot open preview broadcast viewer");
+            tracing::warn!(%error, "Cannot open preview screen viewer");
         }
     });
     Ok(())

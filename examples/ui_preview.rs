@@ -8,6 +8,8 @@ mod fixtures;
 mod member_groups;
 #[path = "ui_preview/navigation/mod.rs"]
 mod navigation;
+use fixtures::palette as tile_palette;
+use fixtures::round as avatar_round;
 use generated as tile_types;
 #[path = "../src/ui/voice_background/mod.rs"]
 mod voice_background;
@@ -96,6 +98,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     };
     let screen = options.screen;
+    let options_share = options.share;
     vnox_client::fonts::initialize()?;
     let window = MainWindow::new()?;
     window
@@ -192,7 +195,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .set_voice_channel_name("Lounge".into());
     window
         .global::<generated::VoiceState>()
-        .set_activity_banner("Maya is speaking • mock voice session".into());
+        .set_speaker_name("Maya Chen".into());
+    window
+        .global::<generated::UpdateUi>()
+        .set_installed_version(env!("CARGO_PKG_VERSION").into());
     window
         .global::<generated::VoiceState>()
         .set_mic_enabled(true);
@@ -235,6 +241,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .set_active_guild_idx(0);
     navigation::show(&window, screen);
     navigation::bind(&window);
+    if options_share {
+        navigation::seed_screen_share(&window);
+    }
     window.run()?;
     Ok(())
 }

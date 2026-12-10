@@ -125,3 +125,21 @@ fn sidebar_preview_uses_distinct_room_members_not_the_current_tile_list() {
             .any(|other| other.user_id == member.user_id)
     }));
 }
+
+#[test]
+fn room_has_no_screen_shares_until_the_share_variant_is_requested() {
+    use slint::Model;
+    let window = window();
+    let voice = window.global::<generated::VoiceState>();
+    assert_eq!(voice.get_broadcasts().row_count(), 0);
+    navigation::seed_screen_share(&window);
+    let shares: Vec<_> = voice.get_broadcasts().iter().collect();
+    assert_eq!(shares.len(), 1);
+    let matching: Vec<_> = voice
+        .get_voice_members()
+        .iter()
+        .filter(|member| member.user_id == shares[0].user_id)
+        .collect();
+    assert_eq!(matching.len(), 1, "exactly one tile carries the share badge");
+    assert_eq!(matching[0].nickname, shares[0].name);
+}

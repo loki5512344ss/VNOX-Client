@@ -2,8 +2,10 @@ use std::path::{Path, PathBuf};
 
 use slint::{ComponentHandle, Image};
 
+use super::avatar_round;
 use super::storage::{Background, Preferences};
-use super::tile_types::{MainWindow, VoiceState};
+use super::tile_palette;
+use super::tile_types::{MainWindow, Theme, VoiceState};
 
 fn preference_path() -> Option<PathBuf> {
     vnox_client::util::platform::paths::config_dir()
@@ -122,7 +124,9 @@ fn circular_avatar(source: Image) -> Image {
     let mut output = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(size, size);
     let offset_x = (pixels.width() - side) / 2;
     let offset_y = (pixels.height() - side) / 2;
-    let radius = f64::from(size) / 2.0;
+    let center = f64::from(size) / 2.0;
+    // Transparent margin: rounding the displayed size must not cut visible pixels.
+    let radius = center - 1.5;
     for (index, pixel) in output.make_mut_slice().iter_mut().enumerate() {
         let x = u32::try_from(index % size as usize).unwrap_or_default();
         let y = u32::try_from(index / size as usize).unwrap_or_default();
@@ -130,7 +134,7 @@ fn circular_avatar(source: Image) -> Image {
         let source_y = offset_y + y * side / size;
         *pixel = pixels.as_slice()[(source_y * pixels.width() + source_x) as usize];
         let distance =
-            ((f64::from(x) + 0.5 - radius).powi(2) + (f64::from(y) + 0.5 - radius).powi(2)).sqrt();
+            ((f64::from(x) + 0.5 - center).powi(2) + (f64::from(y) + 0.5 - center).powi(2)).sqrt();
         pixel.a = (f64::from(pixel.a) * (radius - distance).clamp(0.0, 1.0)).round() as u8;
     }
     Image::from_rgba8(output)
@@ -138,6 +142,13 @@ fn circular_avatar(source: Image) -> Image {
 
 /// Bind local background controls. Preview uses `persist = false` and never loads preferences.
 pub fn wire(window: &MainWindow, persist: bool) {
+    window.global::<Theme>().on_name_color(|name| {
+        let [red, green, blue] = tile_palette::initials_color(&name);
+        slint::Color::from_rgb_u8(red, green, blue)
+    });
+    window
+        .global::<Theme>()
+        .on_fit_avatar(avatar_round::fit_image);
     window
         .global::<VoiceState>()
         .on_circular_avatar(circular_avatar);

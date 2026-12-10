@@ -42,8 +42,8 @@ export component ChannelRow inherits Rectangle {
             AvatarView { width: parent.width; height: parent.height; source: root.avatar; has-source: root.has-avatar; initials: root.avatar-text; }
             PresenceDot { x: parent.width - self.width + 2px; y: parent.height - self.height + 2px; presence: root.presence; ring: root.avatar-backdrop; }
         }
-        if root.avatar-text == "" : Symbol { kind: root.category ? (root.collapsed ? "chevron-right" : "chevron-down") : root.symbol; ink: root.selected ? Theme.nav-selected-ink : Theme.text-muted; width: root.category ? 14px : 18px; height: self.width; y: (parent.height - self.height) / 2; }
-        Text { text: root.label; font-weight: root.category || root.unread > 0 || root.selected ? 600 : 400; color: root.category ? Theme.text-muted : root.selected || root.unread > 0 ? Theme.text-primary : Theme.text-secondary; font-size: root.category ? Theme.text-xs : Theme.text-ui; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
+        if root.avatar-text == "" : Symbol { kind: root.category ? (root.collapsed ? "chevron-right" : "chevron-down") : root.symbol; ink: root.selected ? Theme.nav-selected-ink : Theme.text-muted; width: root.category ? Theme.icon-sm : Theme.icon-md; height: self.width; y: (parent.height - self.height) / 2; }
+        Text { text: root.label; font-weight: root.category || root.unread > 0 || root.selected ? 600 : 400; color: root.category ? Theme.text-secondary : root.selected || root.unread > 0 ? Theme.text-primary : Theme.text-secondary; font-size: root.category ? Theme.text-xs : Theme.text-ui; horizontal-stretch: 1; overflow: elide; vertical-alignment: center; }
         if root.unread > 0 : Rectangle {
             width: Math.max(18px, badge.preferred-width + 10px); height: 18px; y: (parent.height - self.height) / 2;
             border-radius: 9px; background: Theme.accent;

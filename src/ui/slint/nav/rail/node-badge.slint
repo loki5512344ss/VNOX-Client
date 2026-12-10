@@ -11,20 +11,24 @@ export component NodeBadge inherits Rectangle {
     in property <bool> active;
     callback clicked();
     width: Theme.rail-item; height: Theme.rail-item;
-    border-radius: Theme.rail-item / 2;
+    // The selected badge turns into a rounded square so it differs by shape, not only by the side bar.
+    private property <length> shape: root.active ? 12px : Theme.rail-item / 2;
+    border-radius: root.shape;
     accessible-role: button;
     accessible-label: root.name;
     node-action := ActionButton {
         width: parent.width; height: parent.height;
-        text: ""; accessible-label: root.name; tooltip: root.name; quiet: true; radius: Theme.rail-item / 2;
+        text: ""; accessible-label: root.name; tooltip: root.name; quiet: true; radius: root.shape;
         clicked => { root.clicked(); }
     }
     AvatarView {
         x: (parent.width - Theme.rail-item) / 2; y: (parent.height - Theme.rail-item) / 2; width: Theme.rail-item; height: Theme.rail-item;
         initials: root.initials; source: root.source; has-source: root.has-source;
+        initials-fill: Theme.name-color(root.name); initials-ink: #ffffff;
+        corner-radius: root.shape;
     }
     if node-action.focused : Rectangle {
-        width: parent.width; height: parent.height; border-radius: self.width / 2;
+        width: parent.width; height: parent.height; border-radius: root.shape;
         border-width: 2px; border-color: Theme.accent;
     }
     if root.active || node-action.hovered : Rectangle {

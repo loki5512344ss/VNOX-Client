@@ -8,12 +8,15 @@ import { UpdateSettings } from "pages/device/update-settings.slint";
 import { AppearanceSettings } from "pages/personal/appearance-settings.slint";
 import { IdentitySettings } from "pages/personal/identity-settings.slint";
 import { SettingsState } from "settings-state.slint";
+import { UpdateUi } from "update-ui.slint";
 
 component SettingsNav inherits Rectangle {
     in property <string> label;
     in property <string> mark;
     in property <bool> active;
     callback clicked();
+    // Icon and label share one colour in every state; the selected row is shown by its fill and bar.
+    private property <color> ink: root.active ? Theme.text-primary : touch.has-hover ? Theme.text-secondary : Theme.text-muted;
     height: 36px;
     border-radius: Theme.nav-radius;
     background: root.active ? Theme.selected-fill : touch.has-hover ? Theme.row-hover : transparent;
@@ -22,13 +25,14 @@ component SettingsNav inherits Rectangle {
     accessible-role: button;
     accessible-label: root.label;
     HorizontalLayout {
-        padding-left: 12px; padding-right: 12px; spacing: 11px;
-        Rectangle { width: 18px; Symbol { kind: root.mark; ink: root.active ? Theme.nav-selected-ink : Theme.text-muted; width: 18px; height: 18px; y: (parent.height - self.height) / 2; } }
+        padding-left: 12px; padding-right: 12px; spacing: 12px;
+        Rectangle { width: Theme.icon-md; Symbol { kind: root.mark; ink: root.ink; width: Theme.icon-md; height: Theme.icon-md; y: Math.round((parent.height - self.height) / 2px) * 1px; } }
         VerticalLayout {
             spacing: 2px; alignment: center;
-            Text { text: root.label; color: Theme.text-primary; font-size: Theme.text-md; font-weight: root.active ? 600 : 400; overflow: elide; }
+            Text { text: root.label; color: root.ink; font-size: Theme.text-md; font-weight: 400; overflow: elide; }
         }
     }
+    if root.active : Rectangle { x: 0px; y: (parent.height - self.height) / 2; width: 3px; height: 16px; border-radius: 2px; background: Theme.accent; }
     touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
     keyboard := FocusScope { focus-on-click: false; key-pressed(event) => { if event.text == " " || event.text == "\n" { root.clicked(); return accept; } return reject; } }
 }
@@ -53,19 +57,19 @@ export component SettingsWindow inherits Rectangle {
                 SettingsNav { label: @tr("Updates"); mark: "shield-check"; active: SettingsState.active-tab == "updates"; clicked => { SettingsState.active-tab = "updates"; } }
                 Rectangle { vertical-stretch: 1; }
                 Rectangle { height: 1px; background: Theme.line-soft; }
-                Text { text: "VNOX"; color: Theme.text-secondary; font-size: Theme.text-sm; font-weight: 700; height: 30px; vertical-alignment: bottom; }
-                if SessionState.account-name != "" : Text { text: SessionState.account-name; color: Theme.text-primary; font-size: Theme.text-sm; overflow: elide; }
+                if UpdateUi.installed-version != "" : Text { text: "VNOX " + UpdateUi.installed-version; color: Theme.text-muted; font-size: Theme.text-xs; height: 24px; vertical-alignment: center; overflow: elide; }
+                if SessionState.account-authenticated : ActionButton { text: @tr("Sign out of Central"); icon: "log-out"; labeled: true; quiet: true; danger: true; clicked => { SessionState.account-sign-out(); } }
             }
         }
         Rectangle { width: 1px; background: Theme.line-soft; }
         content-pane := VerticalLayout {
             spacing: 0; horizontal-stretch: 1; min-width: 0px;
             Rectangle {
-                height: 80px;
+                height: 64px;
                 HorizontalLayout {
-                    padding-left: root.pane-pad; padding-right: 28px; padding-top: 20px; padding-bottom: 20px; spacing: 18px;
+                    padding-left: root.pane-pad; padding-right: 28px; padding-top: 14px; padding-bottom: 14px; spacing: 18px;
                     VerticalLayout {
-                        spacing: 6px;
+                        spacing: 6px; alignment: center;
                         Text { text: SettingsState.active-tab == "appearance" ? @tr("Appearance") : SettingsState.active-tab == "identity" ? @tr("Profile and keys") : SettingsState.active-tab == "updates" ? @tr("Updates") : SettingsState.active-tab == "sounds" ? @tr("Sounds") : @tr("Audio & microphone"); color: Theme.text-primary; font-size: Theme.text-title; font-weight: 700; }
                     }
                     Rectangle { horizontal-stretch: 1; }

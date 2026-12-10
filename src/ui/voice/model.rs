@@ -140,19 +140,12 @@ pub(in crate::ui) fn sync_voice(window: &MainWindow, state: &UiState, own_user_i
         .global::<crate::ui::slint::VoiceState>()
         .set_voice_joining(status == crate::ui::state::VoiceStatus::Joining);
 
-    let banner = match (state.local_speaking, state.remote_speaking) {
-        (true, true) => crate::ui::i18n::text("You and others are talking"),
-        (true, false) => crate::ui::i18n::text("You are talking"),
-        (false, true) => crate::ui::i18n::format(
-            "{name} is talking",
-            &[(
-                "name",
-                state.nick_for(&state.last_remote_speaker_id).to_string(),
-            )],
-        ),
-        _ => String::new(),
+    let speaker = if state.remote_speaking {
+        state.nick_for(&state.last_remote_speaker_id).to_string()
+    } else {
+        String::new()
     };
     window
         .global::<crate::ui::slint::VoiceState>()
-        .set_activity_banner(SharedString::from(banner));
+        .set_speaker_name(SharedString::from(speaker));
 }

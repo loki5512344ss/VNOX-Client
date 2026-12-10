@@ -8,6 +8,7 @@ import { SettingsState } from "../../settings/settings-state.slint";
 import { VoiceState } from "../voice-state.slint";
 import { HomeState } from "../../home/home-state.slint";
 import { BroadcastList } from "broadcast-list.slint";
+import { ShareChip } from "share-chip.slint";
 import { NavState } from "../../nav/nav-state.slint";
 import { PanelHeader } from "../../common/atoms/display/panel-header.slint";
 import { TileBackgroundSettings } from "../../settings/pages/personal/background/tile-background-settings.slint";
@@ -17,11 +18,13 @@ component RoundControl inherits Rectangle {
     in property <string> tooltip;
     in property <bool> off: false;
     in property <bool> leave: false;
+    in property <bool> engaged: false;
     callback clicked();
     width: Theme.round-control; height: Theme.round-control;
     border-radius: self.height / 2;
     background: root.leave ? (touch.has-hover ? Theme.danger-fill.darker(10%) : Theme.danger-fill)
         : root.off ? Theme.danger.with-alpha(touch.has-hover ? 0.32 : 0.2)
+        : root.engaged ? Theme.accent.with-alpha(touch.has-hover ? 0.3 : 0.2)
         : touch.has-hover ? Theme.bg-hover : Theme.bg-interactive;
     border-width: keyboard.has-focus ? 2px : 0px;
     border-color: Theme.accent;
@@ -29,8 +32,8 @@ component RoundControl inherits Rectangle {
     accessible-label: root.tooltip;
     Symbol {
         kind: root.icon;
-        ink: root.leave ? Theme.on-danger : root.off ? Theme.danger : Theme.text-primary;
-        width: 22px; height: 22px;
+        ink: root.leave ? Theme.on-danger : root.off ? Theme.danger : root.engaged ? Theme.accent : Theme.text-primary;
+        width: Theme.icon-lg; height: Theme.icon-lg;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
     }
     touch := TouchArea { clicked => { keyboard.focus(); root.clicked(); } }
@@ -51,7 +54,7 @@ component ParticipantCard inherits Rectangle {
     private property <bool> light-theme: Theme.bg-base.red + Theme.bg-base.green + Theme.bg-base.blue > 382;
     private property <bool> custom: root.member.is_own && VoiceState.background-mode != "auto";
     private property <bool> custom-image: root.member.is_own && VoiceState.background-mode == "image";
-    private property <color> tile-color: root.custom && !root.custom-image ? VoiceState.background-color : root.light-theme ? root.member.tile_light : root.member.tile_dark;
+    private property <color> tile-color: root.custom && !root.custom-image ? VoiceState.background-color : Theme.bg-base.mix(root.light-theme ? root.member.tile_light : root.member.tile_dark, 0.6);
     private property <color> label-color: root.custom-image ? #f2f0f5 : root.custom ? VoiceState.background-label-color : Theme.text-primary;
     private property <image> avatar-source: root.member.is_own && root.has-own-avatar ? root.own-avatar : root.member.avatar;
     callback show-background-menu();
@@ -62,7 +65,7 @@ component ParticipantCard inherits Rectangle {
     clip: true;
     border-width: root.member.speaking ? 2px : 0px;
     border-color: Theme.success;
-    private property <length> avatar-size: Math.max(56px, Math.min(128px, root.height * 0.42));
+    private property <length> avatar-size: Math.round(Math.max(56px, Math.min(128px, root.height * 0.42)) / 2px) * 2px;
     if root.custom-image : Image { source: VoiceState.background-image; width: parent.width; height: parent.height; image-fit: cover; }
     if root.custom-image : Rectangle { width: parent.width; height: parent.height; background: #00000099; }
     VerticalLayout {
@@ -85,6 +88,12 @@ component ParticipantCard inherits Rectangle {
         clicked => { own-keyboard.focus(); HomeState.open-profile(root.member.user_id, self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y); }
         pointer-event(event) => { if event.button == PointerEventButton.right && event.kind == PointerEventKind.up { own-keyboard.focus(); root.show-background-menu(); } }
     }
+    for stream in VoiceState.broadcasts : Rectangle {
+        visible: stream.user_id == root.member.user_id;
+        x: parent.width - chip.width - 10px; y: 10px; width: chip.width; height: chip.height;
+        chip := ShareChip { label: @tr("Screen"); clicked => { VoiceState.watch-broadcast(stream.id); } }
+    }
+    if root.member.is_own && VoiceState.sharing-screen : ShareChip { x: parent.width - self.width - 10px; y: 10px; label: @tr("You are sharing your screen"); interactive: false; }
     own-keyboard := FocusScope {
         enabled: root.member.is_own;
         key-pressed(event) => {
@@ -119,27 +128,25 @@ export component VoicePanel inherits Rectangle {
     private property <int> rows: Math.max(1, Math.ceil(root.count / root.columns));
     private property <int> used-columns: Math.max(1, Math.min(root.columns, root.count));
     private property <length> hint-height: root.alone ? 84px : 0px;
-    private property <length> card-width: Math.min(root.count <= 1 ? 360px : 420px, (grid.width - (root.columns - 1) * root.gap) / root.columns);
-    private property <length> card-height: Math.max(150px, Math.min(root.card-width * 0.72, (grid.height - root.hint-height - (root.rows - 1) * root.gap) / root.rows));
+    private property <length> card-width: Math.floor(Math.min(root.count <= 1 ? 360px : 420px, (grid.width - (root.columns - 1) * root.gap) / root.columns) / 2px) * 2px;
+    private property <length> card-height: Math.floor(Math.max(150px, Math.min(root.card-width * 0.625, (grid.height - root.hint-height - (root.rows - 1) * root.gap) / root.rows)) / 2px) * 2px;
     private property <length> block-width: root.used-columns * root.card-width + (root.used-columns - 1) * root.gap;
     private property <length> block-height: root.rows * root.card-height + (root.rows - 1) * root.gap + root.hint-height;
-    private property <length> origin-x: Math.max(0px, (grid.width - root.block-width) / 2);
-    private property <length> origin-y: Math.max(0px, (grid.height - root.block-height) / 2);
+    private property <length> origin-x: Math.max(0px, Math.round((grid.width - root.block-width) / 2px) * 1px);
+    private property <length> origin-y: Math.max(0px, Math.round((grid.height - root.block-height) / 2px) * 1px);
     background: Theme.bg-base;
-    border-radius: Theme.panel-radius;
-    clip: Theme.modern;
     private property <int> observed-focus: NavState.focus-region;
     changed observed-focus => { if root.observed-focus == 2 { grid-focus.focus(); } }
     VerticalLayout {
         spacing: 0;
         PanelHeader {
-                Symbol { kind: "volume-2"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
+                Symbol { kind: "volume-2"; ink: Theme.text-muted; width: Theme.icon-md; height: Theme.icon-md; y: (parent.height - self.height) / 2; }
                 Text { text: VoiceState.voice-channel-name; color: Theme.text-primary; font-size: Theme.text-body; font-weight: Theme.header-weight; vertical-alignment: center; }
                 Text { text: @tr("{n} participant" | "{n} participants" % VoiceState.voice-members.length); color: Theme.text-muted; font-size: Theme.text-sm; vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; }
         }
         VerticalLayout {
-            padding: Theme.content-pad; spacing: 16px;
+            padding: Theme.content-pad; padding-top: 12px; spacing: 16px;
             if VoiceState.broadcasts.length > 0 || VoiceState.broadcast-error != "" : BroadcastList { }
             grid := Flickable {
                 vertical-stretch: 1;
@@ -176,12 +183,12 @@ export component VoicePanel inherits Rectangle {
                 Rectangle {
                     height: dock-content.preferred-height;
                     background: Theme.bg-elevated; border-radius: Theme.dock-radius;
-                    drop-shadow-blur: Theme.dock-shadow; drop-shadow-offset-y: 4px; drop-shadow-color: Theme.shadow;
+                    drop-shadow-blur: Theme.dock-shadow; drop-shadow-offset-y: Theme.dock-shadow / 4; drop-shadow-color: Theme.shadow;
                     dock-content := VerticalLayout {
                         padding-top: 12px; padding-bottom: 12px; padding-left: 16px; padding-right: 16px; spacing: 12px;
-                        Text {
-                            text: VoiceState.voice-joining ? @tr("Joining voice…") : VoiceState.activity-banner;
-                            color: !VoiceState.voice-joining && VoiceState.activity-banner != "" ? Theme.success : Theme.text-muted;
+                        if VoiceState.voice-joining || VoiceState.local-speaking || VoiceState.speaker-name != "" : Text {
+                            text: VoiceState.voice-joining ? @tr("Joining voice…") : VoiceState.local-speaking && VoiceState.speaker-name != "" ? @tr("You and others are talking") : VoiceState.local-speaking ? @tr("You are talking") : @tr("{} is speaking", VoiceState.speaker-name);
+                            color: VoiceState.voice-joining ? Theme.text-muted : Theme.success;
                             font-size: Theme.text-xs;
                             min-height: Math.max(18px, Theme.font-size * 1.1);
                             horizontal-alignment: center; vertical-alignment: center;
@@ -191,7 +198,7 @@ export component VoicePanel inherits Rectangle {
                             alignment: center; spacing: 12px;
                             RoundControl { icon: VoiceState.mic-enabled ? "mic" : "mic-off"; off: !VoiceState.mic-enabled; tooltip: VoiceState.mic-enabled ? @tr("Mute microphone") : @tr("Unmute microphone"); clicked => { VoiceState.toggle-mic(); } }
                             RoundControl { icon: VoiceState.deafened ? "headphone-off" : "headphones"; off: VoiceState.deafened; tooltip: VoiceState.deafened ? @tr("Undeafen") : @tr("Deafen"); clicked => { VoiceState.toggle-deafen(); } }
-                            RoundControl { icon: "screen-share"; tooltip: @tr("Share screen"); clicked => { VoiceState.open-screen-share(); } }
+                            RoundControl { icon: "screen-share"; engaged: VoiceState.sharing-screen; tooltip: VoiceState.sharing-screen ? @tr("Stop sharing") : @tr("Share screen"); clicked => { VoiceState.open-screen-share(); } }
                             Rectangle { width: 6px; }
                             RoundControl { icon: "phone-off"; leave: true; tooltip: @tr("Leave room"); clicked => { VoiceState.leave-voice(); } }
                         }

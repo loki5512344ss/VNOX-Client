@@ -11,8 +11,6 @@ import { Symbol } from "../common/atoms/display/symbol.slint";
 
 export component ForumPanel inherits Rectangle {
     background: Theme.bg-base;
-    border-radius: Theme.panel-radius;
-    clip: Theme.modern;
     forum-focus := FocusScope {
     capture-key-pressed(event) => {
         if event.modifiers.control && event.text == "\n" && ChatState.forum-supported && !ChatState.forum-busy {
@@ -31,7 +29,7 @@ export component ForumPanel inherits Rectangle {
     VerticalLayout {
         spacing: 0;
         PanelHeader {
-                Symbol { kind: "messages-square"; ink: Theme.text-muted; width: 20px; height: 20px; y: (parent.height - self.height) / 2; }
+                Symbol { kind: "messages-square"; ink: Theme.text-muted; width: Theme.icon-md; height: Theme.icon-md; y: (parent.height - self.height) / 2; }
                 if ChatState.forum-topic-open || ChatState.forum-creating : VerticalLayout {
                     alignment: center;
                     ActionButton { text: "←"; tooltip: @tr("Back to topics · Alt+Left"); clicked => { if !ChatState.forum-busy { ChatState.forum-back(); } } }

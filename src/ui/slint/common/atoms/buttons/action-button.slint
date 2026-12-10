@@ -17,8 +17,9 @@ export component ActionButton inherits Rectangle {
     in property <int> text-weight: 600;
     in property <bool> muted: false;
     in property <length> radius: Theme.control-radius;
-    in property <length> glyph-size: Theme.icon-size;
-    in property <bool> trailing-icon;
+    in property <length> glyph-size: Theme.icon-md;
+    // Square hit area of icon-only buttons.
+    in property <length> hit: Theme.hit-size;
     out property <bool> focused: keyboard.has-focus;
     out property <bool> hovered: touch.has-hover;
     // Bubble text. Icon-only buttons show their label here by default.
@@ -26,10 +27,10 @@ export component ActionButton inherits Rectangle {
     callback clicked();
     callback right-clicked();
     out property <bool> keyboard-focused: keyboard.has-focus;
-    min-width: Theme.hit-size;
+    min-width: root.hit;
     horizontal-stretch: 0;
-    preferred-width: icon == "" ? label.preferred-width + 22px : labeled ? label.preferred-width + 48px : Theme.hit-size;
-    height: icon != "" && !labeled ? Theme.hit-size : Theme.button-height;
+    preferred-width: icon == "" ? label.preferred-width + 22px : labeled ? label.preferred-width + 48px : root.hit;
+    height: icon != "" && !labeled ? root.hit : Theme.button-height;
     border-radius: root.radius;
     background: primary ? (touch.has-hover ? Theme.accent.brighter(8%) : Theme.accent) : active ? Theme.selected-fill : touch.has-hover ? Theme.bg-hover : quiet ? transparent : Theme.bg-interactive;
     // Resting icon/text buttons stay frameless; only keyboard focus draws a ring.
@@ -37,11 +38,11 @@ export component ActionButton inherits Rectangle {
     border-color: Theme.accent;
     accessible-role: button;
     accessible-label: text;
-    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.muted ? Theme.text-muted : root.active ? Theme.text-primary : Theme.text-secondary; width: root.glyph-size; height: root.glyph-size; x: root.trailing-icon ? parent.width - self.width - 8px : root.labeled ? 10px : (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+    Symbol { visible: root.icon != ""; kind: root.icon; ink: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.muted ? Theme.text-muted : root.active ? Theme.text-primary : Theme.text-secondary; width: root.glyph-size; height: root.glyph-size; x: root.labeled ? 10px : Math.round((parent.width - self.width) / 2px) * 1px; y: Math.round((parent.height - self.height) / 2px) * 1px; }
     label := Text {
         visible: root.icon == "" || root.labeled;
-        x: root.trailing-icon ? 4px : root.labeled ? 36px : 0px;
-        width: root.trailing-icon ? parent.width - 28px : root.labeled ? parent.width - 46px : parent.width;
+        x: root.labeled ? 36px : 0px;
+        width: root.labeled ? parent.width - 46px : parent.width;
         height: parent.height;
         text: root.text;
         color: root.primary ? Theme.on-accent : root.danger ? Theme.danger : root.muted ? Theme.text-muted : root.active ? Theme.text-primary : Theme.text-secondary;

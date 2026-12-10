@@ -21,7 +21,7 @@ export struct ForumTopicItem {
 export struct BookmarkItem { name: string, address: string, initials: string }
 export struct WebhookRow { id: string, name: string, detail: string, paused: bool }
 export struct VoiceMemberItem { avatar: image, has_avatar: bool, user_id: string, nickname: string, speaking: bool, avatar_text: string, is_own: bool, tile_dark: color, tile_light: color, initials_color: color }
-export struct BroadcastItem { id: string, name: string }
+export struct BroadcastItem { id: string, user_id: string, name: string }
 export struct FriendItem { user_id: string, nickname: string, status: string, status_label: string, avatar: image, has_avatar: bool, avatar_text: string }
 export struct EmojiItem { glyph: string, image: image, name: string }
 export struct ChannelItem { channel_id: string, name: string, kind: string, is-global: bool, parent-id: string, indented: bool, collapsed: bool, voice-members: [MemberItem] }

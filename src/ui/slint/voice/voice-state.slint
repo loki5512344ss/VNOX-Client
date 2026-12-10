@@ -25,7 +25,10 @@ export global VoiceState {
     in-out property <bool> mic-enabled;
     in-out property <bool> deafened;
     in-out property <string> voice-channel-name;
-    in-out property <string> activity-banner;
+    // Nickname of the remote person who is speaking, empty when nobody is.
+    in-out property <string> speaker-name;
+    // True while this client is sharing its own screen.
+    in-out property <bool> sharing-screen;
     in-out property <bool> local-speaking;
     callback ptt-held(bool);
     callback open-screen-share();

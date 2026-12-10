@@ -104,26 +104,17 @@ msgstr "В закладки"
 msgid "Bookmark removed"
 msgstr "Сообщение убрано из закладок"
 
-msgid "Broadcast"
-msgstr "Трансляция"
-
-msgid "Broadcasting · {n} viewer"
-msgid_plural "Broadcasting · {n} viewers"
-msgstr[0] "Трансляция · {n} зритель"
-msgstr[1] "Трансляция · {n} зрителя"
-msgstr[2] "Трансляция · {n} зрителей"
-
 msgid "CSS variables in :root control colours and text size. CSS selectors, layout rules and external resources are not supported."
 msgstr "CSS-переменные в блоке :root меняют цвета и размер текста. Обычные CSS-селекторы, стили размещения и внешние ресурсы не поддерживаются."
 
 msgid "Cancel"
 msgstr "Отмена"
 
-msgid "Cancel broadcast"
-msgstr "Отменить трансляцию"
-
 msgid "Cancel reply"
 msgstr "Отменить ответ"
+
+msgid "Cancel screen share"
+msgstr "Отменить показ"
 
 msgid "Category"
 msgstr "Категория"
@@ -224,8 +215,8 @@ msgstr "Подключиться к другому узлу…"
 msgid "Connected"
 msgstr "Подключено"
 
-msgid "Connecting to broadcast…"
-msgstr "Подключение к трансляции…"
+msgid "Connecting to the screen share…"
+msgstr "Подключение к показу экрана…"
 
 msgid "Connecting…"
 msgstr "Подключение…"
@@ -635,11 +626,11 @@ msgstr "Ещё ответы"
 msgid "More topics"
 msgstr "Ещё темы"
 
-msgid "Mute broadcast"
-msgstr "Выключить звук трансляции"
-
 msgid "Mute microphone"
 msgstr "Выключить микрофон"
+
+msgid "Mute shared audio"
+msgstr "Выключить звук показа"
 
 msgid "My ID"
 msgstr "Мой ID"
@@ -722,8 +713,8 @@ msgstr "Ничего не найдено"
 msgid "Nothing found."
 msgstr "Ничего не найдено."
 
-msgid "Nothing is being broadcast"
-msgstr "Трансляция не ведётся"
+msgid "Nothing is being shared"
+msgstr "Показ экрана не ведётся"
 
 msgid "Objects and activities"
 msgstr "Предметы и занятия"
@@ -803,11 +794,11 @@ msgstr "Статус присутствия"
 msgid "Preview"
 msgstr "Предпросмотр"
 
-msgid "Preview active · not broadcasting"
-msgstr "Предпросмотр активен · без трансляции"
+msgid "Preview active · not sharing"
+msgstr "Предпросмотр активен · показ не идёт"
 
-msgid "Preview stays local until you start broadcasting. Only members of your voice channel can watch."
-msgstr "Предпросмотр остаётся локальным, пока вы не начнёте трансляцию. Смотреть её могут только участники вашей голосовой комнаты."
+msgid "Preview stays local until you start sharing. Only members of your voice channel can watch."
+msgstr "Предпросмотр остаётся локальным, пока вы не начнёте показ. Смотреть его могут только участники вашей голосовой комнаты."
 
 msgid "Previously trusted fingerprint"
 msgstr "Ранее доверенный отпечаток"
@@ -980,11 +971,17 @@ msgstr "Сохраняется в Central и синхронизируется с
 msgid "Saving..."
 msgstr "Сохранение…"
 
+msgid "Screen"
+msgstr "Экран"
+
 msgid "Screen capture is not available in this build."
 msgstr "Захват экрана недоступен в этой сборке."
 
 msgid "Screen preview"
 msgstr "Предпросмотр экрана"
+
+msgid "Screen share"
+msgstr "Показ экрана"
 
 msgid "Search emoji"
 msgstr "Поиск эмодзи"
@@ -1016,9 +1013,6 @@ msgstr "Отпечаток сервера изменился"
 msgid "Server identity changed"
 msgstr "Ключ сервера изменился"
 
-msgid "Server menu"
-msgstr "Меню сервера"
-
 msgid "Server name"
 msgstr "Название сервера"
 
@@ -1033,6 +1027,15 @@ msgstr "Звук демонстрации"
 
 msgid "Share screen"
 msgstr "Поделиться экраном"
+
+msgid "Sharing screen"
+msgstr "Показывают экран"
+
+msgid "Sharing screen · {n} viewer"
+msgid_plural "Sharing screen · {n} viewers"
+msgstr[0] "Показ экрана · {n} зритель"
+msgstr[1] "Показ экрана · {n} зрителя"
+msgstr[2] "Показ экрана · {n} зрителей"
 
 msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 msgstr "Короткие сигналы для голосовых комнат, сообщений и смены состояния связи. Пока звук выключен, они молчат."
@@ -1067,23 +1070,23 @@ msgstr "Звуки"
 msgid "Speaking"
 msgstr "Говорит"
 
-msgid "Start broadcast"
-msgstr "Начать трансляцию"
-
 msgid "Start from a preset"
 msgstr "Начать с пресета"
 
-msgid "Starting broadcast…"
-msgstr "Запуск трансляции…"
+msgid "Start sharing"
+msgstr "Начать показ"
+
+msgid "Starting screen share…"
+msgstr "Запуск показа экрана…"
 
 msgid "Stop"
 msgstr "Остановить"
 
-msgid "Stop broadcast"
-msgstr "Остановить трансляцию"
-
 msgid "Stop microphone test"
 msgstr "Остановить проверку"
+
+msgid "Stop sharing"
+msgstr "Остановить показ"
 
 msgid "Stop watching"
 msgstr "Закрыть просмотр"
@@ -1172,11 +1175,11 @@ msgstr "Разблокировать"
 msgid "Unlock profile"
 msgstr "Разблокировать профиль"
 
-msgid "Unmute broadcast"
-msgstr "Включить звук трансляции"
-
 msgid "Unmute microphone"
 msgstr "Включить микрофон"
+
+msgid "Unmute shared audio"
+msgstr "Включить звук показа"
 
 msgid "Unread"
 msgstr "Не прочитано"
@@ -1247,8 +1250,8 @@ msgstr "Громкость"
 msgid "Waiting for the server…"
 msgstr "Ожидаем ответ сервера…"
 
-msgid "Watch broadcast"
-msgstr "Смотреть трансляцию"
+msgid "Watch"
+msgstr "Смотреть"
 
 msgid "Webhook secret"
 msgstr "Секрет вебхука"
@@ -1261,6 +1264,15 @@ msgstr "Когда кто-то отправит вам запрос в друз�
 
 msgid "Where do you want to go?"
 msgstr "Куда перейти?"
+
+msgid "You and others are talking"
+msgstr "Говорите вы и другие участники"
+
+msgid "You are sharing your screen"
+msgstr "Вы показываете экран"
+
+msgid "You are talking"
+msgstr "Вы говорите"
 
 msgid "You haven't blocked anyone. Blocked people will be listed here."
 msgstr "Вы никого не заблокировали. Заблокированные пользователи появятся здесь."
@@ -1315,6 +1327,12 @@ msgid_plural "{n} participants"
 msgstr[0] "{n} участник"
 msgstr[1] "{n} участника"
 msgstr[2] "{n} участников"
+
+msgid "{} is sharing screen"
+msgstr "{} показывает экран"
+
+msgid "{} is speaking"
+msgstr "{} говорит"
 
 msgid "{} kbps"
 msgstr "{} кбит/с"

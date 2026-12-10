@@ -59,7 +59,7 @@ export component ContextMenu inherits Rectangle {
                 accessible-role: button; accessible-label: action.text;
                 HorizontalLayout {
                     padding-left: 8px; padding-right: 8px; spacing: 8px;
-                    Symbol { kind: action.icon; ink: action.danger ? Theme.danger : Theme.text-secondary; width: 16px; height: 16px; y: (parent.height - self.height) / 2; }
+                    Symbol { kind: action.icon; ink: action.danger ? Theme.danger : Theme.text-secondary; width: Theme.icon-sm; height: Theme.icon-sm; y: (parent.height - self.height) / 2; }
                     Text { text: action.text; color: action.danger ? Theme.danger : Theme.text-primary; font-size: Math.max(11px, Theme.font-size * 0.9375); vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                 }
                 pointer := TouchArea { moved => { root.selected = index; } clicked => { root.chosen(action.action); } }

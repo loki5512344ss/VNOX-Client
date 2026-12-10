@@ -57,7 +57,7 @@ export component ScreenShareWindow inherits Window {
         Text { text: @tr("Microphone uses your existing voice controls. This preview never enables or mixes it."); color: Theme.text-secondary; wrap: word-wrap; }
         Rectangle {
             height: note.preferred-height + 24px; background: Theme.bg-surface; border-radius: 8px;
-            note := Text { x: 12px; y: 12px; width: parent.width - 24px; text: root.capable ? @tr("Preview stays local until you start broadcasting. Only members of your voice channel can watch.") : @tr("Screen capture is not available in this build."); color: Theme.text-muted; wrap: word-wrap; }
+            note := Text { x: 12px; y: 12px; width: parent.width - 24px; text: root.capable ? @tr("Preview stays local until you start sharing. Only members of your voice channel can watch.") : @tr("Screen capture is not available in this build."); color: Theme.text-muted; wrap: word-wrap; }
         }
         if root.error != "" : Text { text: root.error; color: Theme.danger; wrap: word-wrap; }
             }
@@ -66,8 +66,8 @@ export component ScreenShareWindow inherits Window {
             height: 72px; background: Theme.bg-surface;
         HorizontalLayout {
             padding: 20px; spacing: 12px;
-            Text { text: root.publication-starting ? @tr("Starting broadcast…") : root.publishing ? @tr("Broadcasting · {n} viewer" | "Broadcasting · {n} viewers" % root.viewers) : root.running && root.has-frame ? @tr("Preview active · not broadcasting") : @tr("Nothing is being broadcast"); color: Theme.text-muted; vertical-alignment: center; horizontal-stretch: 1; }
-            if root.running && root.has-frame && root.can-broadcast : ActionButton { text: root.publication-starting ? @tr("Cancel broadcast") : root.publishing ? @tr("Stop broadcast") : @tr("Start broadcast"); active: root.publishing; clicked => { root.toggle-broadcast(); } }
+            Text { text: root.publication-starting ? @tr("Starting screen share…") : root.publishing ? @tr("Sharing screen · {n} viewer" | "Sharing screen · {n} viewers" % root.viewers) : root.running && root.has-frame ? @tr("Preview active · not sharing") : @tr("Nothing is being shared"); color: Theme.text-muted; vertical-alignment: center; horizontal-stretch: 1; }
+            if root.running && root.has-frame && root.can-broadcast : ActionButton { text: root.publication-starting ? @tr("Cancel screen share") : root.publishing ? @tr("Stop sharing") : @tr("Start sharing"); active: root.publishing; clicked => { root.toggle-broadcast(); } }
             if root.capable : ActionButton { text: root.running || root.busy ? @tr("Stop") : @tr("Choose screen or window"); clicked => { if root.running || root.busy { root.stop-capture(); } else { root.choose-source(); } } }
         }
         }

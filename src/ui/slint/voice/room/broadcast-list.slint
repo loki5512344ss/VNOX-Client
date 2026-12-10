@@ -1,22 +1,53 @@
 import { ActionButton } from "../../common/atoms/buttons/action-button.slint";
+import { AvatarView } from "../../common/avatar/avatar-view.slint";
 import { Theme } from "../../common/theme/theme.slint";
+import { BroadcastItem } from "../../common/types/structs.slint";
 import { VoiceState } from "../voice-state.slint";
 
-export component BroadcastList inherits Rectangle {
-    height: Math.min(156px, streams.preferred-height + 16px);
-    background: Theme.bg-surface;
-    border-radius: 8px;
-    Flickable {
-        x: 8px; y: 8px; width: parent.width - 16px; height: parent.height - 16px;
-        content-width: self.width;
-        streams := VerticalLayout {
-            spacing: 8px;
-            for stream in VoiceState.broadcasts : HorizontalLayout {
-                height: 40px; spacing: 12px;
-                Text { text: stream.name; color: Theme.text-primary; font-size: Theme.text-md; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px; }
-                ActionButton { text: @tr("Watch broadcast"); icon: "monitor"; labeled: true; quiet: true; clicked => { VoiceState.watch-broadcast(stream.id); } }
+component ShareRow inherits Rectangle {
+    in property <BroadcastItem> stream;
+    in property <bool> compact;
+    height: 36px;
+    HorizontalLayout {
+        padding-left: 8px; padding-right: 4px; spacing: 8px;
+        VerticalLayout {
+            alignment: center; horizontal-stretch: 0;
+            Rectangle {
+                width: 20px; height: 20px;
+                for member in VoiceState.voice-members : Rectangle {
+                    visible: member.user_id == root.stream.user_id;
+                    AvatarView { width: parent.width; height: parent.height; source: member.avatar; has-source: member.has_avatar; initials: member.avatar_text; initials-fill: member.initials_color; initials-ink: #ffffff; }
+                }
             }
-            if VoiceState.broadcast-error != "" : Text { text: VoiceState.broadcast-error; color: Theme.danger; wrap: word-wrap; }
         }
+        Text {
+            text: root.compact ? @tr("{} is sharing screen", root.stream.name) : root.stream.name;
+            color: Theme.text-primary; font-size: Theme.text-md; overflow: elide; vertical-alignment: center; horizontal-stretch: 1; min-width: 0px;
+        }
+        VerticalLayout {
+            alignment: center;
+            ActionButton { text: @tr("Watch"); icon: "monitor"; glyph-size: Theme.icon-sm; labeled: true; quiet: true; height: 28px; clicked => { VoiceState.watch-broadcast(stream.id); } }
+        }
+    }
+}
+
+// Shown only while someone shares their screen (or a viewing error needs attention).
+export component BroadcastList inherits Rectangle {
+    private property <int> count: VoiceState.broadcasts.length;
+    height: body.preferred-height;
+    background: Theme.modern ? Theme.bg-surface : transparent;
+    border-radius: 8px;
+    body := VerticalLayout {
+        padding: 4px; spacing: 2px;
+        if root.count > 1 : Text { text: @tr("Sharing screen"); color: Theme.text-muted; font-size: Theme.text-xs; font-weight: 600; height: 20px; vertical-alignment: center; }
+        if root.count > 0 : Flickable {
+            height: Math.min(3 * 36px + 2 * 2px, rows.preferred-height);
+            content-width: self.width;
+            rows := VerticalLayout {
+                spacing: 2px;
+                for stream in VoiceState.broadcasts : ShareRow { stream: stream; compact: root.count == 1; }
+            }
+        }
+        if VoiceState.broadcast-error != "" : Text { text: VoiceState.broadcast-error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
     }
 }

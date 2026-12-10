@@ -17,4 +17,5 @@ pub mod state;
 pub mod tile_palette;
 pub mod voice;
 pub mod voice_background;
+use self::avatar::round as avatar_round;
 use self::slint as tile_types;

@@ -34,15 +34,23 @@ export global Theme {
     out property <color> avatar-fill: accent.with-alpha(0.34);
     out property <color> avatar-ring: accent.with-alpha(0.85);
     // One icon size and one minimum hit area for all toolbar/icon buttons.
-    out property <length> icon-size: 20px;
+    // Stable colour for a name (rail badges), computed by the host from a hash of the text.
+    pure callback name-color(string) -> color;
+    // Avatar picture resampled by the host to the given size in device pixels.
+    pure callback fit-avatar(image, int) -> image;
+    fit-avatar(source, side) => { return source; }
+    out property <length> icon-sm: 16px;
+    out property <length> icon-md: 20px;
+    out property <length> icon-lg: 24px;
+    out property <length> icon-size: icon-md;
+    out property <length> control-size: 28px;
     out property <length> hit-size: 32px;
     // Interface style tokens. This is the only place that branches on the style;
     // components consume the derived radii, gaps, colours and list metrics.
     in-out property <string> style: "minimal";
     out property <bool> modern: style == "modern";
-    out property <length> panel-radius: modern ? 12px : 0px;
-    out property <length> panel-gap: modern ? 8px : 0px;
-    out property <length> panel-edge-width: modern ? 1px : 0px;
+    out property <length> sheet-radius: modern ? 12px : 0px;
+    out property <length> panel-gap: 0px;
     out property <length> control-radius: modern ? 8px : 6px;
     out property <length> nav-radius: modern ? 8px : 6px;
     out property <color> nav-selected: modern ? accent.with-alpha(0.18) : selected;
@@ -75,10 +83,10 @@ export global Theme {
     out property <color> on-danger: #ffffff;
     out property <color> shadow: light ? #28252c26 : #00000073;
     out property <color> shell-bg: modern ? bg-rail : bg-base;
-    out property <length> panel-divider: modern ? 0px : 1px;
+    out property <length> panel-divider: 1px;
     out property <color> card-edge: modern ? text-primary.with-alpha(0.08) : transparent;
-    out property <length> header-height: modern ? 52px : 48px;
-    out property <color> header-line: modern ? transparent : line-soft;
+    out property <length> header-height: 48px;
+    out property <color> header-line: line-soft;
     out property <int> header-weight: modern ? 700 : 600;
     out property <length> button-height: modern ? 36px : 32px;
     out property <length> row-height: channel-height;
@@ -87,8 +95,8 @@ export global Theme {
     out property <length> row-pad: modern ? 10px : 8px;
     out property <color> selected-fill: nav-selected;
     out property <length> member-row: member-row-height;
-    out property <length> members-inset: modern ? 8px : 0px;
-    out property <length> members-radius: modern ? 10px : 0px;
+    out property <length> members-inset: 0px;
+    out property <length> members-radius: 0px;
     out property <length> message-avatar: modern ? 40px : 36px;
     out property <length> message-gap: modern ? 20px : 16px;
     out property <length> message-hover-inset: modern ? 8px : 0px;
@@ -97,9 +105,9 @@ export global Theme {
     out property <length> composer-shadow: modern ? 12px : 0px;
     out property <length> composer-shadow-y: modern ? 2px : 0px;
     out property <length> send-radius: modern ? 16px : 6px;
-    out property <length> user-panel-inset: modern ? 8px : 0px;
-    out property <color> user-panel-fill: modern ? bg-elevated : bg-surface;
-    out property <length> user-panel-radius: modern ? 10px : 0px;
+    out property <length> user-panel-inset: 0px;
+    out property <length> user-panel-radius: 0px;
+    out property <color> user-panel-fill: modern ? bg-surface.mix(bg-rail, 0.3) : bg-surface;
     out property <length> rail-item: modern ? 44px : 40px;
     out property <length> rail-inset: (64px - rail-item) / 2;
     out property <length> tile-radius: modern ? 16px : 12px;
@@ -112,8 +120,8 @@ export global Theme {
     out property <color> list-card-fill: modern ? bg-surface : transparent;
     out property <length> list-card-radius: modern ? 12px : 8px;
     out property <length> list-card-pad: modern ? 16px : 12px;
-    out property <color> section-card-fill: modern ? bg-surface : transparent;
-    out property <length> section-card-pad: modern ? 20px : 0px;
+    out property <color> section-card-fill: transparent;
+    out property <length> section-card-pad: 0px;
     out property <length> dialog-radius: modern ? 16px : 12px;
     out property <length> dialog-shadow: modern ? 24px : 0px;
     out property <length> dialog-shadow-y: modern ? 8px : 0px;

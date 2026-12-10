@@ -1,0 +1,45 @@
+import { Symbol } from "../../common/atoms/display/symbol.slint";
+import { Theme } from "../../common/theme/theme.slint";
+import { NavState } from "../nav-state.slint";
+
+// Whole-width header button: the title sits on the same line as the content header.
+export component ServerHeader inherits Rectangle {
+    in property <string> text;
+    callback activated(length, length);
+    private property <bool> menu-open: NavState.management-menu-open;
+    private property <bool> opened;
+    changed menu-open => { if !root.menu-open { root.opened = false; } }
+    height: Theme.header-height;
+    background: touch.has-hover || keyboard.has-focus ? Theme.row-surface-hover : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    HorizontalLayout {
+        padding-left: 16px; padding-right: 12px; spacing: 6px;
+        Text {
+            text: root.text; color: Theme.text-primary; font-size: Theme.text-body; font-weight: Theme.header-weight;
+            vertical-alignment: center; overflow: elide; min-width: 0px;
+        }
+        Rectangle {
+            width: Theme.icon-sm;
+            Symbol {
+                kind: "chevron-down"; ink: Theme.text-muted; width: Theme.icon-sm; height: Theme.icon-sm;
+                y: Math.round((parent.height - self.height) / 2px) * 1px;
+                rotation: root.opened ? 180deg : 0deg;
+                animate rotation { duration: 120ms; }
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    if keyboard.has-focus : Rectangle { border-width: 2px; border-color: Theme.accent; }
+    touch := TouchArea {
+        clicked => { keyboard.focus(); root.opened = true; root.activated(root.absolute-position.x, root.absolute-position.y + root.height); }
+        pointer-event(event) => { if event.button == PointerEventButton.right && event.kind == PointerEventKind.up { root.opened = true; root.activated(root.absolute-position.x, root.absolute-position.y + root.height); } }
+    }
+    keyboard := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" || event.text == Key.Menu { root.opened = true; root.activated(root.absolute-position.x, root.absolute-position.y + root.height); return accept; }
+            return reject;
+        }
+    }
+}

@@ -14,6 +14,7 @@ export component ServerRail inherits Rectangle {
         home := ActionButton { text: @tr("Home"); icon: "house"; width: Theme.rail-item; height: Theme.rail-item; radius: Theme.rail-item / 2; active: NavState.show-dms; clicked => { NavState.show-home-view(); } }
         Rectangle { width: 24px; height: 1px; x: (parent.width - self.width) / 2; background: Theme.line-soft; }
         NodeBadge { name: SessionState.node-name != "" ? SessionState.node-name : @tr("Current node"); initials: SessionState.node-initials; active: !NavState.show-dms && NavState.active-guild-idx < 0; clicked => { NavState.guild-selected(-1); } }
+        Rectangle { width: 24px; height: 1px; x: (parent.width - self.width) / 2; background: Theme.line-soft; }
         for guild[index] in NavState.guilds: NodeBadge {
             initials: guild.short_name; name: guild.name;
             active: guild.selected && !NavState.show-dms;

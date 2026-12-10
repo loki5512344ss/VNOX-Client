@@ -84,3 +84,16 @@ fn modern_and_minimal_styles_share_specified_layout_metrics() {
     assert!(theme.contains("#18181b"));
     assert!(theme.contains("#0f0f11"));
 }
+
+#[test]
+fn avatars_clip_to_a_whole_pixel_circle() {
+    let view = include_str!("../../../src/ui/slint/common/avatar/avatar-view.slint");
+    assert!(view.contains("clip: true"));
+    assert!(view.contains("Math.round("));
+    let voice = include_str!("../../../src/ui/slint/voice/room/voice-panel.slint");
+    assert!(
+        voice.contains(
+            "Math.round(Math.max(56px, Math.min(128px, root.height * 0.42)) / 2px) * 2px"
+        )
+    );
+}

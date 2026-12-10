@@ -8,6 +8,12 @@ pub use message_fixtures::messages;
 mod avatar_art;
 #[path = "../../src/ui/voice_background/palette.rs"]
 pub mod palette;
+#[path = "../../src/ui/avatar/round.rs"]
+#[allow(
+    dead_code,
+    reason = "builds without a window draw avatars and never resize them"
+)]
+pub mod round;
 
 pub fn own_avatar() -> slint::Image {
     avatar_art::avatar(PEOPLE[0].0)

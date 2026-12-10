@@ -114,6 +114,10 @@ dbg_macro = "deny"
 # Explicit targets retain integration test names after structural grouping.
 
 [[test]]
+name = "avatar_round"
+path = "tests/integration/avatar_round/main.rs"
+
+[[test]]
 name = "clipboard_shortcuts"
 path = "tests/integration/clipboard_shortcuts/main.rs"
 
@@ -156,6 +160,10 @@ path = "tests/integration/redesign_message_behavior/main.rs"
 [[test]]
 name = "task14_sidebar_contract"
 path = "tests/integration/task14_sidebar_contract/main.rs"
+
+[[test]]
+name = "ui_defects_contract"
+path = "tests/integration/ui_defects_contract/main.rs"
 
 [[test]]
 name = "ui_style_contract"

@@ -20,10 +20,11 @@ fn wave2_connected_disconnect_is_only_in_node_switcher() {
 }
 
 #[test]
-fn wave2_settings_keep_account_exit_in_identity_and_sounds_separate() {
+fn wave2_settings_offer_account_exit_and_keep_sounds_separate() {
     let settings = source("settings/settings-window.slint");
     assert!(!settings.contains("Back to the app"));
-    assert!(!settings.contains("account-sign-out()"));
+    // The menu footer offers the account exit next to the client version.
+    assert!(settings.contains("SessionState.account-sign-out()"));
     assert!(settings.contains("active-tab == \"sounds\""));
     assert!(
         source("settings/pages/personal/identity-settings.slint")

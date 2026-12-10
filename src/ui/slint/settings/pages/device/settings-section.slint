@@ -4,8 +4,9 @@ export component SettingsSection inherits Rectangle {
     in property <string> title;
     in property <string> description;
     background: Theme.section-card-fill;
-    border-radius: 12px;
     height: content.preferred-height;
+    // Modern: sections are separated by a hairline in the middle of the gap, not by cards.
+    if Theme.modern && root.y > 1px : Rectangle { x: 0px; y: -16px; width: parent.width; height: 1px; background: Theme.line-soft; }
     content := VerticalLayout {
         padding: Theme.section-card-pad; spacing: 0px; alignment: start;
         if root.title != "" : Text { text: root.title; color: Theme.text-primary; font-size: Theme.text-lg; font-weight: 600; wrap: word-wrap; }

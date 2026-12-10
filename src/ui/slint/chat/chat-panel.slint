@@ -55,8 +55,6 @@ export component ChatPanel inherits Rectangle {
         Rectangle {
             horizontal-stretch: 1; min-width: 0px;
             background: Theme.bg-base;
-            border-radius: Theme.panel-radius;
-            clip: Theme.modern;
             VerticalLayout {
         spacing: 0;
         PanelHeader {
@@ -93,7 +91,7 @@ export component ChatPanel inherits Rectangle {
                                 width: 72px; height: 72px; x: (parent.width - self.width) / 2;
                                 border-radius: 36px; background: Theme.avatar-fill;
                                 border-width: 1px; border-color: Theme.avatar-ring;
-                                Symbol { kind: ChatState.is-dm ? "at-sign" : "hash"; ink: Theme.text-primary; width: 36px; height: 36px; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
+                                Symbol { kind: ChatState.is-dm ? "at-sign" : "hash"; ink: Theme.text-primary; width: Theme.icon-lg; height: Theme.icon-lg; x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
                             }
                         }
                         Text {

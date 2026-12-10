@@ -238,9 +238,10 @@ fn images_and_controls(
     sync();
     // A second, different button must also react immediately. The rail's bottom
     // button now switches nodes; use the user-panel microphone button instead.
-    // From the sidebar right edge: padding, settings, gap, output selector, gap,
-    // then the input selector's 30px mute button. Its adjacent chevron is not mute.
-    let microphone_center = 305.0 - 6.0 - 32.0 - 3.0 - 46.0 - 3.0 - 46.0 + 15.0;
+    // From the sidebar right edge: 6px padding, then three 28px buttons without gaps
+    // (microphone, output, settings). The device chevron only overlays the bottom
+    // right corner, so the middle of the button is always the mute action.
+    let microphone_center = 305.0 - 6.0 - 28.0 * 3.0 + 14.0;
     let mic_before_click = state.borrow().ui.mic_enabled;
     click(window, microphone_center, 774.0);
     assert_eq!(

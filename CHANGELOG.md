@@ -5,6 +5,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed: interface layout
+
+- Panels in both interface styles sit flush with 1px dividers; headers are 48px and the user panel 52px. The modern style keeps one rounded content sheet.
+- Icons use three sizes (16, 20, 24px) with a thinner common stroke; the user name is no longer truncated by the panel buttons.
+- The voice room lists people who share their screen only while someone does, and marks their tile. The interface says "screen share" instead of "broadcast".
+- Avatar pictures are resampled to the size on screen: the circle edge is smooth, shares its center with the speaking ring, and small avatars wear the ring outside the picture.
+
 ### Changed (breaking): LNEx v4 Central admission
 
 - The control connection now requires TLS 1.3 and ALPN `vnox-lnex/4`; HELLO and AUTH Ed25519 signatures bind to the connection's TLS exporter. AUTH includes a short-lived VNOX Central proof for the device public key. v3 gateways are incompatible.

@@ -104,25 +104,17 @@ msgstr "Bookmark"
 msgid "Bookmark removed"
 msgstr "Bookmark removed"
 
-msgid "Broadcast"
-msgstr "Broadcast"
-
-msgid "Broadcasting · {n} viewer"
-msgid_plural "Broadcasting · {n} viewers"
-msgstr[0] "Broadcasting · {n} viewer"
-msgstr[1] "Broadcasting · {n} viewers"
-
 msgid "CSS variables in :root control colours and text size. CSS selectors, layout rules and external resources are not supported."
 msgstr "CSS variables in :root control colours and text size. CSS selectors, layout rules and external resources are not supported."
 
 msgid "Cancel"
 msgstr "Cancel"
 
-msgid "Cancel broadcast"
-msgstr "Cancel broadcast"
-
 msgid "Cancel reply"
 msgstr "Cancel reply"
+
+msgid "Cancel screen share"
+msgstr "Cancel screen share"
 
 msgid "Category"
 msgstr "Category"
@@ -223,8 +215,8 @@ msgstr "Connect to another node…"
 msgid "Connected"
 msgstr "Connected"
 
-msgid "Connecting to broadcast…"
-msgstr "Connecting to broadcast…"
+msgid "Connecting to the screen share…"
+msgstr "Connecting to the screen share…"
 
 msgid "Connecting…"
 msgstr "Connecting…"
@@ -634,11 +626,11 @@ msgstr "More replies"
 msgid "More topics"
 msgstr "More topics"
 
-msgid "Mute broadcast"
-msgstr "Mute broadcast"
-
 msgid "Mute microphone"
 msgstr "Mute microphone"
+
+msgid "Mute shared audio"
+msgstr "Mute shared audio"
 
 msgid "My ID"
 msgstr "My ID"
@@ -721,8 +713,8 @@ msgstr "Nothing found"
 msgid "Nothing found."
 msgstr "Nothing found."
 
-msgid "Nothing is being broadcast"
-msgstr "Nothing is being broadcast"
+msgid "Nothing is being shared"
+msgstr "Nothing is being shared"
 
 msgid "Objects and activities"
 msgstr "Objects and activities"
@@ -802,11 +794,11 @@ msgstr "Presence"
 msgid "Preview"
 msgstr "Preview"
 
-msgid "Preview active · not broadcasting"
-msgstr "Preview active · not broadcasting"
+msgid "Preview active · not sharing"
+msgstr "Preview active · not sharing"
 
-msgid "Preview stays local until you start broadcasting. Only members of your voice channel can watch."
-msgstr "Preview stays local until you start broadcasting. Only members of your voice channel can watch."
+msgid "Preview stays local until you start sharing. Only members of your voice channel can watch."
+msgstr "Preview stays local until you start sharing. Only members of your voice channel can watch."
 
 msgid "Previously trusted fingerprint"
 msgstr "Previously trusted fingerprint"
@@ -979,11 +971,17 @@ msgstr "Saved to Central and synced with connected members."
 msgid "Saving..."
 msgstr "Saving..."
 
+msgid "Screen"
+msgstr "Screen"
+
 msgid "Screen capture is not available in this build."
 msgstr "Screen capture is not available in this build."
 
 msgid "Screen preview"
 msgstr "Screen preview"
+
+msgid "Screen share"
+msgstr "Screen share"
 
 msgid "Search emoji"
 msgstr "Search emoji"
@@ -1015,9 +1013,6 @@ msgstr "Server fingerprint changed"
 msgid "Server identity changed"
 msgstr "Server identity changed"
 
-msgid "Server menu"
-msgstr "Server menu"
-
 msgid "Server name"
 msgstr "Server name"
 
@@ -1032,6 +1027,14 @@ msgstr "Share audio"
 
 msgid "Share screen"
 msgstr "Share screen"
+
+msgid "Sharing screen"
+msgstr "Sharing screen"
+
+msgid "Sharing screen · {n} viewer"
+msgid_plural "Sharing screen · {n} viewers"
+msgstr[0] "Sharing screen · {n} viewer"
+msgstr[1] "Sharing screen · {n} viewers"
 
 msgid "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
 msgstr "Short tones for voice rooms, messages and connection changes. They stay silent while you are deafened."
@@ -1066,23 +1069,23 @@ msgstr "Sounds"
 msgid "Speaking"
 msgstr "Speaking"
 
-msgid "Start broadcast"
-msgstr "Start broadcast"
-
 msgid "Start from a preset"
 msgstr "Start from a preset"
 
-msgid "Starting broadcast…"
-msgstr "Starting broadcast…"
+msgid "Start sharing"
+msgstr "Start sharing"
+
+msgid "Starting screen share…"
+msgstr "Starting screen share…"
 
 msgid "Stop"
 msgstr "Stop"
 
-msgid "Stop broadcast"
-msgstr "Stop broadcast"
-
 msgid "Stop microphone test"
 msgstr "Stop microphone test"
+
+msgid "Stop sharing"
+msgstr "Stop sharing"
 
 msgid "Stop watching"
 msgstr "Stop watching"
@@ -1171,11 +1174,11 @@ msgstr "Unlock"
 msgid "Unlock profile"
 msgstr "Unlock profile"
 
-msgid "Unmute broadcast"
-msgstr "Unmute broadcast"
-
 msgid "Unmute microphone"
 msgstr "Unmute microphone"
+
+msgid "Unmute shared audio"
+msgstr "Unmute shared audio"
 
 msgid "Unread"
 msgstr "Unread"
@@ -1246,8 +1249,8 @@ msgstr "Volume"
 msgid "Waiting for the server…"
 msgstr "Waiting for the server…"
 
-msgid "Watch broadcast"
-msgstr "Watch broadcast"
+msgid "Watch"
+msgstr "Watch"
 
 msgid "Webhook secret"
 msgstr "Webhook secret"
@@ -1260,6 +1263,15 @@ msgstr "When someone sends you their friend request, it will show up here for yo
 
 msgid "Where do you want to go?"
 msgstr "Where do you want to go?"
+
+msgid "You and others are talking"
+msgstr "You and others are talking"
+
+msgid "You are sharing your screen"
+msgstr "You are sharing your screen"
+
+msgid "You are talking"
+msgstr "You are talking"
 
 msgid "You haven't blocked anyone. Blocked people will be listed here."
 msgstr "You haven't blocked anyone. Blocked people will be listed here."
@@ -1311,6 +1323,12 @@ msgid "{n} participant"
 msgid_plural "{n} participants"
 msgstr[0] "{n} participant"
 msgstr[1] "{n} participants"
+
+msgid "{} is sharing screen"
+msgstr "{} is sharing screen"
+
+msgid "{} is speaking"
+msgstr "{} is speaking"
 
 msgid "{} kbps"
 msgstr "{} kbps"

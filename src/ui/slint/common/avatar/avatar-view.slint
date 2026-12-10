@@ -10,25 +10,34 @@ export component AvatarView inherits Rectangle {
     in property <string> presence;
     // Draws a highlight ring around the avatar, used for the person currently speaking.
     in property <bool> speaking;
-    private property <length> ring-width: root.speaking ? Math.max(2px, root.width * 0.025) : 0px;
-    private property <length> content-inset: root.ring-width + (root.speaking ? Math.max(2px, root.width * 0.02) : 0px);
+    // Circle by default; a smaller value draws a rounded square (initials badges).
+    in property <length> corner-radius: root.width / 2;
+    // Small avatars keep their whole picture and wear a thin ring outside it.
+    private property <bool> small: root.width < 40px;
+    private property <length> ring-width: root.small ? 1.5px : Math.max(2px, root.width * 0.025);
+    // Geometry is counted in whole device pixels, so picture and ring share one center.
+    private property <int> box-px: Math.round(root.width / 1phx);
+    private property <int> outset-px: root.speaking && root.small ? Math.ceil((root.ring-width + 0.5px) / 1phx) : 0;
+    private property <int> inset-px: root.speaking && !root.small ? Math.round((root.ring-width + Math.max(2px, root.width * 0.02)) / 1phx) : 0;
+    private property <int> picture-px: root.box-px - 2 * root.inset-px;
     width: 34px; height: 34px;
-    border-radius: self.width / 2;
+    border-radius: root.corner-radius;
     background: transparent;
     Rectangle {
-        x: root.content-inset; y: root.content-inset;
-        width: parent.width - 2 * root.content-inset; height: parent.height - 2 * root.content-inset;
-        border-radius: self.width / 2;
+        x: root.inset-px * 1phx; y: root.inset-px * 1phx;
+        width: root.picture-px * 1phx; height: root.picture-px * 1phx;
+        border-radius: Math.max(0px, root.corner-radius - root.inset-px * 1phx);
+        clip: true;
         background: root.has-source ? transparent : root.initials-fill;
-        if root.has-source : Image { source: root.source; width: parent.width; height: parent.height; image-fit: cover; }
+        // Portrait pixels already contain circular alpha, independent of the backdrop.
+        if root.has-source : Image { source: Theme.fit-avatar(root.source, root.picture-px); width: parent.width; height: parent.height; image-fit: fill; }
         if !root.has-source : Text { text: root.initials; color: root.initials-ink; font-size: Math.max(11px, root.width * 0.38); font-weight: 700; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     }
-    // Portrait pixels already contain circular alpha, independent of the backdrop.
-    if root.speaking : Path {
-        x: root.ring-width / 2; y: root.ring-width / 2;
-        width: parent.width - root.ring-width; height: parent.height - root.ring-width;
-        viewbox-width: 320; viewbox-height: 320;
-        commands: "M320 160 A160 160 0 1 0 0 160 A160 160 0 1 0 320 160Z";
-        fill: transparent; stroke: Theme.success; stroke-width: root.ring-width;
+    if root.speaking : Rectangle {
+        x: -root.outset-px * 1phx; y: -root.outset-px * 1phx;
+        width: (root.box-px + 2 * root.outset-px) * 1phx; height: self.width;
+        border-radius: self.width / 2;
+        border-width: root.ring-width;
+        border-color: Theme.success;
     }
 }
