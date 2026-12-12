@@ -23,6 +23,13 @@ fn accepts_all_screens_and_defaults_to_chat() {
 }
 
 #[test]
+fn appearance_screen_opens_settings_on_that_page() {
+    let options = parse(&["--screen", "appearance"]).unwrap().unwrap();
+    assert_eq!(options.screen, cli::Screen::Settings);
+    assert!(options.appearance);
+}
+
+#[test]
 fn theme_and_style_apply_to_the_preview() {
     let options = parse(&[
         "--screen", "settings", "--theme", "mist", "--style", "modern",

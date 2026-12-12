@@ -1,0 +1,22 @@
+import { ActionButton } from "../../../../common/atoms/buttons/action-button.slint";
+import { ThemeEditor } from "../../../../common/atoms/input/theme-editor.slint";
+import { Theme } from "../../../../common/theme/theme.slint";
+import { SettingsState } from "../../../settings-state.slint";
+
+export component ThemeEditorSection inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout {
+        Text { text: @tr("Theme editor"); color: Theme.text-primary; font-size: Theme.text-lg; font-weight: 600; horizontal-stretch: 1; }
+        if SettingsState.theme-preview : Text { text: @tr("Preview"); color: Theme.text-muted; font-size: Theme.text-sm; }
+    }
+    Text { text: @tr("CSS variables in :root control colours and text size. CSS selectors, layout rules and external resources are not supported."); color: Theme.text-muted; font-size: Theme.text-sm; wrap: word-wrap; }
+    ThemeEditor { text <=> SettingsState.theme-css; height: 220px; }
+    HorizontalLayout {
+        spacing: 8px;
+        ActionButton { text: @tr("Preview"); clicked => { SettingsState.preview-theme(SettingsState.theme-css); } }
+        ActionButton { text: @tr("Apply"); active: true; clicked => { SettingsState.apply-theme(SettingsState.theme-css); } }
+        Rectangle { horizontal-stretch: 1; }
+        ActionButton { text: @tr("Reset"); quiet: true; clicked => { SettingsState.reset-theme(); } }
+    }
+    Text { text: @tr("Main variables: --vnox-bg, --vnox-surface, --vnox-text, --vnox-accent, --vnox-font-size. See the theme documentation for the full list."); color: Theme.text-muted; font-size: Theme.text-xs; wrap: word-wrap; }
+}

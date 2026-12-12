@@ -168,15 +168,4 @@ pub fn bind(window: &crate::MainWindow) {
     chat.on_open_message_link(|uri| {
         println!("preview link requested (browser suppressed): {uri}");
     });
-    let weak = window.as_weak();
-    window
-        .global::<crate::generated::SettingsState>()
-        .on_theme_selected(move |mode| {
-            if let Some(window) = weak.upgrade() {
-                println!("preview theme choice (not persisted): {mode}");
-                window
-                    .global::<crate::generated::SettingsState>()
-                    .set_theme_mode(mode);
-            }
-        });
 }

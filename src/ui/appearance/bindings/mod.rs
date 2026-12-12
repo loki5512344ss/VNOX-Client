@@ -1,16 +1,19 @@
 use std::cell::RefCell;
-use std::path::Path;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use slint::ComponentHandle;
 
 use crate::AppState;
-use crate::ui::appearance::{AppearancePreferences, default_theme_path, parse_css};
-use crate::ui::slint::MainWindow;
+use crate::ui::appearance::{
+    AppearancePreferences, ThemeSpec, config_directory, default_theme_path, parse_css,
+};
+use crate::ui::slint::{MainWindow, SettingsState};
 
+mod editor;
 mod font;
 mod palette;
-mod selection;
+mod picker;
 pub use palette::{apply_main, apply_unlock, restore};
 
 /// Storage behind appearance preferences. The app stores them in [`AppState`];
@@ -18,38 +21,50 @@ pub use palette::{apply_main, apply_unlock, restore};
 pub trait AppearanceHost {
     fn appearance(&self) -> AppearancePreferences;
     fn store_appearance(&self, prefs: AppearancePreferences);
+    /// Directory holding `theme.json` and `themes/`; `None` disables theme files.
+    fn theme_dir(&self) -> Option<PathBuf> {
+        Some(config_directory())
+    }
 }
 
-struct StateHost(Rc<RefCell<AppState>>);
+struct StateHost {
+    state: Rc<RefCell<AppState>>,
+    persist: bool,
+}
 
 impl AppearanceHost for StateHost {
     fn appearance(&self) -> AppearancePreferences {
-        self.0.borrow().ui.appearance.clone()
+        self.state.borrow().ui.appearance.clone()
     }
 
     fn store_appearance(&self, prefs: AppearancePreferences) {
-        self.0.borrow_mut().ui.appearance = prefs;
+        self.state.borrow_mut().ui.appearance = prefs;
+    }
+
+    fn theme_dir(&self) -> Option<PathBuf> {
+        self.persist.then(config_directory)
     }
 }
 
 fn report(window: &MainWindow, result: Result<(), String>) {
     if let Err(error) = result {
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .set_theme_error(error.into());
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .set_theme_status("".into());
+        let settings = window.global::<SettingsState>();
+        settings.set_theme_error(error.into());
+        settings.set_theme_status("".into());
     }
 }
 
 fn commit(
     window: &MainWindow,
     host: &dyn AppearanceHost,
-    prefs: AppearancePreferences,
+    mut prefs: AppearancePreferences,
     persist: bool,
 ) -> Result<(), String> {
-    let spec = prefs.resolve()?;
+    let settings = window.global::<SettingsState>();
+    let resolved = prefs.resolve_in(host.theme_dir().as_deref(), settings.get_system_light())?;
+    if resolved.warning.is_none() {
+        prefs.snapshot_css = resolved.spec.to_css();
+    }
     if persist {
         prefs.save().map_err(|error| {
             crate::ui::i18n::format(
@@ -60,234 +75,101 @@ fn commit(
     }
     host.store_appearance(prefs.clone());
     font::sync_editor(window, &prefs);
-    apply_main(window, &spec);
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_mode(prefs.mode.as_str().into());
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_style(prefs.style.as_str().into());
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_text_size(spec.font_size);
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_preview(false);
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_error("".into());
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_status(
-            crate::ui::i18n::text("Theme saved and applied throughout the app.").into(),
-        );
+    apply_main(window, &resolved.spec);
+    palette::show_choice(&settings, &prefs);
+    settings.set_theme_preview(false);
+    settings.set_theme_error(resolved.warning.unwrap_or_default().into());
+    settings.set_theme_status(
+        crate::ui::i18n::text("Theme saved and applied throughout the app.").into(),
+    );
     Ok(())
 }
 
 fn preview(window: &MainWindow, css: &str) -> Result<(), String> {
     let spec = parse_css(css)?;
     apply_main(window, &spec);
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_text_size(spec.font_size);
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_preview(true);
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_error("".into());
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_status(
-            crate::ui::i18n::text(
-                "Previewing. Select Apply to save. Closing settings restores your saved theme.",
-            )
-            .into(),
-        );
+    let settings = window.global::<SettingsState>();
+    settings.set_text_size(spec.font_size);
+    settings.set_theme_preview(true);
+    settings.set_theme_error("".into());
+    settings.set_theme_status(
+        crate::ui::i18n::text(
+            "Previewing. Select Apply to save. Closing settings restores your saved theme.",
+        )
+        .into(),
+    );
     Ok(())
 }
 
+/// Text for the CSS editor: the user's own theme, or the current palette as a
+/// starting point if they have not written one yet.
+fn editor_css(host: &dyn AppearanceHost, prefs: &AppearancePreferences, light: bool) -> String {
+    let untouched = parse_css(&prefs.custom_css)
+        .is_ok_and(|spec| spec.colors == ThemeSpec::builtin("black").colors);
+    if untouched
+        && prefs.mode != "custom"
+        && let Ok(resolved) = prefs.resolve_in(host.theme_dir().as_deref(), light)
+    {
+        return resolved.spec.to_css();
+    }
+    prefs.custom_css.clone()
+}
+
 pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>, persist: bool) {
-    wire_host(window, Rc::new(StateHost(state.clone())), persist);
+    let host = StateHost {
+        state: state.clone(),
+        persist,
+    };
+    wire_host(window, Rc::new(host), persist);
 }
 
 pub fn wire_host(window: &MainWindow, host: Rc<dyn AppearanceHost>, persist: bool) {
     let prefs = host.appearance();
-    restore(window, &prefs);
-    let editor_css = if !matches!(prefs.mode.as_str(), "light" | "dark" | "black" | "custom") {
-        prefs
-            .resolve()
-            .map(|spec| spec.to_css())
-            .unwrap_or_else(|_| prefs.custom_css.clone())
-    } else {
-        prefs.custom_css.clone()
-    };
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_css(editor_css.as_str().into());
+    palette::restore_in(window, &prefs, host.theme_dir().as_deref());
+    let settings = window.global::<SettingsState>();
+    let css = editor_css(host.as_ref(), &prefs, settings.get_system_light());
+    settings.set_theme_css(css.into());
     font::sync_editor(window, &prefs);
-    window
-        .global::<crate::ui::slint::SettingsState>()
-        .set_theme_file_path(default_theme_path().to_string_lossy().as_ref().into());
+    settings.set_theme_file_path(
+        default_theme_path()
+            .with_extension("json")
+            .to_string_lossy()
+            .as_ref()
+            .into(),
+    );
     {
         let weak = window.as_weak();
         let host = host.clone();
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .on_theme_selected(move |mode| {
-                if let Some(window) = weak.upgrade() {
-                    report(
-                        &window,
-                        selection::select(&window, host.as_ref(), mode.as_str(), persist),
-                    );
-                }
-            });
-    }
-    {
-        let weak = window.as_weak();
-        let host = host.clone();
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .on_style_selected(move |style| {
-                if let Some(window) = weak.upgrade() {
-                    let mut prefs = host.appearance();
-                    prefs.style = style.to_string();
-                    report(&window, commit(&window, host.as_ref(), prefs, persist));
-                }
-            });
+        settings.on_style_selected(move |style| {
+            if let Some(window) = weak.upgrade() {
+                let mut prefs = host.appearance();
+                prefs.style = style.to_string();
+                report(&window, commit(&window, host.as_ref(), prefs, persist));
+            }
+        });
     }
     {
         let weak = window.as_weak();
         let host = host.clone();
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .on_text_size_changed(move |size| {
-                if let Some(window) = weak.upgrade() {
-                    let result = font::change(&window, host.as_ref(), size, persist);
-                    if result.is_err() {
-                        window
-                            .global::<crate::ui::slint::SettingsState>()
-                            .set_text_size(host.appearance().font_size);
-                    }
-                    report(&window, result);
+        settings.on_text_size_changed(move |size| {
+            if let Some(window) = weak.upgrade() {
+                let result = font::change(&window, host.as_ref(), size, persist);
+                if result.is_err() {
+                    window
+                        .global::<SettingsState>()
+                        .set_text_size(host.appearance().font_size);
                 }
-            });
+                report(&window, result);
+            }
+        });
     }
-    {
-        let weak = window.as_weak();
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .on_preview_theme(move |css| {
-                if let Some(window) = weak.upgrade() {
-                    report(&window, preview(&window, css.as_str()));
-                }
-            });
-    }
-    {
-        let weak = window.as_weak();
-        let host = host.clone();
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .on_apply_theme(move |css| {
-                if let Some(window) = weak.upgrade() {
-                    let result = parse_css(css.as_str()).and_then(|spec| {
-                        let prefs = AppearancePreferences {
-                            mode: "custom".into(),
-                            custom_css: spec.to_css(),
-                            font_size: spec.font_size,
-                            style: host.appearance().style,
-                        };
-                        let canonical = prefs.custom_css.clone();
-                        commit(&window, host.as_ref(), prefs, persist)?;
-                        window
-                            .global::<crate::ui::slint::SettingsState>()
-                            .set_theme_css(canonical.into());
-                        Ok(())
-                    });
-                    report(&window, result);
-                }
-            });
-    }
-    {
-        let weak = window.as_weak();
-        let host = host.clone();
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .on_reset_theme(move || {
-                if let Some(window) = weak.upgrade() {
-                    let prefs = AppearancePreferences::default();
-                    let css = prefs.custom_css.clone();
-                    let result = commit(&window, host.as_ref(), prefs, persist);
-                    if result.is_ok() {
-                        window
-                            .global::<crate::ui::slint::SettingsState>()
-                            .set_theme_css(css.into());
-                    }
-                    report(&window, result);
-                }
-            });
-    }
-    {
-        let weak = window.as_weak();
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .on_import_theme(move |path| {
-                if let Some(window) = weak.upgrade() {
-                    let result =
-                        crate::ui::appearance::storage::import_css(Path::new(path.as_str()))
-                            .and_then(|css| {
-                                window
-                                    .global::<crate::ui::slint::SettingsState>()
-                                    .set_theme_css(css.as_str().into());
-                                window
-                                    .global::<crate::ui::slint::SettingsState>()
-                                    .set_theme_mode("custom".into());
-                                preview(&window, &css)
-                            });
-                    report(&window, result);
-                }
-            });
-    }
-    {
-        let weak = window.as_weak();
-        let host = host.clone();
-        window
-            .global::<crate::ui::slint::SettingsState>()
-            .on_export_theme(move |path| {
-                if let Some(window) = weak.upgrade() {
-                    let result = if window
-                        .global::<crate::ui::slint::SettingsState>()
-                        .get_theme_mode()
-                        == "custom"
-                    {
-                        parse_css(
-                            window
-                                .global::<crate::ui::slint::SettingsState>()
-                                .get_theme_css()
-                                .as_str(),
-                        )
-                    } else {
-                        host.appearance().resolve()
-                    }
-                    .and_then(|spec| {
-                        crate::ui::appearance::storage::export_css(Path::new(path.as_str()), &spec)
-                    });
-                    if result.is_ok() {
-                        window
-                            .global::<crate::ui::slint::SettingsState>()
-                            .set_theme_error("".into());
-                        window
-                            .global::<crate::ui::slint::SettingsState>()
-                            .set_theme_status(
-                                crate::ui::i18n::text("CSS exported to the specified local file.")
-                                    .into(),
-                            );
-                    }
-                    report(&window, result);
-                }
-            });
-    }
+    editor::wire(window, &host, persist);
+    picker::wire(window, host, persist);
 }
+
 #[cfg(test)]
 #[path = "../../../../tests/unit/ui/appearance/bindings/font_tests.rs"]
 mod font_tests;
+#[cfg(test)]
+#[path = "../../../../tests/unit/ui/appearance/bindings/theme_tests.rs"]
+mod theme_tests;

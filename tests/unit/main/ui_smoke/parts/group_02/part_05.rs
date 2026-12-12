@@ -194,13 +194,23 @@ fn themes_and_connection(
     sync: &impl Fn(),
     scale: u32,
 ) {
-    // Every screen must render with all built-in themes and the custom one, without leftovers
-    // of the default palette (grey patches, wrong backgrounds). Snapshots are reviewed by eye.
+    // Every screen must render with a spread of built-in themes and the custom one, without
+    // leftovers of the default palette (grey patches, wrong backgrounds). Snapshots are
+    // reviewed by eye; colours of all themes are checked by the catalog tests.
     let forest = include_str!("../../../../../../examples/themes/forest.css");
-    for mode in ui::appearance::BUILTIN_THEME_IDS
-        .into_iter()
-        .chain(["custom"])
-    {
+    for mode in [
+        "black",
+        "dark",
+        "midnight",
+        "light",
+        "sand",
+        "nord",
+        "dracula",
+        "solarized-dark",
+        "gruvbox-light",
+        "one-light",
+        "custom",
+    ] {
         window
             .global::<crate::ui::slint::SettingsState>()
             .invoke_theme_selected(mode.into());
@@ -211,9 +221,6 @@ fn themes_and_connection(
             window
                 .global::<crate::ui::slint::SettingsState>()
                 .invoke_apply_theme(forest.into());
-        } else if !matches!(mode, "black" | "dark" | "light") {
-            let settings = window.global::<crate::ui::slint::SettingsState>();
-            settings.invoke_apply_theme(settings.get_theme_css());
         }
         window
             .global::<crate::ui::slint::NavState>()

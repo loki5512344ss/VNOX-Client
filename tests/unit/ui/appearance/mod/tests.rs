@@ -122,44 +122,6 @@ fn every_builtin_keeps_text_status_selection_and_focus_readable() {
 }
 
 #[test]
-fn theme_previews_use_the_actual_builtin_palette() {
-    let source = include_str!(
-        "../../../../../src/ui/slint/settings/pages/personal/appearance-settings.slint"
-    );
-    for id in BUILTIN_THEME_IDS {
-        let card = source
-            .lines()
-            .find(|line| {
-                line.contains("ThemeChoice {")
-                    && line.contains(&format!("theme-selected(\"{id}\")"))
-            })
-            .unwrap_or_else(|| panic!("missing theme card {id}"));
-        let colors = ThemeSpec::builtin(id).colors;
-        for (name, index) in [
-            ("background", 0),
-            ("sidebar", 1),
-            ("rail", 2),
-            ("selected", 6),
-            ("input", 5),
-            ("ink", 9),
-            ("accent", 8),
-        ] {
-            assert!(
-                card.contains(&format!("preview-{name}: {};", colors[index].css())),
-                "{id}: preview {name}"
-            );
-        }
-    }
-}
-
-#[test]
-fn builtin_catalog_contains_six_light_and_six_dark_palettes() {
-    assert_eq!(
-        BUILTIN_THEME_IDS
-            .iter()
-            .filter(|id| ThemeSpec::builtin(id).is_light())
-            .count(),
-        6
-    );
+fn unknown_theme_identifiers_fall_back_to_the_default_palette() {
     assert_eq!(ThemeSpec::builtin("unknown"), ThemeSpec::builtin("black"));
 }

@@ -38,14 +38,14 @@ msgstr "Add passphrase"
 msgid "Add reaction"
 msgstr "Add reaction"
 
-msgid "Adjust text size throughout the app."
-msgstr "Adjust text size throughout the app."
-
 msgid "All"
 msgstr "All"
 
 msgid "All friends"
 msgstr "All friends"
+
+msgid "All themes"
+msgstr "All themes"
 
 msgid "An integration can post only in this channel, using its own identity."
 msgstr "An integration can post only in this channel, using its own identity."
@@ -154,9 +154,6 @@ msgstr "Choose a local PNG, JPEG, WebP or GIF image up to 16 MB and 4096 × 4096
 
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Choose a screen or window in the system dialog…"
-
-msgid "Choose a starting palette, then edit and apply your custom theme."
-msgstr "Choose a starting palette, then edit and apply your custom theme."
 
 msgid "Choose an image and crop it for your avatar."
 msgstr "Choose an image and crop it for your avatar."
@@ -278,14 +275,17 @@ msgstr "Current node"
 msgid "Currently stored only on this device."
 msgstr "Currently stored only on this device."
 
-msgid "Custom"
-msgstr "Custom"
+msgid "Custom CSS"
+msgstr "Custom CSS"
 
 msgid "Custom color"
 msgstr "Custom color"
 
 msgid "Dark"
 msgstr "Dark"
+
+msgid "Dark themes"
+msgstr "Dark themes"
 
 msgid "Deafen"
 msgstr "Deafen"
@@ -362,9 +362,6 @@ msgstr "End-to-end encrypted"
 msgid "Enter a friend ID"
 msgstr "Enter a friend ID"
 
-msgid "Enter a local .css path to import or export a theme."
-msgstr "Enter a local .css path to import or export a theme."
-
 msgid "Enter your server address or choose a saved server."
 msgstr "Enter your server address or choose a saved server."
 
@@ -380,6 +377,9 @@ msgstr "Export"
 msgid "Export keys"
 msgstr "Export keys"
 
+msgid "Export the current theme to a file, or import one that was shared with you."
+msgstr "Export the current theme to a file, or import one that was shared with you."
+
 msgid "Find or jump"
 msgstr "Find or jump"
 
@@ -391,9 +391,6 @@ msgstr "Fingerprint (SHA-256)"
 
 msgid "First message"
 msgstr "First message"
-
-msgid "For example: /home/user/themes/my-vnox.css"
-msgstr "For example: /home/user/themes/my-vnox.css"
 
 msgid "Forget this server"
 msgstr "Forget this server"
@@ -542,6 +539,9 @@ msgstr "Letter shortcuts also support the Russian layout. Use Ctrl+Ю for member
 msgid "Light"
 msgstr "Light"
 
+msgid "Light themes"
+msgstr "Light themes"
+
 msgid "Like"
 msgstr "Like"
 
@@ -556,6 +556,9 @@ msgstr "Marked unread on this device"
 
 msgid "Master switch, also covers connection and error tones"
 msgstr "Master switch, also covers connection and error tones"
+
+msgid "Match system"
+msgstr "Match system"
 
 msgid "Mega-dark"
 msgstr "Mega-dark"
@@ -770,8 +773,14 @@ msgstr "Passphrase protected"
 msgid "Paste a friend's ID"
 msgstr "Paste a friend's ID"
 
+msgid "Path to a .json or .css theme file"
+msgstr "Path to a .json or .css theme file"
+
 msgid "Photo crop area. Drag the image to adjust the crop."
 msgstr "Photo crop area. Drag the image to adjust the crop."
+
+msgid "Pick one dark and one light theme. The app switches between them together with the system."
+msgstr "Pick one dark and one light theme. The app switches between them together with the system."
 
 msgid "Pine"
 msgstr "Pine"
@@ -1022,6 +1031,9 @@ msgstr "Server settings"
 msgid "Settings"
 msgstr "Settings"
 
+msgid "Share a theme"
+msgstr "Share a theme"
+
 msgid "Share audio"
 msgstr "Share audio"
 
@@ -1068,9 +1080,6 @@ msgstr "Sounds"
 
 msgid "Speaking"
 msgstr "Speaking"
-
-msgid "Start from a preset"
-msgstr "Start from a preset"
 
 msgid "Start sharing"
 msgstr "Start sharing"
@@ -1128,9 +1137,6 @@ msgstr "The server proved a different identity key than the one you trusted befo
 
 msgid "Theme editor"
 msgstr "Theme editor"
-
-msgid "Theme file"
-msgstr "Theme file"
 
 msgid "This cannot be undone."
 msgstr "This cannot be undone."
@@ -1303,11 +1309,20 @@ msgstr "Your reply"
 msgid "Your saved tile background could not be loaded. Choose a new background or reset to Auto."
 msgstr "Your saved tile background could not be loaded. Choose a new background or reset to Auto."
 
+msgid "Your themes folder: {}"
+msgstr "Your themes folder: {}"
+
 msgid "Your tile background could not be saved. Check your configuration folder permissions."
 msgstr "Your tile background could not be saved. Check your configuration folder permissions."
 
 msgid "Zoom {}%"
 msgstr "Zoom {}%"
+
+msgid "dark"
+msgstr "dark"
+
+msgid "light"
+msgstr "light"
 
 msgid "{n} member"
 msgid_plural "{n} members"

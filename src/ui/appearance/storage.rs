@@ -1,10 +1,9 @@
-use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use vnox_client::util::platform::paths;
 
-use super::{MAX_CSS_BYTES, ThemeSpec, parse_css};
+use super::{BUILTIN_THEME_IDS, MAX_CSS_BYTES, ThemeSpec, files, parse_css};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -14,6 +13,19 @@ pub struct AppearancePreferences {
     pub font_size: f32,
     /// Layout style: `minimal` (flat, default) or `modern` (carded).
     pub style: String,
+    /// Switch between `dark_theme` and `light_theme` with the system colour scheme.
+    pub follow_system: bool,
+    pub dark_theme: String,
+    pub light_theme: String,
+    /// Last palette that loaded correctly, shown while a theme file is broken.
+    pub snapshot_css: String,
+}
+
+/// A palette ready to apply, with the reason if a theme file could not be used.
+#[derive(Debug)]
+pub struct Resolved {
+    pub spec: ThemeSpec,
+    pub warning: Option<String>,
 }
 
 impl Default for AppearancePreferences {
@@ -23,11 +35,16 @@ impl Default for AppearancePreferences {
             custom_css: ThemeSpec::builtin("black").to_css(),
             font_size: 16.0,
             style: "minimal".into(),
+            follow_system: false,
+            dark_theme: "black".into(),
+            light_theme: "light".into(),
+            snapshot_css: String::new(),
         }
     }
 }
 
-fn config_directory() -> PathBuf {
+/// The client's configuration directory (`$XDG_CONFIG_HOME/vnox` on Linux).
+pub fn config_directory() -> PathBuf {
     paths::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
         .join("vnox")
@@ -51,8 +68,36 @@ impl AppearancePreferences {
         Ok(prefs)
     }
 
+    /// The theme identifier in use for the given system colour scheme.
+    pub fn active_theme(&self, system_light: bool) -> &str {
+        if !self.follow_system {
+            &self.mode
+        } else if system_light {
+            &self.light_theme
+        } else {
+            &self.dark_theme
+        }
+    }
+
     pub fn resolve(&self) -> Result<ThemeSpec, String> {
-        if self.mode != "custom" && !super::BUILTIN_THEME_IDS.contains(&self.mode.as_str()) {
+        self.resolve_in(Some(&config_directory()), false)
+            .map(|resolved| resolved.spec)
+    }
+
+    /// Resolves the active theme, reading theme files from `directory`.
+    ///
+    /// Invalid preferences are an error. A missing or broken theme file is not:
+    /// the last good palette is returned together with a warning.
+    pub fn resolve_in(
+        &self,
+        directory: Option<&Path>,
+        system_light: bool,
+    ) -> Result<Resolved, String> {
+        let known = |id: &str| BUILTIN_THEME_IDS.contains(&id) || files::is_reference(id);
+        if !(self.mode == "custom" || known(&self.mode))
+            || !known(&self.dark_theme)
+            || !known(&self.light_theme)
+        {
             return Err(crate::ui::i18n::text("Unknown theme."));
         }
         if !self.font_size.is_finite() || !(12.0..=22.0).contains(&self.font_size) {
@@ -63,14 +108,23 @@ impl AppearancePreferences {
         if !super::STYLE_IDS.contains(&self.style.as_str()) {
             return Err(crate::ui::i18n::text("Unknown interface style."));
         }
-        let mut theme = if self.mode == "custom" {
-            parse_css(&self.custom_css)?
+        let id = self.active_theme(system_light);
+        let (mut spec, warning) = if id == "custom" {
+            (parse_css(&self.custom_css)?, None)
+        } else if files::is_reference(id) {
+            match files::load(directory, id) {
+                Ok((_, spec)) => (spec, None),
+                Err(error) => (
+                    parse_css(&self.snapshot_css).unwrap_or_else(|_| ThemeSpec::builtin("black")),
+                    Some(error),
+                ),
+            }
         } else {
-            ThemeSpec::builtin(&self.mode)
+            (ThemeSpec::builtin(id), None)
         };
-        theme.font_size = self.font_size;
-        theme.style = self.style.clone();
-        Ok(theme)
+        spec.font_size = self.font_size;
+        spec.style = self.style.clone();
+        Ok(Resolved { spec, warning })
     }
 
     pub fn save(&self) -> anyhow::Result<()> {
@@ -90,57 +144,6 @@ impl AppearancePreferences {
         }
         Ok(())
     }
-}
-
-fn check_css_path(path: &Path) -> Result<(), String> {
-    if path
-        .extension()
-        .and_then(|s| s.to_str())
-        .is_none_or(|ext| !ext.eq_ignore_ascii_case("css"))
-    {
-        return Err(crate::ui::i18n::text("Enter a file path ending in .css."));
-    }
-    Ok(())
-}
-
-pub fn import_css(path: &Path) -> Result<String, String> {
-    check_css_path(path)?;
-    let file = std::fs::File::open(path).map_err(|error| {
-        crate::ui::i18n::format(
-            "Could not open theme: {error}",
-            &[("error", error.to_string())],
-        )
-    })?;
-    let mut css = String::new();
-    file.take(MAX_CSS_BYTES as u64 + 1)
-        .read_to_string(&mut css)
-        .map_err(|error| {
-            crate::ui::i18n::format(
-                "Could not read CSS: {error}",
-                &[("error", error.to_string())],
-            )
-        })?;
-    parse_css(&css)?;
-    Ok(css)
-}
-
-pub fn export_css(path: &Path, theme: &ThemeSpec) -> Result<(), String> {
-    check_css_path(path)?;
-    // The path is explicitly provided by the local export action. No network I/O.
-    if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
-        std::fs::create_dir_all(parent).map_err(|e| {
-            crate::ui::i18n::format(
-                "Could not create theme directory: {e}",
-                &[("e", e.to_string())],
-            )
-        })?;
-    }
-    std::fs::write(path, theme.to_css()).map_err(|error| {
-        crate::ui::i18n::format(
-            "Could not save CSS: {error}",
-            &[("error", error.to_string())],
-        )
-    })
 }
 
 #[cfg(test)]

@@ -4,7 +4,7 @@ fn appearance(
     surface: &MinimalSoftwareWindow,
     sync: &impl Fn(),
 ) {
-    // Primary cards persist immediately; secondary presets seed a custom preview until Apply.
+    // Every built-in card applies and persists at once.
     window
         .global::<crate::ui::slint::SettingsState>()
         .invoke_open_settings();
@@ -13,22 +13,17 @@ fn appearance(
         .global::<crate::ui::slint::SettingsState>()
         .set_active_tab("appearance".into());
     for mode in ui::appearance::BUILTIN_THEME_IDS {
-        let previous_mode = state.borrow().ui.appearance.mode.clone();
         window
             .global::<crate::ui::slint::SettingsState>()
             .invoke_theme_selected(mode.into());
-        if matches!(mode, "black" | "dark" | "light") {
-            assert_eq!(state.borrow().ui.appearance.mode, mode);
-        } else {
-            let settings = window.global::<crate::ui::slint::SettingsState>();
-            assert_eq!(state.borrow().ui.appearance.mode, previous_mode);
-            assert_eq!(settings.get_theme_mode(), "custom");
-            assert!(settings.get_theme_preview());
-            settings.invoke_apply_theme(settings.get_theme_css());
-            assert_eq!(state.borrow().ui.appearance.mode, "custom");
-        }
+        assert_eq!(state.borrow().ui.appearance.mode, mode);
         let expected = ui::appearance::ThemeSpec::builtin(mode).colors[0].color();
         assert_eq!(window.global::<ui::slint::Theme>().get_bg_base(), expected);
+    }
+    for mode in ["black", "light", "catppuccin-mocha", "solarized-light"] {
+        window
+            .global::<crate::ui::slint::SettingsState>()
+            .invoke_theme_selected(mode.into());
         render(window, surface, &format!("settings-{mode}"));
     }
     window

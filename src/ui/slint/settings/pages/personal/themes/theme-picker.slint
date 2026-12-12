@@ -1,0 +1,69 @@
+import { ActionButton } from "../../../../common/atoms/buttons/action-button.slint";
+import { Theme } from "../../../../common/theme/theme.slint";
+import { SettingsState, ThemeCardData } from "../../../settings-state.slint";
+import { ThemeCard } from "theme-card.slint";
+
+// Brightness filter and the switch for following the system colour scheme.
+export component ThemeFilterBar inherits VerticalLayout {
+    spacing: 8px;
+    HorizontalLayout {
+        spacing: 4px;
+        ActionButton { text: @tr("All themes"); active: SettingsState.theme-filter == "all"; quiet: true; clicked => { SettingsState.theme-filter-selected("all"); } }
+        ActionButton { text: @tr("Dark themes"); active: SettingsState.theme-filter == "dark"; quiet: true; clicked => { SettingsState.theme-filter-selected("dark"); } }
+        ActionButton { text: @tr("Light themes"); active: SettingsState.theme-filter == "light"; quiet: true; clicked => { SettingsState.theme-filter-selected("light"); } }
+        Rectangle { horizontal-stretch: 1; min-width: 12px; }
+        ActionButton {
+            text: @tr("Match system");
+            icon: SettingsState.follow-system ? "check" : "";
+            labeled: SettingsState.follow-system;
+            active: SettingsState.follow-system;
+            clicked => { SettingsState.follow-system-changed(!SettingsState.follow-system); }
+        }
+    }
+    if SettingsState.follow-system : Text {
+        text: @tr("Pick one dark and one light theme. The app switches between them together with the system.");
+        color: Theme.text-muted; font-size: Theme.text-sm; wrap: word-wrap;
+    }
+}
+
+export component ThemeGrid inherits Rectangle {
+    private property <length> gap: 12px;
+    private property <length> card-height: 124px;
+    private property <int> columns: Math.max(1, Math.floor((self.width + self.gap) / (150px + self.gap)));
+    private property <length> card-width: (self.width - (self.columns - 1) * self.gap) / self.columns;
+    private property <int> rows: Math.ceil(SettingsState.theme-cards.length / self.columns);
+    height: self.rows * (self.card-height + self.gap) - self.gap;
+
+    // Names of the original themes are translated; other themes keep their own names.
+    pure function title(id: string, name: string) -> string {
+        if id == "custom" { return @tr("Custom CSS"); }
+        if id == "black" { return @tr("Mega-dark"); }
+        if id == "dark" { return @tr("Dark"); }
+        if id == "midnight" { return @tr("Midnight"); }
+        if id == "pine" { return @tr("Pine"); }
+        if id == "aubergine" { return @tr("Aubergine"); }
+        if id == "espresso" { return @tr("Espresso"); }
+        if id == "light" { return @tr("Light"); }
+        if id == "mist" { return @tr("Mist"); }
+        if id == "glacier" { return @tr("Glacier"); }
+        if id == "sage" { return @tr("Sage"); }
+        if id == "rose" { return @tr("Rose"); }
+        if id == "sand" { return @tr("Sand"); }
+        return name;
+    }
+
+    for card[index] in SettingsState.theme-cards : ThemeCard {
+        x: Math.mod(index, root.columns) * (root.card-width + root.gap);
+        y: Math.floor(index / root.columns) * (root.card-height + root.gap);
+        width: root.card-width;
+        palette: card;
+        label: root.title(card.id, card.name);
+        selected: SettingsState.theme-mode == card.id
+            || (SettingsState.follow-system && SettingsState.theme-mode != "custom"
+                && (SettingsState.dark-theme == card.id || SettingsState.light-theme == card.id));
+        role-label: !SettingsState.follow-system ? ""
+            : SettingsState.dark-theme == card.id ? @tr("dark")
+            : SettingsState.light-theme == card.id ? @tr("light") : "";
+        clicked => { SettingsState.theme-selected(card.id); }
+    }
+}

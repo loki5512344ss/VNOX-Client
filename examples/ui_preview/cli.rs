@@ -19,6 +19,8 @@ pub struct Options {
     pub size: (u32, u32),
     /// Fixture variant: one person is sharing their screen in the voice room.
     pub share: bool,
+    /// Settings opened on the appearance page instead of the audio one.
+    pub appearance: bool,
 }
 
 impl Default for Options {
@@ -29,11 +31,12 @@ impl Default for Options {
             style: "minimal".into(),
             size: (1280, 800),
             share: false,
+            appearance: false,
         }
     }
 }
 
-pub const HELP: &str = "Usage: ui_preview [--screen connect|home|chat|dm|voice|voice-share|forum|settings] [--theme <id>] [--style minimal|modern] [--size 1280x800|1000x700]\nOffline mock UI; no account, network, audio, or profile access.";
+pub const HELP: &str = "Usage: ui_preview [--screen connect|home|chat|dm|voice|voice-share|forum|settings|appearance] [--theme <id>] [--style minimal|modern] [--size 1280x800|1000x700]\nOffline mock UI; no account, network, audio, or profile access.";
 
 pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Option<Options>, String> {
     let mut options = Options::default();
@@ -62,6 +65,10 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Option<Options>, 
                     }
                     "forum" => Screen::Forum,
                     "settings" => Screen::Settings,
+                    "appearance" => {
+                        options.appearance = true;
+                        Screen::Settings
+                    }
                     name => return Err(format!("unknown preview screen: {name}\n{HELP}")),
                 };
             }

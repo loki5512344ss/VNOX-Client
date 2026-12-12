@@ -5,6 +5,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added: themes
+
+- The appearance page shows themes as a grid of preview cards with an All / Dark / Light filter. There are now 20 dark and 20 light built-in themes; the twelve earlier identifiers are unchanged. Third-party colour schemes are credited in `NOTICE`.
+- Own themes as JSON or CSS files in `vnox/themes/`, a live `vnox/theme.json` for colour generators, import and export of theme files, and a mode that switches between a dark and a light theme with the system. The format is described in `docs/04-clients/themes.md`.
+- Selecting any built-in theme now applies it at once; it no longer opens the CSS editor.
+
 ### Changed: interface layout
 
 - Panels in both interface styles sit flush with 1px dividers; headers are 48px and the user panel 52px. The modern style keeps one rounded content sheet.

@@ -1,4 +1,4 @@
-use super::{AppearancePreferences, ThemeSpec, export_css, import_css, parse_css};
+use super::{AppearancePreferences, ThemeSpec};
 
 #[test]
 fn legacy_preset_files_keep_their_saved_choice_and_text_size() {
@@ -88,20 +88,6 @@ fn saved_custom_palette_and_text_size_survive_reload() {
 }
 
 #[test]
-fn local_theme_import_export_validates_content_and_extension() {
-    let directory = std::env::temp_dir().join(format!("vnox-theme-file-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&directory).unwrap();
-    let path = directory.join("theme.css");
-    let theme = ThemeSpec::builtin("light");
-    export_css(&path, &theme).unwrap();
-    assert_eq!(parse_css(&import_css(&path).unwrap()).unwrap(), theme);
-    std::fs::write(&path, "body { display: none; }").unwrap();
-    assert!(import_css(&path).is_err());
-    assert!(export_css(&directory.join("theme.json"), &theme).is_err());
-    std::fs::remove_dir_all(directory).unwrap();
-}
-
-#[test]
 fn legacy_preferences_without_style_default_to_minimal_and_modern_survives() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("appearance.json");
@@ -139,4 +125,69 @@ fn invalid_persisted_preferences_are_rejected() {
         assert!(AppearancePreferences::load_from(&path).is_err());
     }
     std::fs::remove_dir_all(directory).unwrap();
+}
+
+#[test]
+fn legacy_preferences_gain_a_default_system_pair_without_enabling_it() {
+    let loaded: AppearancePreferences = serde_json::from_str(r#"{"mode":"sage"}"#).unwrap();
+    assert!(!loaded.follow_system);
+    assert_eq!(loaded.dark_theme, "black");
+    assert_eq!(loaded.light_theme, "light");
+    assert_eq!(loaded.active_theme(true), "sage");
+}
+
+#[test]
+fn system_pair_survives_reload_and_picks_by_scheme() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("appearance.json");
+    let preferences = AppearancePreferences {
+        follow_system: true,
+        dark_theme: "dracula".into(),
+        light_theme: "tomorrow".into(),
+        ..AppearancePreferences::default()
+    };
+    preferences.save_to(&path).unwrap();
+    let loaded = AppearancePreferences::load_from(&path).unwrap();
+    assert_eq!(loaded.active_theme(false), "dracula");
+    assert_eq!(loaded.active_theme(true), "tomorrow");
+    let light = loaded.resolve_in(None, true).unwrap();
+    assert_eq!(light.spec.colors, ThemeSpec::builtin("tomorrow").colors);
+    assert!(light.warning.is_none());
+}
+
+#[test]
+fn user_theme_is_read_from_its_file_and_falls_back_to_the_snapshot() {
+    let config = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(config.path().join("themes")).unwrap();
+    let file = config.path().join("themes/mine.css");
+    std::fs::write(&file, ":root { --vnox-bg: #010203; }").unwrap();
+    let preferences = AppearancePreferences {
+        mode: "file:mine.css".into(),
+        snapshot_css: ":root { --vnox-bg: #040506; }".into(),
+        font_size: 18.0,
+        ..AppearancePreferences::default()
+    };
+    let resolved = preferences.resolve_in(Some(config.path()), false).unwrap();
+    assert_eq!(resolved.spec.colors[0].css(), "#010203");
+    assert_eq!(resolved.spec.font_size, 18.0);
+    std::fs::remove_file(&file).unwrap();
+    let resolved = preferences.resolve_in(Some(config.path()), false).unwrap();
+    assert_eq!(resolved.spec.colors[0].css(), "#040506");
+    assert!(resolved.warning.unwrap().contains("mine.css"));
+}
+
+#[test]
+fn theme_references_cannot_leave_the_theme_directory() {
+    for mode in [
+        "file:../secret.json",
+        "file:/etc/x.css",
+        "file:",
+        "file:a.txt",
+    ] {
+        let preferences = AppearancePreferences {
+            mode: mode.into(),
+            ..AppearancePreferences::default()
+        };
+        assert!(preferences.resolve().is_err(), "{mode}");
+    }
 }

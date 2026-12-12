@@ -1,22 +1,43 @@
+use std::path::Path;
+
 use slint::ComponentHandle;
 
-use crate::ui::appearance::{AppearancePreferences, Rgba, ThemeSpec};
+use crate::ui::appearance::{AppearancePreferences, Rgba, ThemeSpec, config_directory};
 use crate::ui::slint::{MainWindow, SettingsState, Theme, UnlockWindow};
 
 use super::font;
 
+/// Applies the saved appearance, discarding any unsaved preview.
 pub fn restore(window: &MainWindow, prefs: &AppearancePreferences) {
+    restore_in(window, prefs, Some(&config_directory()));
+}
+
+pub(super) fn restore_in(
+    window: &MainWindow,
+    prefs: &AppearancePreferences,
+    directory: Option<&Path>,
+) {
     font::sync_editor(window, prefs);
-    if let Ok(spec) = prefs.resolve() {
-        apply_main(window, &spec);
-    }
     let settings = window.global::<SettingsState>();
-    settings.set_theme_mode(prefs.mode.as_str().into());
+    let mut warning = None;
+    if let Ok(resolved) = prefs.resolve_in(directory, settings.get_system_light()) {
+        apply_main(window, &resolved.spec);
+        warning = resolved.warning;
+    }
+    show_choice(&settings, prefs);
+    settings.set_theme_preview(false);
+    settings.set_theme_error(warning.unwrap_or_default().into());
+    settings.set_theme_status("".into());
+}
+
+/// Mirrors the saved choice into the settings page.
+pub(super) fn show_choice(settings: &SettingsState<'_>, prefs: &AppearancePreferences) {
+    settings.set_theme_mode(prefs.active_theme(settings.get_system_light()).into());
     settings.set_theme_style(prefs.style.as_str().into());
     settings.set_text_size(prefs.font_size);
-    settings.set_theme_preview(false);
-    settings.set_theme_error("".into());
-    settings.set_theme_status("".into());
+    settings.set_follow_system(prefs.follow_system);
+    settings.set_dark_theme(prefs.dark_theme.as_str().into());
+    settings.set_light_theme(prefs.light_theme.as_str().into());
 }
 
 fn mix(a: Rgba, b: Rgba) -> Rgba {

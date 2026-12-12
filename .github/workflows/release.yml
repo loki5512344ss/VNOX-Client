@@ -85,12 +85,12 @@ jobs:
 
           mkdir -p "stage/$LIN"
           install -m 755 target/release/vnox-client "stage/$LIN/vnox-client"
-          cp LICENSE README.md "stage/$LIN/"
+          cp LICENSE NOTICE README.md "stage/$LIN/"
           tar -C stage -czf "$OUT/$LIN.tar.gz" "$LIN"
 
           mkdir -p "stage/$WIN"
           cp target/x86_64-pc-windows-gnu/release/vnox-client.exe "stage/$WIN/"
-          cp LICENSE README.md "stage/$WIN/"
+          cp LICENSE NOTICE README.md "stage/$WIN/"
           (cd stage && zip -qr "$OUT/$WIN.zip" "$WIN")
 
           cd "$OUT"

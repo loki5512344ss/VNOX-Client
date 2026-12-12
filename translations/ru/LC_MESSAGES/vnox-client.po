@@ -38,14 +38,14 @@ msgstr "Добавить пароль"
 msgid "Add reaction"
 msgstr "Добавить реакцию"
 
-msgid "Adjust text size throughout the app."
-msgstr "Меняет масштаб текста во всём приложении."
-
 msgid "All"
 msgstr "Все"
 
 msgid "All friends"
 msgstr "Все друзья"
+
+msgid "All themes"
+msgstr "Все"
 
 msgid "An integration can post only in this channel, using its own identity."
 msgstr "Интеграция публикует сообщения только в этом канале и от своего имени."
@@ -154,9 +154,6 @@ msgstr "Выберите локальную картинку PNG, JPEG, WebP и�
 
 msgid "Choose a screen or window in the system dialog…"
 msgstr "Выберите экран или окно в системном диалоге…"
-
-msgid "Choose a starting palette, then edit and apply your custom theme."
-msgstr "Выберите начальную палитру, затем измените и примените свою тему."
 
 msgid "Choose an image and crop it for your avatar."
 msgstr "Выберите изображение и обрежьте его под аватар."
@@ -278,14 +275,17 @@ msgstr "Текущий узел"
 msgid "Currently stored only on this device."
 msgstr "Пока хранится только на этом устройстве."
 
-msgid "Custom"
-msgstr "Своя тема"
+msgid "Custom CSS"
+msgstr "Свой CSS"
 
 msgid "Custom color"
 msgstr "Свой цвет"
 
 msgid "Dark"
 msgstr "Тёмная"
+
+msgid "Dark themes"
+msgstr "Тёмные темы"
 
 msgid "Deafen"
 msgstr "Выключить звук"
@@ -362,9 +362,6 @@ msgstr "Сквозное шифрование"
 msgid "Enter a friend ID"
 msgstr "Ввести ID друга"
 
-msgid "Enter a local .css path to import or export a theme."
-msgstr "Введите локальный путь к .css, чтобы импортировать тему или сохранить её в файл."
-
 msgid "Enter your server address or choose a saved server."
 msgstr "Введите адрес своего сервера или выберите сохранённый."
 
@@ -380,6 +377,9 @@ msgstr "Экспортировать"
 msgid "Export keys"
 msgstr "Экспортировать ключи"
 
+msgid "Export the current theme to a file, or import one that was shared with you."
+msgstr "Сохраните текущую тему в файл или импортируйте присланную."
+
 msgid "Find or jump"
 msgstr "Найти или перейти"
 
@@ -391,9 +391,6 @@ msgstr "Отпечаток (SHA-256)"
 
 msgid "First message"
 msgstr "Первое сообщение"
-
-msgid "For example: /home/user/themes/my-vnox.css"
-msgstr "Например: /home/user/themes/my-vnox.css"
 
 msgid "Forget this server"
 msgstr "Забыть этот сервер"
@@ -542,6 +539,9 @@ msgstr "Буквенные сочетания работают и в русск�
 msgid "Light"
 msgstr "Светлая"
 
+msgid "Light themes"
+msgstr "Светлые темы"
+
 msgid "Like"
 msgstr "Нравится"
 
@@ -556,6 +556,9 @@ msgstr "Отмечено непрочитанным на этом устройс
 
 msgid "Master switch, also covers connection and error tones"
 msgstr "Общий переключатель, включая сигналы связи и ошибок"
+
+msgid "Match system"
+msgstr "Как в системе"
 
 msgid "Mega-dark"
 msgstr "Мега-тёмная"
@@ -770,8 +773,14 @@ msgstr "Защищено паролем"
 msgid "Paste a friend's ID"
 msgstr "Вставьте ID друга"
 
+msgid "Path to a .json or .css theme file"
+msgstr "Путь к файлу темы .json или .css"
+
 msgid "Photo crop area. Drag the image to adjust the crop."
 msgstr "Область фото. Перетаскивайте изображение, чтобы изменить кадрирование."
+
+msgid "Pick one dark and one light theme. The app switches between them together with the system."
+msgstr "Выберите одну тёмную и одну светлую тему. Приложение переключается между ними вместе с системой."
 
 msgid "Pine"
 msgstr "Хвоя"
@@ -1022,6 +1031,9 @@ msgstr "Настройки сервера"
 msgid "Settings"
 msgstr "Настройки"
 
+msgid "Share a theme"
+msgstr "Поделиться темой"
+
 msgid "Share audio"
 msgstr "Звук демонстрации"
 
@@ -1069,9 +1081,6 @@ msgstr "Звуки"
 
 msgid "Speaking"
 msgstr "Говорит"
-
-msgid "Start from a preset"
-msgstr "Начать с пресета"
 
 msgid "Start sharing"
 msgstr "Начать показ"
@@ -1129,9 +1138,6 @@ msgstr "Сервер подтвердил другой ключ, чем тот, 
 
 msgid "Theme editor"
 msgstr "Редактор темы"
-
-msgid "Theme file"
-msgstr "Файл темы"
 
 msgid "This cannot be undone."
 msgstr "Это действие нельзя отменить."
@@ -1304,11 +1310,20 @@ msgstr "Ваш ответ"
 msgid "Your saved tile background could not be loaded. Choose a new background or reset to Auto."
 msgstr "Не удалось загрузить сохранённый фон плитки. Выберите новый фон или сбросьте на авто."
 
+msgid "Your themes folder: {}"
+msgstr "Папка ваших тем: {}"
+
 msgid "Your tile background could not be saved. Check your configuration folder permissions."
 msgstr "Не удалось сохранить фон плитки. Проверьте права доступа к папке настроек."
 
 msgid "Zoom {}%"
 msgstr "Масштаб {}%"
+
+msgid "dark"
+msgstr "тёмная"
+
+msgid "light"
+msgstr "светлая"
 
 msgid "{n} member"
 msgid_plural "{n} members"

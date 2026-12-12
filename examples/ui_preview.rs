@@ -86,6 +86,11 @@ impl ui::appearance::bindings::AppearanceHost for PreviewHost {
     fn store_appearance(&self, prefs: ui::appearance::AppearancePreferences) {
         *self.0.borrow_mut() = prefs;
     }
+
+    // The preview reads theme files only from an explicitly given directory.
+    fn theme_dir(&self) -> Option<std::path::PathBuf> {
+        std::env::var_os("VNOX_PREVIEW_THEME_DIR").map(Into::into)
+    }
 }
 
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
@@ -99,6 +104,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let screen = options.screen;
     let options_share = options.share;
+    let settings_tab = if options.appearance {
+        "appearance"
+    } else {
+        "audio"
+    };
     vnox_client::fonts::initialize()?;
     let window = MainWindow::new()?;
     window
@@ -226,7 +236,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .set_voice_bitrate(64.0);
     window
         .global::<generated::SettingsState>()
-        .set_active_tab("audio".into());
+        .set_active_tab(settings_tab.into());
     window
         .global::<generated::SessionState>()
         .set_address_input("community.example:7600".into());

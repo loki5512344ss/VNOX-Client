@@ -1,0 +1,24 @@
+import { ActionButton } from "../../../../common/atoms/buttons/action-button.slint";
+import { ThemeInput } from "../../../../common/atoms/input/theme-input.slint";
+import { Theme } from "../../../../common/theme/theme.slint";
+import { SettingsState } from "../../../settings-state.slint";
+
+// Result of the last theme action, shown next to the controls that caused it.
+export component ThemeMessages inherits VerticalLayout {
+    spacing: 4px;
+    if SettingsState.theme-error != "" : Text { text: SettingsState.theme-error; color: Theme.danger; font-size: Theme.text-md; wrap: word-wrap; }
+    if SettingsState.theme-status != "" : Text { text: SettingsState.theme-status; color: Theme.success; font-size: Theme.text-sm; wrap: word-wrap; }
+}
+
+export component ThemeShare inherits VerticalLayout {
+    spacing: 12px;
+    ThemeInput { text <=> SettingsState.theme-file-path; placeholder-text: @tr("Path to a .json or .css theme file"); accepted => { SettingsState.import-theme(SettingsState.theme-file-path); } }
+    HorizontalLayout {
+        spacing: 8px;
+        ActionButton { text: @tr("Import"); clicked => { SettingsState.import-theme(SettingsState.theme-file-path); } }
+        ActionButton { text: @tr("Export"); clicked => { SettingsState.export-theme(SettingsState.theme-file-path); } }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    if SettingsState.theme-folder != "" : Text { text: @tr("Your themes folder: {}", SettingsState.theme-folder); color: Theme.text-muted; font-size: Theme.text-xs; wrap: word-wrap; }
+    if SettingsState.theme-file-errors != "" : Text { text: SettingsState.theme-file-errors; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
+}
