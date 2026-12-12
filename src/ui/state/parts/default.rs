@@ -16,7 +16,7 @@ impl Default for UiState {
             central_account: None,
             appearance: crate::ui::appearance::AppearancePreferences::default(),
             conn: ConnState::Disconnected,
-            connect_input: "127.0.0.1:7600".into(),
+            connect_input: "185.176.94.38:7600".into(),
             bookmarks: default_bookmarks(),
             selected_bookmark: 0,
             status_msg: None,
