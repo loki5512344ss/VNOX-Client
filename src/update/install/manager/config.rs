@@ -8,7 +8,7 @@ use crate::update::download::http::url::{HttpPolicy, Url};
 use crate::update::feed::keys;
 use crate::update::feed::manifest::{Artifact, Manifest, parse_version};
 use crate::update::install::layout::Layout;
-use crate::update::{CHANNEL, CLIENT_VERSION, RELEASE_HOST, RELEASE_REPO, UpdateError};
+use crate::update::{CHANNEL, CLIENT_VERSION, RELEASE_API_HOST, RELEASE_REPO, UpdateError};
 use crate::util::encoding::hex;
 
 pub(super) const MANIFEST_FILE: &str = "manifest.json";
@@ -18,7 +18,7 @@ pub(super) const ARCHIVE_FILE: &str = "artifact.tar.gz";
 /// Everything the updater needs to know about its environment.
 #[derive(Clone, Debug)]
 pub struct UpdateConfig {
-    /// Gitea base URL, without a trailing slash.
+    /// GitHub API base URL, without a trailing slash.
     pub api_base: String,
     pub repo: String,
     pub channel: String,
@@ -40,7 +40,7 @@ impl UpdateConfig {
     /// Production configuration: the embedded key, the release host only, this build's version.
     pub fn production(layout: Layout) -> Self {
         Self {
-            api_base: format!("https://{RELEASE_HOST}"),
+            api_base: format!("https://{RELEASE_API_HOST}"),
             repo: RELEASE_REPO.to_string(),
             channel: CHANNEL.to_string(),
             public_keys: keys::production_keys(),

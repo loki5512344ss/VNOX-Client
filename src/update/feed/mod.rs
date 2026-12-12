@@ -39,14 +39,14 @@ struct Asset {
     browser_download_url: String,
 }
 
-/// Downloads `manifest.json` and `manifest.json.sig` of the latest Gitea release.
+/// Downloads `manifest.json` and `manifest.json.sig` of the latest GitHub release.
 /// Returns `(manifest_bytes, signature_bytes)`, both still unverified.
 pub async fn fetch_latest_manifest(
     policy: &HttpPolicy,
     api_base: &str,
     repo: &str,
 ) -> Result<(Vec<u8>, Vec<u8>), UpdateError> {
-    let api = format!("{api_base}/api/v1/repos/{repo}/releases/latest");
+    let api = format!("{api_base}/repos/{repo}/releases/latest");
     let json = http::fetch_bytes(policy, &api, MAX_RELEASE_JSON_BYTES).await?;
     let release: Release =
         serde_json::from_slice(&json).map_err(|e| UpdateError::Manifest(e.to_string()))?;

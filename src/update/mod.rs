@@ -5,7 +5,7 @@
 //!
 //! Update flow (each step is separate, see [`install::manager::UpdateManager`]):
 //!
-//! 1. **check** reads the latest Gitea release of `boba/VNOX-Client`, downloads the
+//! 1. **check** reads the latest GitHub release of `loki5512344ss/VNOX-Client`, downloads the
 //!    `manifest.json` and `manifest.json.sig` assets and verifies the Ed25519 signature over the
 //!    exact manifest bytes before parsing them;
 //! 2. **download** fetches the archive for this platform with a hard size bound, verifies size
@@ -14,11 +14,11 @@
 //!    activates it atomically, keeping the previous release for rollback. It is deferred while a
 //!    voice session is active.
 //!
-//! Release feed format produced by CI (assets of the latest, non-prerelease Gitea release):
+//! Release feed format produced by CI (assets of the latest, non-prerelease GitHub release):
 //!
 //! * `manifest.json`: `{"version","channel","min_version","published_at","artifacts":[{"os","arch","url","sha256","size"}]}`
 //!   where `os`/`arch` are Rust `std::env::consts` values (`linux`/`x86_64`), `url` is an HTTPS
-//!   URL on `git.wihuk.pro`, `sha256` is lower case hex of the archive and `size` its byte length;
+//!   URL on `github.com`, `sha256` is lower case hex of the archive and `size` its byte length;
 //! * `manifest.json.sig`: detached Ed25519 signature over the exact bytes of `manifest.json`,
 //!   as 64 raw bytes or 128 hex characters;
 //! * the artifact: a `.tar.gz` holding exactly one regular file, `vnox-client`
@@ -45,11 +45,18 @@ pub const CLIENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// LNEx protocol version this client speaks.
 pub const LNEX_PROTOCOL: &str = crate::proto::payloads::LNEX_VERSION;
 
-/// The only host updates may be fetched from.
-pub const RELEASE_HOST: &str = "git.wihuk.pro";
+/// GitHub API host that serves release metadata.
+pub const RELEASE_API_HOST: &str = "api.github.com";
 
-/// Gitea repository that publishes client releases.
-pub const RELEASE_REPO: &str = "boba/VNOX-Client";
+/// Hosts release metadata and artifacts may be fetched from.
+pub const RELEASE_HOSTS: [&str; 3] = [
+    "api.github.com",
+    "github.com",
+    "objects.githubusercontent.com",
+];
+
+/// GitHub repository that publishes client releases.
+pub const RELEASE_REPO: &str = "loki5512344ss/VNOX-Client";
 
 /// Release channel this build follows.
 pub const CHANNEL: &str = "stable";

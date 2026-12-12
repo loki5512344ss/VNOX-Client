@@ -19,10 +19,13 @@ pub struct HttpPolicy {
 }
 
 impl HttpPolicy {
-    /// The production policy: HTTPS to the release host only.
+    /// The production policy: HTTPS to the release hosts only.
     pub fn production() -> Self {
         Self {
-            allowed_hosts: vec![crate::update::RELEASE_HOST.to_string()],
+            allowed_hosts: crate::update::RELEASE_HOSTS
+                .iter()
+                .map(|host| (*host).to_string())
+                .collect(),
             require_https: true,
             max_redirects: 3,
             connect_timeout: Duration::from_secs(15),

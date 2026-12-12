@@ -2,7 +2,7 @@ use super::{Duration, HttpPolicy, UpdateError, Url, fetch_bytes};
 
 fn test_policy() -> HttpPolicy {
     HttpPolicy {
-        allowed_hosts: vec!["127.0.0.1".into(), "git.wihuk.pro".into()],
+        allowed_hosts: vec!["127.0.0.1".into(), "github.com".into()],
         require_https: false,
         max_redirects: 3,
         connect_timeout: Duration::from_secs(2),
@@ -13,13 +13,15 @@ fn test_policy() -> HttpPolicy {
 #[test]
 fn production_policy_rejects_http_and_foreign_hosts() {
     let policy = HttpPolicy::production();
-    assert!(Url::parse("https://git.wihuk.pro/a/b", &policy).is_ok());
-    assert!(Url::parse("http://git.wihuk.pro/a", &policy).is_err());
+    assert!(Url::parse("https://api.github.com/a/b", &policy).is_ok());
+    assert!(Url::parse("https://github.com/a/b", &policy).is_ok());
+    assert!(Url::parse("https://objects.githubusercontent.com/a/b", &policy).is_ok());
+    assert!(Url::parse("http://github.com/a", &policy).is_err());
     assert!(Url::parse("https://evil.example/a", &policy).is_err());
-    assert!(Url::parse("https://git.wihuk.pro.evil.example/a", &policy).is_err());
-    assert!(Url::parse("https://git.wihuk.pro@evil.example/a", &policy).is_err());
-    assert!(Url::parse("ftp://git.wihuk.pro/a", &policy).is_err());
-    assert!(Url::parse("https://GIT.wihuk.pro/a", &policy).is_ok());
+    assert!(Url::parse("https://github.com.evil.example/a", &policy).is_err());
+    assert!(Url::parse("https://github.com@evil.example/a", &policy).is_err());
+    assert!(Url::parse("ftp://github.com/a", &policy).is_err());
+    assert!(Url::parse("https://GITHUB.com/a", &policy).is_ok());
 }
 
 #[tokio::test]
