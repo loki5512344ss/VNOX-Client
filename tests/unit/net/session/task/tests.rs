@@ -7,6 +7,7 @@ fn leave_during_reconnect_backoff_prevents_voice_room_autorejoin() {
     let mut target = SessionTarget {
         address: "node.example:7600".into(),
         auto_reconnect: true,
+        admission_proof: None,
         channels: vec!["general".into(), "voice-room".into(), "pending-room".into()],
     };
     for channel in ["voice-room", "pending-room"] {
@@ -38,8 +39,20 @@ async fn disconnected_cancel_does_not_disable_later_connections() {
         })
         .await
         .unwrap();
+    let identity = crate::crypto::identity::generate("wait");
+    let options = crate::net::SessionOptions {
+        trust: crate::net::trust::TrustStore::in_memory(),
+        admission_proof: None,
+        olm_state_dir: None,
+        #[cfg(debug_assertions)]
+        olm_test_observer: None,
+    };
+    let (event_tx, _event_rx) = mpsc::channel(4);
     assert_eq!(
-        wait_for_connect(&mut receiver).await.unwrap().address,
+        wait_for_connect(&identity, &options, &event_tx, &mut receiver)
+            .await
+            .unwrap()
+            .address,
         "127.0.0.1:7600"
     );
 }

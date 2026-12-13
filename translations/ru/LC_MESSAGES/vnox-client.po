@@ -143,6 +143,9 @@ msgstr "Проверка и загрузка в фоне, установка п�
 msgid "Check for updates"
 msgstr "Проверить обновления"
 
+msgid "Checking invite code…"
+msgstr "Проверяем код приглашения…"
+
 msgid "Choose a conversation, review the draft, then send."
 msgstr "Выберите беседу, проверьте черновик и отправьте сообщение."
 
@@ -484,6 +487,9 @@ msgstr "Стиль интерфейса"
 
 msgid "Invisible"
 msgstr "Невидимый"
+
+msgid "Invite code"
+msgstr "Код приглашения"
 
 msgid "Invite friends to join this voice channel."
 msgstr "Пригласите друзей в этот голосовой канал."
@@ -851,6 +857,9 @@ msgstr "Переподключаться при потере связи"
 msgid "Refresh"
 msgstr "Обновить"
 
+msgid "Register with an invite code"
+msgstr "Регистрация по приглашению"
+
 msgid "Reload"
 msgstr "Обновить"
 
@@ -1027,6 +1036,9 @@ msgstr "Название сервера"
 
 msgid "Server settings"
 msgstr "Настройки сервера"
+
+msgid "Servers with embedded Central issue one-time invite codes instead of the browser sign-in."
+msgstr "Серверы со встроенным Central выдают одноразовые коды приглашения вместо входа через браузер."
 
 msgid "Settings"
 msgstr "Настройки"
@@ -1210,6 +1222,9 @@ msgstr "Введите шестизначный цвет HEX, например #
 
 msgid "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
 msgstr "Используйте наушники. До 30 секунд вы слышите себя локально. Звук не отправляется в комнату; передача голоса на время проверки приостанавливается."
+
+msgid "Use invite code"
+msgstr "Использовать код"
 
 msgid "Use photo"
 msgstr "Использовать фото"

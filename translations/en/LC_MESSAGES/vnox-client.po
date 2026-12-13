@@ -143,6 +143,9 @@ msgstr "Check and download in the background, install on the next start. Never d
 msgid "Check for updates"
 msgstr "Check for updates"
 
+msgid "Checking invite code…"
+msgstr "Checking invite code…"
+
 msgid "Choose a conversation, review the draft, then send."
 msgstr "Choose a conversation, review the draft, then send."
 
@@ -484,6 +487,9 @@ msgstr "Interface style"
 
 msgid "Invisible"
 msgstr "Invisible"
+
+msgid "Invite code"
+msgstr "Invite code"
 
 msgid "Invite friends to join this voice channel."
 msgstr "Invite friends to join this voice channel."
@@ -851,6 +857,9 @@ msgstr "Reconnect automatically"
 msgid "Refresh"
 msgstr "Refresh"
 
+msgid "Register with an invite code"
+msgstr "Register with an invite code"
+
 msgid "Reload"
 msgstr "Reload"
 
@@ -1027,6 +1036,9 @@ msgstr "Server name"
 
 msgid "Server settings"
 msgstr "Server settings"
+
+msgid "Servers with embedded Central issue one-time invite codes instead of the browser sign-in."
+msgstr "Servers with embedded Central issue one-time invite codes instead of the browser sign-in."
 
 msgid "Settings"
 msgstr "Settings"
@@ -1209,6 +1221,9 @@ msgstr "Use a six-digit hex color, for example #675A91."
 
 msgid "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
 msgstr "Use headphones. Hear yourself locally for up to 30 seconds. Nothing is sent to the room; voice transmission is paused during the test."
+
+msgid "Use invite code"
+msgstr "Use invite code"
 
 msgid "Use photo"
 msgstr "Use photo"

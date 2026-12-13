@@ -63,4 +63,10 @@ export global SessionState {
     callback trust-accept();
     callback trust-forget();
     callback trust-dismiss();
+    // Embedded Central invite enrollment (pre-auth); hidden on external-mode nodes.
+    in-out property <bool> invite-available: true;
+    in-out property <bool> invite-busy: false;
+    in-out property <string> invite-code: "";
+    in-out property <string> invite-error: "";
+    callback invite-submit(string);
 }

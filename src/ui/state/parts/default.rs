@@ -65,6 +65,10 @@ impl Default for UiState {
 
             auto_reconnect: true,
             connection: Default::default(),
+            embedded_central: None,
+            invite_busy: false,
+            invite_error: None,
+            pending_admission_proof: None,
 
             guilds: Vec::new(),
             guild_members: HashMap::new(),

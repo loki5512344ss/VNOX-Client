@@ -91,6 +91,7 @@ async fn fake_server_phase1(
             channel_structure: false,
             forums: false,
             lnex_phase1,
+            embedded_central: false,
         };
         framing::write(
             &mut stream,

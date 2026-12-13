@@ -151,15 +151,94 @@ pub fn connect(state: &mut AppState, address: String) {
     state.ui.conn = ConnState::Connecting;
     state.ui.connect_input = address.clone();
     state.ui.status_msg = Some("Connecting…".into());
+    state.ui.invite_error = None;
     let auto_reconnect = state.ui.auto_reconnect;
+    // A proof from a successful invite bind is bound to this one connection attempt.
+    let admission_proof = state.ui.pending_admission_proof.take();
     let net = state.net.clone();
     tokio::spawn(async move {
-        net.send(NetCommand::Connect {
-            address,
-            auto_reconnect,
-        })
-        .await;
+        let command = match admission_proof {
+            Some(proof) => NetCommand::ConnectWithProof {
+                address,
+                auto_reconnect,
+                admission_proof: proof,
+            },
+            None => NetCommand::Connect {
+                address,
+                auto_reconnect,
+            },
+        };
+        net.send(command).await;
     });
+}
+
+/// Pre-auth invite bind against an embedded Central node, then connect with the issued proof.
+pub fn invite_submit(state: &mut AppState, code: String) {
+    let address = match crate::net::trust::parse_address(&state.ui.connect_input) {
+        Ok(address) => address.key,
+        Err(error) => {
+            state.ui.invite_error = Some(error.to_string());
+            return;
+        }
+    };
+    let code = match vnox_client::net::invite::normalize_code(&code) {
+        Ok(code) => code,
+        Err(error) => {
+            state.ui.invite_error = Some(error.to_string());
+            return;
+        }
+    };
+    state.ui.invite_busy = true;
+    state.ui.invite_error = None;
+    state.ui.status_msg = Some(crate::ui::i18n::text("Checking invite code…").into());
+    let net = state.net.clone();
+    tokio::spawn(async move {
+        net.send(NetCommand::InviteBind { address, code }).await;
+    });
+}
+
+/// Apply the verdict of a pre-auth invite bind. On success the issued Central account proof
+/// is attached to the immediately following connect (AUTH) attempt.
+pub fn invite_result(
+    state: &mut AppState,
+    address: String,
+    outcome: Result<vnox_client::net::invite::InviteOutcome, vnox_client::net::invite::InviteError>,
+) {
+    state.ui.invite_busy = false;
+    match outcome {
+        Ok(bound) => {
+            state.ui.pending_admission_proof = Some(bound.account_proof);
+            state.ui.invite_error = None;
+            connect(state, address);
+        }
+        Err(error) => {
+            state.ui.invite_error = Some(invite_error_text(&error));
+            state.ui.status_msg = None;
+        }
+    }
+}
+
+fn invite_error_text(error: &vnox_client::net::invite::InviteError) -> String {
+    use vnox_client::net::invite::{InviteError, InviteFailure};
+    match error {
+        InviteError::Rejected(InviteFailure::NotEnabled) => crate::ui::i18n::text(
+            "This server does not use invite codes. Sign in through the browser instead.",
+        ),
+        InviteError::Rejected(InviteFailure::InvalidCode) => {
+            crate::ui::i18n::text("Invalid invite code. It must be 32 hex characters.")
+        }
+        InviteError::Rejected(InviteFailure::Used) => {
+            crate::ui::i18n::text("This invite code was already used.")
+        }
+        InviteError::Rejected(InviteFailure::Expired) => {
+            crate::ui::i18n::text("This invite code has expired.")
+        }
+        InviteError::Rejected(InviteFailure::RateLimited) => {
+            crate::ui::i18n::text("Too many attempts. Wait a moment and try again.")
+        }
+        InviteError::Rejected(InviteFailure::Other(message)) => message.clone(),
+        InviteError::Transport(message) => message.clone(),
+    }
 }
 
 #[cfg(test)]

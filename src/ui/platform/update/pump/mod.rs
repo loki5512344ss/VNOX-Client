@@ -54,6 +54,9 @@ pub fn process_net_events(state: &mut AppState) {
             NetEvent::AccountRequired => {
                 state.ui.connection.authentication_required = true;
             }
+            NetEvent::InviteResult { address, outcome } => {
+                crate::ui::dialogs::connect::invite_result(state, address, outcome);
+            }
             NetEvent::AttachmentResult(result) => crate::ui::chat::media::runtime::receive(result),
             NetEvent::VoiceRevoked { channel_id } => {
                 let active = state.voice_channel.as_deref() == Some(channel_id.as_str())
@@ -94,8 +97,10 @@ pub fn process_net_events(state: &mut AppState) {
                 node_settings,
                 channel_structure,
                 forums,
+                embedded_central,
                 ..
             } => {
+                state.ui.embedded_central = Some(embedded_central);
                 // Scope changes are cleared by begin_olm_scope; a fresh server session
                 // for the same scope must retain local conversation history.
                 reset_olm_connection(&mut state.ui, true);

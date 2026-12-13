@@ -58,6 +58,14 @@ macro_rules! network_events {
             ProfileUpdated(crate::proto::wire::ProfileUpdated),
             /// Central enrollment must be approved again; retries cannot repair it.
             AccountRequired,
+            /// Result of a pre-auth `InviteBind` against an embedded Central node.
+            InviteResult {
+                address: String,
+                outcome: std::result::Result<
+                    crate::net::invite::InviteOutcome,
+                    crate::net::invite::InviteError,
+                >,
+            },
             AttachmentResult(crate::proto::wire::AttachmentResult),
             VoiceRevoked {
                 channel_id: String,
@@ -82,6 +90,7 @@ macro_rules! network_events {
                 channel_structure: bool,
                 forums: bool,
                 lnex_phase1: bool,
+                embedded_central: bool,
             },
             Disconnected {
                 reason: String,

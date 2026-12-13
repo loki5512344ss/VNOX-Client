@@ -39,6 +39,17 @@ pub enum NetCommand {
         address: String,
         auto_reconnect: bool,
     },
+    /// Connect using a Central account proof obtained from an embedded invite bind.
+    ConnectWithProof {
+        address: String,
+        auto_reconnect: bool,
+        admission_proof: Vec<u8>,
+    },
+    /// Pre-auth invite bind against an embedded Central node (before HELLO/AUTH).
+    InviteBind {
+        address: String,
+        code: String,
+    },
     JoinChannel {
         channel_id: String,
     },

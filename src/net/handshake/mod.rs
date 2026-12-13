@@ -43,6 +43,7 @@ pub struct Outcome {
     pub channel_structure: bool,
     pub forums: bool,
     pub lnex_phase1: bool,
+    pub embedded_central: bool,
     /// Lower-case hex Ed25519 identity of the server.
     pub server_identity: String,
 }
@@ -50,14 +51,18 @@ pub struct Outcome {
 impl Outcome {
     /// Report supported optional features only when advertised by this gateway.
     pub fn client_features(&self) -> Option<wire::ClientFeatures> {
-        (self.node_settings || self.channel_structure || self.forums || self.lnex_phase1).then_some(
-            wire::ClientFeatures {
+        (self.node_settings
+            || self.channel_structure
+            || self.forums
+            || self.lnex_phase1
+            || self.embedded_central)
+            .then_some(wire::ClientFeatures {
                 node_settings: self.node_settings,
                 channel_structure: self.channel_structure,
                 forums: self.forums,
                 lnex_phase1: self.lnex_phase1,
-            },
-        )
+                embedded_central: self.embedded_central,
+            })
     }
 }
 

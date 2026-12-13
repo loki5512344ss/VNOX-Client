@@ -20,6 +20,18 @@ pub(super) fn address(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
                 ui::dialogs::connect::set_auto_reconnect(&mut state.borrow_mut(), value)
             });
     }
+    {
+        let state = state.clone();
+        window
+            .global::<crate::ui::slint::SessionState>()
+            .on_invite_submit(move |code| {
+                let mut state = state.borrow_mut();
+                if state.ui.invite_busy {
+                    return;
+                }
+                ui::dialogs::connect::invite_submit(&mut state, code.to_string());
+            });
+    }
 }
 
 pub(super) fn session(window: &MainWindow, state: &Rc<RefCell<AppState>>) {

@@ -16,5 +16,7 @@ impl std::error::Error for ReconnectRequested {}
 pub struct SessionTarget {
     pub address: String,
     pub auto_reconnect: bool,
+    /// Central account proof from an embedded invite bind, used for this connection's AUTH.
+    pub admission_proof: Option<Vec<u8>>,
     pub channels: Vec<String>,
 }

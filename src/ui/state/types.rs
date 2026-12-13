@@ -121,6 +121,16 @@ pub struct UiState {
     pub auto_reconnect: bool,
     pub connection: crate::ui::dialogs::connect::Preferences,
 
+    /// Embedded Central capability advertised by the current/last node; None until a session
+    /// reported it. External-mode nodes hide the invite UI once known.
+    pub embedded_central: Option<bool>,
+    /// True while a pre-auth invite bind is in flight.
+    pub invite_busy: bool,
+    /// Localized invite rejection shown on the connect screen.
+    pub invite_error: Option<String>,
+    /// Central account proof from a successful invite bind, attached to the next connect.
+    pub pending_admission_proof: Option<Vec<u8>>,
+
     pub private_mode: bool,
     pub node_admin: bool,
     pub node_settings_supported: bool,

@@ -24,7 +24,7 @@ pub async fn net_task(
 
     'session: loop {
         let Some(mut session) = target.take() else {
-            match wait_for_connect(&mut cmd_rx).await {
+            match wait_for_connect(&identity, &options, &event_tx, &mut cmd_rx).await {
                 Some(t) => {
                     failures = 0;
                     target = Some(t);
@@ -49,8 +49,15 @@ pub async fn net_task(
                     _ = &mut delay => break,
                     command = cmd_rx.recv() => match command {
                         Some(NetCommand::Connect {address,auto_reconnect}) => {
-                            session.address=address;session.auto_reconnect=auto_reconnect;
+                            session.address=address;session.auto_reconnect=auto_reconnect;session.admission_proof=None;
                             failures=0;target=Some(session);continue 'session;
+                        }
+                        Some(NetCommand::ConnectWithProof {address,auto_reconnect,admission_proof}) => {
+                            session.address=address;session.auto_reconnect=auto_reconnect;session.admission_proof=Some(admission_proof);
+                            failures=0;target=Some(session);continue 'session;
+                        }
+                        Some(NetCommand::InviteBind {address,code}) => {
+                            spawn_invite_bind(&identity,&options,&event_tx,address,code);
                         }
                         Some(NetCommand::LeaveChannel {channel_id}) => {
                             forget_rejoin_channel(&mut session, &channel_id);
@@ -76,9 +83,8 @@ pub async fn net_task(
         let restored = failures > 0;
         match session_loop(
             &identity,
-            &session.address,
+            &mut session,
             &options,
-            &mut session.channels,
             restored,
             &mut cmd_rx,
             &event_tx,
@@ -146,7 +152,12 @@ fn should_retry(error: &anyhow::Error, enabled: bool) -> bool {
             .is_none()
 }
 
-async fn wait_for_connect(cmd_rx: &mut mpsc::Receiver<NetCommand>) -> Option<SessionTarget> {
+async fn wait_for_connect(
+    identity: &crate::crypto::identity::Identity,
+    options: &crate::net::SessionOptions,
+    event_tx: &mpsc::Sender<NetEvent>,
+    cmd_rx: &mut mpsc::Receiver<NetCommand>,
+) -> Option<SessionTarget> {
     loop {
         match cmd_rx.recv().await {
             Some(NetCommand::Connect {
@@ -156,14 +167,58 @@ async fn wait_for_connect(cmd_rx: &mut mpsc::Receiver<NetCommand>) -> Option<Ses
                 return Some(SessionTarget {
                     address,
                     auto_reconnect,
+                    admission_proof: None,
                     channels: vec!["general".into()],
                 });
+            }
+            Some(NetCommand::ConnectWithProof {
+                address,
+                auto_reconnect,
+                admission_proof,
+            }) => {
+                return Some(SessionTarget {
+                    address,
+                    auto_reconnect,
+                    admission_proof: Some(admission_proof),
+                    channels: vec!["general".into()],
+                });
+            }
+            Some(NetCommand::InviteBind { address, code }) => {
+                spawn_invite_bind(identity, options, event_tx, address, code);
             }
             None => return None,
             Some(NetCommand::Disconnect) => continue,
             _ => {}
         }
     }
+}
+
+/// Run a pre-auth invite bind on its own connection; the result is reported as an event and
+/// never triggers a session by itself.
+fn spawn_invite_bind(
+    identity: &crate::crypto::identity::Identity,
+    options: &crate::net::SessionOptions,
+    event_tx: &mpsc::Sender<NetEvent>,
+    address: String,
+    code: String,
+) {
+    let identity = identity.clone();
+    let trust = options.trust.clone();
+    let event_tx = event_tx.clone();
+    tokio::spawn(async move {
+        let outcome = crate::net::invite::request(&address, &trust, &identity, &code)
+            .await
+            .map_err(|e| {
+                if let Some(rejected) = e.downcast_ref::<crate::net::invite::InviteRejected>() {
+                    crate::net::invite::InviteError::Rejected(rejected.0.clone())
+                } else {
+                    crate::net::invite::InviteError::Transport(e.to_string())
+                }
+            });
+        let _ = event_tx
+            .send(NetEvent::InviteResult { address, outcome })
+            .await;
+    });
 }
 
 #[cfg(test)]

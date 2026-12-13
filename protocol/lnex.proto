@@ -39,6 +39,8 @@ message Session {
   bool channel_structure = 7;
   bool forums = 8;
   bool lnex_phase1 = 9;
+  // Embedded Central (self-hosted admission) is active on this gateway.
+  bool embedded_central = 10;
 }
 
 // ─── KEEPALIVE ──────────────────────────────────────────────────────────────
@@ -501,7 +503,7 @@ message ProfileUpdated {
 }
 
 // Optional post-SESSION feature report; no AUTH transcript extension.
-message ClientFeatures { bool node_settings = 1; bool channel_structure = 2; bool forums = 3; bool lnex_phase1 = 4; }
+message ClientFeatures { bool node_settings = 1; bool channel_structure = 2; bool forums = 3; bool lnex_phase1 = 4; bool embedded_central = 5; }
 message NodeSettingsRequest { string request_id = 1; bool update = 2; string display_name = 3; string description = 4; }
 message NodeSettingsResult { string request_id = 1; string display_name = 2; string description = 3; uint32 error_code = 4; string error = 5; }
 enum ForumOperation {

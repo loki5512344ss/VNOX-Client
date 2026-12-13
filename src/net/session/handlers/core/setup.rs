@@ -15,11 +15,14 @@ pub(super) async fn establish(
     identity: &Identity,
     address: &str,
     options: &SessionOptions,
+    admission_proof: Option<Vec<u8>>,
     restored: bool,
     event_tx: &mpsc::Sender<NetEvent>,
 ) -> Result<Established> {
     let trust = &options.trust;
-    if let Some(proof) = &options.admission_proof {
+    // A per-connect proof (embedded invite bind) overrides the stored enrollment proof.
+    let effective_proof = admission_proof.or_else(|| options.admission_proof.clone());
+    if let Some(proof) = &effective_proof {
         handshake::validate_supplied_proof(identity, proof)?;
     }
     let connection = tokio::time::timeout(
@@ -37,7 +40,7 @@ pub(super) async fn establish(
             .record
             .as_ref()
             .and_then(|record| record.identity.as_deref());
-        match &options.admission_proof {
+        match &effective_proof {
             Some(proof) => {
                 handshake::run_with_proof(
                     &mut stream,
@@ -75,7 +78,7 @@ pub(super) async fn establish(
     let node_name = outcome.node_name;
     let private_mode = outcome.private_mode;
     let live_profiles = outcome.live_profiles;
-    let refresh_profiles = live_profiles && options.admission_proof.is_none();
+    let refresh_profiles = live_profiles && effective_proof.is_none();
     let forums = outcome.forums;
     let _ = event_tx
         .send(NetEvent::Connected {
@@ -89,6 +92,7 @@ pub(super) async fn establish(
             channel_structure: outcome.channel_structure,
             forums: outcome.forums,
             lnex_phase1,
+            embedded_central: outcome.embedded_central,
         })
         .await;
 

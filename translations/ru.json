@@ -798,5 +798,15 @@
   "Invalid JSON: {error}": "Ошибка в JSON: {error}",
   "Unknown colour name: {key}": "Неизвестное название цвета: {key}",
   "Could not save theme file: {error}": "Не удалось сохранить файл темы: {error}",
-  "Too many themes with this name. Rename the file and try again.": "Слишком много тем с таким именем. Переименуйте файл и повторите."
+  "Too many themes with this name. Rename the file and try again.": "Слишком много тем с таким именем. Переименуйте файл и повторите.",
+  "Checking invite code…": "Проверяем код приглашения…",
+  "Invalid invite code. It must be 32 hex characters.": "Неверный код приглашения. Нужно 32 hex-символа.",
+  "Invite code": "Код приглашения",
+  "Register with an invite code": "Регистрация по приглашению",
+  "Servers with embedded Central issue one-time invite codes instead of the browser sign-in.": "Серверы со встроенным Central выдают одноразовые коды приглашения вместо входа через браузер.",
+  "This invite code has expired.": "Срок действия кода приглашения истёк.",
+  "This invite code was already used.": "Этот код приглашения уже использован.",
+  "This server does not use invite codes. Sign in through the browser instead.": "Этот сервер не использует коды приглашения. Войдите через браузер.",
+  "Too many attempts. Wait a moment and try again.": "Слишком много попыток. Подождите немного и попробуйте снова.",
+  "Use invite code": "Использовать код"
 }

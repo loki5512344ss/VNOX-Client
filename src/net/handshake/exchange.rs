@@ -186,6 +186,7 @@ pub(super) async fn run_inner(
         channel_structure: sess.channel_structure,
         forums: sess.forums,
         lnex_phase1: sess.lnex_phase1,
+        embedded_central: sess.embedded_central,
         server_identity,
     })
 }

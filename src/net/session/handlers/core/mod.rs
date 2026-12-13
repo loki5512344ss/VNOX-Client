@@ -21,13 +21,14 @@ use tokio::time::{MissedTickBehavior, interval};
 
 pub async fn session_loop(
     identity: &Identity,
-    address: &str,
+    target: &mut crate::net::session::SessionTarget,
     options: &SessionOptions,
-    channels: &mut Vec<String>,
     restored: bool,
     cmd_rx: &mut mpsc::Receiver<NetCommand>,
     event_tx: &mpsc::Sender<NetEvent>,
 ) -> Result<()> {
+    let address = target.address.clone();
+    let channels = &mut target.channels;
     let setup::Established {
         peer,
         mut stream,
@@ -39,7 +40,15 @@ pub async fn session_loop(
         lnex_phase1,
         node_settings,
         trust_key,
-    } = setup::establish(identity, address, options, restored, event_tx).await?;
+    } = setup::establish(
+        identity,
+        &address,
+        options,
+        target.admission_proof.clone(),
+        restored,
+        event_tx,
+    )
+    .await?;
     let setup::InitialProfile {
         updates: mut profile_updates,
         proof: mut last_profile_proof,

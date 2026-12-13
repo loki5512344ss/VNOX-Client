@@ -2,6 +2,7 @@ pub mod account;
 pub mod dm;
 pub mod features;
 pub mod handshake;
+pub mod invite;
 mod session;
 pub mod transport;
 pub mod trust;

@@ -53,6 +53,23 @@ pub(in crate::ui) fn sync_connect(window: &MainWindow, state: &UiState) {
         .global::<crate::ui::slint::SessionState>()
         .set_auto_reconnect(state.auto_reconnect);
     {
+        let (known, embedded) = match state.embedded_central {
+            Some(value) => (true, value),
+            None => (false, false),
+        };
+        window
+            .global::<crate::ui::slint::SessionState>()
+            .set_invite_available(vnox_client::net::invite::invite_ui_offered(known, embedded));
+    }
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_invite_busy(state.invite_busy);
+    window
+        .global::<crate::ui::slint::SessionState>()
+        .set_invite_error(SharedString::from(
+            state.invite_error.as_deref().unwrap_or_default(),
+        ));
+    {
         use crate::ui::state::TrustPromptKind;
         let (kind, address, received, expected) = match &state.trust_prompt {
             None => (0, "", "", ""),

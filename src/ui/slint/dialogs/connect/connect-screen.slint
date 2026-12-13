@@ -77,6 +77,31 @@ export component ConnectScreen inherits Rectangle {
                     }
                     if SessionState.connecting : Text { text: @tr("Connecting…"); color: Theme.text-muted; font-size: Theme.text-sm; }
                     if SessionState.status-text != "" : Text { text: SessionState.status-text; color: Theme.text-secondary; font-size: Theme.text-sm; wrap: word-wrap; }
+                    if SessionState.invite-available : VerticalLayout {
+                        spacing: 8px;
+                        Text { text: @tr("Register with an invite code"); color: Theme.text-primary; font-size: Theme.text-md; font-weight: 600; }
+                        Text { text: @tr("Servers with embedded Central issue one-time invite codes instead of the browser sign-in."); color: Theme.text-secondary; font-size: Theme.text-xs; wrap: word-wrap; }
+                        Text { text: @tr("Invite code"); color: Theme.text-secondary; font-size: Theme.text-xs; }
+                        HorizontalLayout {
+                            spacing: 9px;
+                            Rectangle {
+                                horizontal-stretch: 1; height: 40px; background: Theme.bg-interactive; border-radius: Theme.control-radius;
+                                border-width: 1px; border-color: invite-code.has-focus ? Theme.accent : invite-code-hover.has-hover ? Theme.line : Theme.line-soft;
+                                invite-code-hover := TouchArea { clicked => { invite-code.focus(); } }
+                                HorizontalLayout {
+                                    padding: 10px;
+                                    invite-code := TextInput {
+                                        text <=> SessionState.invite-code;
+                                        single-line: true; color: Theme.text-primary; font-size: Theme.text-md;
+                                        accepted => { if !SessionState.invite-busy { SessionState.invite-submit(SessionState.invite-code); } }
+                                    }
+                                }
+                            }
+                            ActionButton { text: @tr("Use invite code"); primary: true; height: 40px; clicked => { if !SessionState.invite-busy { SessionState.invite-submit(SessionState.invite-code); } } }
+                        }
+                        if SessionState.invite-busy : Text { text: @tr("Checking invite code…"); color: Theme.text-muted; font-size: Theme.text-sm; }
+                        if SessionState.invite-error != "" : Text { text: SessionState.invite-error; color: Theme.danger; font-size: Theme.text-sm; wrap: word-wrap; }
+                    }
                     Rectangle { height: 1px; background: Theme.line-soft; }
                     saved-heading := HorizontalLayout {
                         height: 36px;

@@ -62,6 +62,7 @@ pub(in crate::ui) fn process_net_event(ui: &mut UiState, net: &NetHandle, event:
         | NetEvent::ForumResult(_)
         | NetEvent::ForumChanged(_)
         | NetEvent::AccountRequired
+        | NetEvent::InviteResult { .. }
         | NetEvent::NodeSettingsResult { .. }
         | NetEvent::WebhookError(_) => unreachable!("handled before generic UI dispatch"),
         NetEvent::OlmReady { .. }
