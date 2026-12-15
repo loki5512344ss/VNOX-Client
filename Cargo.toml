@@ -25,6 +25,11 @@ path = "src/main.rs"
 name = "vnox-e2e-voice"
 path = "src/bin/e2e_voice.rs"
 
+[[bin]]
+name = "vnox-livekit-proto"
+path = "src/bin/livekit_proto.rs"
+required-features = ["livekit-proto"]
+
 [build-dependencies]
 prost-build = "0.14.6"
 slint-build = "=1.19.1"
@@ -35,7 +40,7 @@ reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring"] }
 rustls = { version = "0.23.48", default-features = false, features = ["ring", "logging", "std"] }
 webpki-roots = "1.0.12"
-tokio              = { version = "1.54.1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+tokio              = { version = "1.54.1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
 serde              = { version = "1.0.229", features = ["derive"] }
 serde_json         = "1.0.155"
 ed25519-dalek      = { version = "3.0.0", features = ["rand_core"] }
@@ -47,6 +52,10 @@ rand               = "0.10.4"
 tracing            = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 anyhow             = "1.0.105"
+clap               = { version = "4.5", features = ["derive"], optional = true }
+futures-util       = { version = "0.3", optional = true }
+livekit            = { git = "https://github.com/livekit/rust-sdks", rev = "d8e25a3", optional = true, features = ["rustls-tls-native-roots"] }
+livekit-api        = { git = "https://github.com/livekit/rust-sdks", rev = "d8e25a3", optional = true, features = ["rustls-tls-native-roots"] }
 vodozemac          = { version = "0.12.0", default-features = false }
 zeroize            = "1.9.2"
 flate2             = "1.1.11"
@@ -74,6 +83,7 @@ rustls = { version = "0.23.48", default-features = false, features = ["ring", "l
 [features]
 default = ["screen-capture", "rnnoise"]
 rnnoise = ["dep:nnnoiseless"]
+livekit-proto = ["dep:livekit", "dep:livekit-api", "dep:clap", "dep:futures-util"]
 
 screen-capture = ["dep:zbus", "dep:gstreamer", "dep:gstreamer-app", "dep:gstreamer-video", "dep:gstreamer-webrtc", "dep:gstreamer-sdp"]
 
