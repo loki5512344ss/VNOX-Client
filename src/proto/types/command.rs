@@ -2,8 +2,8 @@
 pub enum NetCommand {
     /// Explicitly accept exactly the observed replacement, fenced with ForSession.
     OlmTrustDevice {
-        expected: crate::proto::wire::PublicDevice,
-        replacement: crate::proto::wire::PublicDevice,
+        expected: crate::proto::devices::PublicDevice,
+        replacement: crate::proto::devices::PublicDevice,
     },
     OlmSend {
         recipient_account_id: String,
@@ -11,9 +11,12 @@ pub enum NetCommand {
         content: String,
         timestamp: i64,
     },
-    DeviceRequest(crate::proto::wire::DeviceRequest),
-    ToDeviceRequest(crate::proto::wire::ToDeviceRequest),
-    OpaqueBlobRequest(crate::proto::wire::OpaqueBlobRequest),
+    DeviceRequest(crate::proto::devices::DeviceRequest),
+    ToDeviceRequest(crate::proto::devices::ToDeviceRequest),
+    OpaqueBlobRequest(crate::proto::devices::OpaqueBlobRequest),
+    GetMediaSession {
+        channel_id: String,
+    },
     ForumRequest(crate::proto::wire::ForumRequest),
     /// Fence an administrative channel mutation to the authenticated session that prepared it.
     ForSession {

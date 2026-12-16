@@ -77,6 +77,7 @@ pub(in crate::ui) fn process_net_event(ui: &mut UiState, net: &NetHandle, event:
         | NetEvent::DeviceResult(_)
         | NetEvent::ToDeviceResult(_)
         | NetEvent::OpaqueBlobResult(_)
+        | NetEvent::MediaSessionResult(_)
         | NetEvent::Connected { .. }
         | NetEvent::Disconnected { .. }
         | NetEvent::TrustProblem(_)

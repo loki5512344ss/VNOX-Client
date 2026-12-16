@@ -14,13 +14,17 @@ pub use vnox_client::{crypto, proto};
 mod olm_store;
 
 use olm_store::{Action, Machine, Request};
-use proto::wire;
+use proto::devices::{
+    self, DeviceListReply, DevicePrekeyCountReply, DeviceRegisterReply, PublicDevice,
+    ToDevicePullReply, ToDeviceReply, ToDeviceResult, ToDeviceSendReply, device_reply,
+    device_request, device_result, to_device_reply, to_device_result,
+};
 use std::time::{Duration, Instant};
 
 const OWN: &str = "11111111-1111-4111-8111-111111111111";
 const PEER: &str = "22222222-2222-4222-8222-222222222222";
 
-fn device_request(actions: &[Action]) -> wire::DeviceRequest {
+fn device_request(actions: &[Action]) -> devices::DeviceRequest {
     actions
         .iter()
         .find_map(|a| match a {
@@ -30,10 +34,10 @@ fn device_request(actions: &[Action]) -> wire::DeviceRequest {
         .expect("device request")
 }
 
-fn reply(request: &wire::DeviceRequest, body: wire::device_reply::Body) -> wire::DeviceResult {
-    wire::DeviceResult {
+fn reply(request: &devices::DeviceRequest, body: device_reply::Body) -> devices::DeviceResult {
+    devices::DeviceResult {
         request_id: request.request_id.clone(),
-        outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
+        outcome: Some(device_result::Outcome::Result(devices::DeviceReply {
             body: Some(body),
         })),
     }
@@ -45,7 +49,7 @@ fn ready() -> (tempfile::TempDir, Machine, Instant) {
     let mut machine = Machine::open(&dir.path().join("state.olm"), &identity, "fixture").unwrap();
     let now = Instant::now();
     let register = device_request(&machine.start(now).unwrap());
-    let Some(wire::device_request::Body::Register(body)) = &register.body else {
+    let Some(device_request::Body::Register(body)) = &register.body else {
         panic!()
     };
     let count = device_request(
@@ -53,8 +57,8 @@ fn ready() -> (tempfile::TempDir, Machine, Instant) {
             .device_result(
                 reply(
                     &register,
-                    wire::device_reply::Body::Register(wire::DeviceRegisterReply {
-                        device: Some(wire::PublicDevice {
+                    device_reply::Body::Register(DeviceRegisterReply {
+                        device: Some(PublicDevice {
                             account_id: OWN.into(),
                             device_id: identity.pubkey_hex,
                             bundle: body.bundle.clone(),
@@ -69,9 +73,7 @@ fn ready() -> (tempfile::TempDir, Machine, Instant) {
         .device_result(
             reply(
                 &count,
-                wire::device_reply::Body::PrekeyCount(wire::DevicePrekeyCountReply {
-                    available: 32,
-                }),
+                device_reply::Body::PrekeyCount(DevicePrekeyCountReply { available: 32 }),
             ),
             now,
         )
@@ -85,16 +87,14 @@ fn ready() -> (tempfile::TempDir, Machine, Instant) {
         .unwrap();
     machine
         .delivery_result(
-            wire::ToDeviceResult {
+            ToDeviceResult {
                 request_id: request.request_id,
-                outcome: Some(wire::to_device_result::Outcome::Result(
-                    wire::ToDeviceReply {
-                        body: Some(wire::to_device_reply::Body::Pull(wire::ToDevicePullReply {
-                            messages: vec![],
-                            has_more: false,
-                        })),
-                    },
-                )),
+                outcome: Some(to_device_result::Outcome::Result(ToDeviceReply {
+                    body: Some(to_device_reply::Body::Pull(ToDevicePullReply {
+                        messages: vec![],
+                        has_more: false,
+                    })),
+                })),
             },
             now,
         )
@@ -112,7 +112,7 @@ fn empty_recipient_directory_fails_one_job_without_stopping_queue() {
     let result = machine.device_result(
         reply(
             &request,
-            wire::device_reply::Body::List(wire::DeviceListReply { devices: vec![] }),
+            device_reply::Body::List(DeviceListReply { devices: vec![] }),
         ),
         now,
     );
@@ -123,7 +123,7 @@ fn empty_recipient_directory_fails_one_job_without_stopping_queue() {
     let actions = result.unwrap();
     assert!(machine.is_ready());
     assert!(actions.iter().any(|action| matches!(action, Action::Failed { id, reason: proto::types::OlmSendFailure::NoDevices, .. } if id == &first)));
-    assert!(actions.iter().any(|a| matches!(a, Action::Request(Request::Device(r)) if matches!(&r.body, Some(wire::device_request::Body::List(_))))));
+    assert!(actions.iter().any(|a| matches!(a, Action::Request(Request::Device(r)) if matches!(&r.body, Some(device_request::Body::List(_))))));
 }
 
 #[test]
@@ -133,7 +133,7 @@ fn changed_identity_blocks_queued_and_new_sends_until_exact_explicit_trust() {
     let mut store =
         crypto::store::OlmStore::open(dir.path().join("recipient"), &identity, "fixture").unwrap();
     store.bind_account(PEER).unwrap();
-    let old = wire::PublicDevice {
+    let old = PublicDevice {
         account_id: PEER.into(),
         device_id: identity.pubkey_hex,
         bundle: Some(store.bundle()),
@@ -145,7 +145,7 @@ fn changed_identity_blocks_queued_and_new_sends_until_exact_explicit_trust() {
             .device_result(
                 reply(
                     &directory,
-                    wire::device_reply::Body::List(wire::DeviceListReply {
+                    device_reply::Body::List(DeviceListReply {
                         devices: vec![old.clone()],
                     }),
                 ),
@@ -157,7 +157,7 @@ fn changed_identity_blocks_queued_and_new_sends_until_exact_explicit_trust() {
         .device_result(
             reply(
                 &claim,
-                wire::device_reply::Body::ClaimPrekey(wire::DeviceClaimPrekeyReply {
+                device_reply::Body::ClaimPrekey(devices::DeviceClaimPrekeyReply {
                     device: Some(old.clone()),
                     prekey: Some(store.generate_prekeys(1).unwrap().remove(0)),
                 }),
@@ -181,16 +181,14 @@ fn changed_identity_blocks_queued_and_new_sends_until_exact_explicit_trust() {
         .unwrap();
     let actions = machine
         .delivery_result(
-            wire::ToDeviceResult {
+            ToDeviceResult {
                 request_id: send.request_id,
-                outcome: Some(wire::to_device_result::Outcome::Result(
-                    wire::ToDeviceReply {
-                        body: Some(wire::to_device_reply::Body::Send(wire::ToDeviceSendReply {
-                            delivery_id: uuid::Uuid::new_v4().to_string(),
-                            ordinal: "1".into(),
-                        })),
-                    },
-                )),
+                outcome: Some(to_device_result::Outcome::Result(ToDeviceReply {
+                    body: Some(to_device_reply::Body::Send(ToDeviceSendReply {
+                        delivery_id: uuid::Uuid::new_v4().to_string(),
+                        ordinal: "1".into(),
+                    })),
+                })),
             },
             now,
         )
@@ -206,7 +204,7 @@ fn changed_identity_blocks_queued_and_new_sends_until_exact_explicit_trust() {
         .device_result(
             reply(
                 &directory,
-                wire::device_reply::Body::List(wire::DeviceListReply {
+                device_reply::Body::List(DeviceListReply {
                     devices: vec![new.clone()],
                 }),
             ),

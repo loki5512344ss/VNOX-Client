@@ -6,7 +6,7 @@
 use super::{Action, Machine, Request};
 use crate::{
     crypto::{identity, store::OlmStore},
-    proto::{types::OlmSendFailure, wire},
+    proto::types::OlmSendFailure,
 };
 use std::time::{Duration, Instant};
 
@@ -16,16 +16,19 @@ mod transmission_contract;
 const OWN: &str = "11111111-1111-4111-8111-111111111111";
 const PEER: &str = "22222222-2222-4222-8222-222222222222";
 
-fn response(request: wire::DeviceRequest, body: wire::device_reply::Body) -> wire::DeviceResult {
-    wire::DeviceResult {
+fn response(
+    request: crate::proto::devices::DeviceRequest,
+    body: crate::proto::devices::device_reply::Body,
+) -> crate::proto::devices::DeviceResult {
+    crate::proto::devices::DeviceResult {
         request_id: request.request_id,
-        outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
-            body: Some(body),
-        })),
+        outcome: Some(crate::proto::devices::device_result::Outcome::Result(
+            crate::proto::devices::DeviceReply { body: Some(body) },
+        )),
     }
 }
 
-fn device(actions: Vec<Action>) -> wire::DeviceRequest {
+fn device(actions: Vec<Action>) -> crate::proto::devices::DeviceRequest {
     actions
         .into_iter()
         .find_map(|action| match action {
@@ -38,8 +41,8 @@ fn device(actions: Vec<Action>) -> wire::DeviceRequest {
 fn fixture() -> (
     tempfile::TempDir,
     Machine,
-    wire::PublicDevice,
-    wire::PublicPrekey,
+    crate::proto::devices::PublicDevice,
+    crate::proto::devices::PublicPrekey,
     Instant,
 ) {
     let directory = tempfile::tempdir().unwrap();
@@ -63,7 +66,7 @@ fn fixture() -> (
     )
     .unwrap();
     peer_store.bind_account(PEER).unwrap();
-    let peer = wire::PublicDevice {
+    let peer = crate::proto::devices::PublicDevice {
         account_id: PEER.into(),
         device_id: peer_identity.pubkey_hex,
         bundle: Some(peer_store.bundle()),
@@ -106,17 +109,21 @@ fn terminal_persistence_failure_keeps_active_directory_and_claim_jobs_identifiab
         machine
             .send(PEER, &ids[1], "queued original", 2, now)
             .unwrap();
-        let list = wire::device_reply::Body::List(wire::DeviceListReply {
-            devices: vec![peer.clone()],
-        });
+        let list = crate::proto::devices::device_reply::Body::List(
+            crate::proto::devices::DeviceListReply {
+                devices: vec![peer.clone()],
+            },
+        );
         let (request, body) = if stage == "ensure_session" {
             let request = device(machine.device_result(response(request, list), now).unwrap());
             (
                 request,
-                wire::device_reply::Body::ClaimPrekey(wire::DeviceClaimPrekeyReply {
-                    device: Some(peer),
-                    prekey: Some(prekey),
-                }),
+                crate::proto::devices::device_reply::Body::ClaimPrekey(
+                    crate::proto::devices::DeviceClaimPrekeyReply {
+                        device: Some(peer),
+                        prekey: Some(prekey),
+                    },
+                ),
             )
         } else {
             (request, list)
@@ -169,9 +176,9 @@ fn terminal_refill_failure_reports_queued_and_prepared_sends_before_stopping() {
         .device_result(
             response(
                 request,
-                wire::device_reply::Body::PrekeyCount(wire::DevicePrekeyCountReply {
-                    available: 0,
-                }),
+                crate::proto::devices::device_reply::Body::PrekeyCount(
+                    crate::proto::devices::DevicePrekeyCountReply { available: 0 },
+                ),
             ),
             now,
         )
@@ -247,9 +254,11 @@ fn terminal_final_transmission_check_retains_durable_and_queued_message_failures
         .device_result(
             response(
                 directory_request,
-                wire::device_reply::Body::List(wire::DeviceListReply {
-                    devices: vec![peer],
-                }),
+                crate::proto::devices::device_reply::Body::List(
+                    crate::proto::devices::DeviceListReply {
+                        devices: vec![peer],
+                    },
+                ),
             ),
             now,
         )
@@ -262,7 +271,7 @@ fn terminal_final_transmission_check_retains_durable_and_queued_message_failures
         })
         .expect("scheduler must produce the durable send before fault injection");
     assert!(
-        matches!(&request, Request::Delivery(request) if matches!(request.body, Some(wire::to_device_request::Body::Send(_))))
+        matches!(&request, Request::Delivery(request) if matches!(request.body, Some(crate::proto::devices::to_device_request::Body::Send(_))))
     );
     let snapshot = std::fs::read(directory.path().join("own/store")).unwrap();
     // The scheduler check already succeeded. Roll back only the final check's

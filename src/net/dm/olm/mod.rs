@@ -14,7 +14,6 @@ use crate::proto::types::{OlmDeliveryState, OlmSendFailure};
 use crate::{
     crypto::identity::Identity,
     crypto::store::{OlmMessage, OlmStore},
-    proto::wire,
 };
 use anyhow::{Result, ensure};
 
@@ -26,8 +25,8 @@ const REFILL: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone)]
 pub(crate) enum Request {
-    Device(wire::DeviceRequest),
-    Delivery(wire::ToDeviceRequest),
+    Device(crate::proto::devices::DeviceRequest),
+    Delivery(crate::proto::devices::ToDeviceRequest),
 }
 
 impl Request {
@@ -57,11 +56,11 @@ pub(crate) enum Action {
         state: OlmDeliveryState,
     },
     IdentityChanged {
-        expected: wire::PublicDevice,
-        replacement: wire::PublicDevice,
+        expected: crate::proto::devices::PublicDevice,
+        replacement: crate::proto::devices::PublicDevice,
     },
     TrustResult {
-        device: wire::PublicDevice,
+        device: crate::proto::devices::PublicDevice,
         accepted: bool,
     },
 }
@@ -76,7 +75,7 @@ struct Job {
 
 struct Fanout {
     job: Job,
-    peers: Vec<wire::PublicDevice>,
+    peers: Vec<crate::proto::devices::PublicDevice>,
     next: usize,
 }
 
@@ -85,16 +84,16 @@ enum Purpose {
     Count,
     Publish,
     Directory(Job),
-    Recover(wire::DeviceRequest),
+    Recover(crate::proto::devices::DeviceRequest),
     Claim {
-        peer: wire::PublicDevice,
+        peer: crate::proto::devices::PublicDevice,
         fanout: Option<Fanout>,
     },
     Send,
     Pull,
     Receive {
         account: String,
-        envelopes: Vec<wire::ToDeviceEnvelope>,
+        envelopes: Vec<crate::proto::devices::ToDeviceEnvelope>,
     },
     Ack,
 }
@@ -122,7 +121,13 @@ pub(crate) struct Machine {
     terminal_jobs: Vec<(String, String)>,
     next_poll: Instant,
     next_refill: Instant,
-    blocked: std::collections::HashMap<String, (wire::PublicDevice, wire::PublicDevice)>,
+    blocked: std::collections::HashMap<
+        String,
+        (
+            crate::proto::devices::PublicDevice,
+            crate::proto::devices::PublicDevice,
+        ),
+    >,
 }
 
 impl Machine {
@@ -164,9 +169,11 @@ impl Machine {
             "Olm lifecycle already started"
         );
         self.device(
-            wire::device_request::Body::Register(wire::DeviceRegister {
-                bundle: Some(self.store.bundle()),
-            }),
+            crate::proto::devices::device_request::Body::Register(
+                crate::proto::devices::DeviceRegister {
+                    bundle: Some(self.store.bundle()),
+                },
+            ),
             Purpose::Register,
         );
         self.tick(now)
@@ -216,7 +223,7 @@ mod terminal_tests;
 #[path = "../../../../tests/unit/olm/retention/tests/mod.rs"]
 mod retention_tests;
 
-fn valid_device(peer: &wire::PublicDevice, account: &str) -> bool {
+fn valid_device(peer: &crate::proto::devices::PublicDevice, account: &str) -> bool {
     peer.account_id == account
         && canonical_uuid(account)
         && peer.device_id.len() == 64

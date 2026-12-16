@@ -11,8 +11,8 @@ pub(crate) mod validation;
 /// Bind a user's confirmation to the exact old/new device keys they reviewed.
 pub(crate) fn trust_token(
     pair: &(
-        vnox_client::proto::wire::PublicDevice,
-        vnox_client::proto::wire::PublicDevice,
+        vnox_client::proto::devices::PublicDevice,
+        vnox_client::proto::devices::PublicDevice,
     ),
 ) -> String {
     use prost::Message;

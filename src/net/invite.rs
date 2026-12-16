@@ -2,14 +2,15 @@
 //!
 //! Contract: `docs/02-protocol/embedded-central.md`. A one-time 32-char hex invite code
 //! replaces the external Hub browser flow on nodes running embedded Central: the client
-//! sends `InviteBind` (0x0256) on a fresh TLS connection before HELLO/AUTH and receives
-//! `InviteResult` (0x0257) with an account id and a fresh Central account proof, which is
-//! then used as the admission proof for the normal AUTH. External-Hub admission stays the
-//! default; invite mode is only offered when the node advertises `embedded_central`.
+//! sends `BindInvite` in a LNEx v5 `ClientFrame` on a fresh TLS connection before HELLO/AUTH
+//! and receives `BindInviteResult` (or top-level `Error`) with an account id and a fresh
+//! Central account proof, which is then used as the admission proof for the normal AUTH.
+//! External-Hub admission stays the default; invite mode is only offered when the node
+//! advertises `embedded_central`.
 use crate::crypto::identity::Identity;
 use crate::net::trust::TrustStore;
-use crate::proto::payloads::{ErrorPayload, PID_ERROR, PID_INVITE_BIND, PID_INVITE_RESULT};
-use crate::proto::{framing, v5, wire};
+use crate::proto::v5::{self, BindInvite, ClientFrame, ServerFrame, client_frame, server_frame};
+use crate::proto::{error as v5_error, framing};
 use crate::util::encoding::hex;
 use anyhow::{Context, Result, anyhow, ensure};
 use serde::{Deserialize, Serialize};
@@ -30,7 +31,7 @@ pub fn normalize_code(input: &str) -> Result<String> {
     Ok(code)
 }
 
-/// User-facing classification of a rejected `InviteBind`. The UI maps these to translations.
+/// User-facing classification of a rejected `BindInvite`. The UI maps these to translations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InviteFailure {
     /// The node does not run embedded Central; use the external Hub flow instead.
@@ -48,27 +49,16 @@ pub enum InviteFailure {
 }
 
 impl InviteFailure {
-    /// Classify a gateway `Phase1Error` (or generic `Error`) by code and message text.
-    pub fn classify(code: i32, message: &str) -> Self {
-        let lower = message.to_ascii_lowercase();
-        if lower.contains("not enabled") {
-            return Self::NotEnabled;
+    /// Classify a top-level v5 `Error` by its code; the message is never parsed.
+    pub fn classify(code: v5::ErrorCode, message: &str) -> Self {
+        match code {
+            v5::ErrorCode::NotSupported => Self::NotEnabled,
+            v5::ErrorCode::RateLimited => Self::RateLimited,
+            v5::ErrorCode::InvalidRequest => Self::InvalidCode,
+            v5::ErrorCode::Conflict => Self::Used,
+            v5::ErrorCode::NotFound => Self::Expired,
+            _ => Self::Other(message.to_string()),
         }
-        if wire::Phase1ErrorCode::try_from(code) == Ok(wire::Phase1ErrorCode::RateLimited)
-            || lower.contains("rate")
-        {
-            return Self::RateLimited;
-        }
-        if lower.contains("expired") {
-            return Self::Expired;
-        }
-        if lower.contains("used") {
-            return Self::Used;
-        }
-        if lower.contains("invalid") {
-            return Self::InvalidCode;
-        }
-        Self::Other(message.to_string())
     }
 }
 
@@ -85,7 +75,7 @@ impl std::error::Error for InviteRejected {}
 /// Everything that can go wrong during an invite bind, structured for the UI.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum InviteError {
-    /// The node answered InviteResult with an error outcome.
+    /// The node answered the bind with an error outcome.
     Rejected(InviteFailure),
     /// Transport, framing or proof-shape failure before a verdict was reached.
     Transport(String),
@@ -119,13 +109,12 @@ pub fn parse_proof_envelope(proof: &[u8]) -> Result<ProofEnvelope> {
     Ok(envelope)
 }
 
-/// Decode an `InviteResult` payload into either an outcome or a classified failure.
+/// Decode a `BindInvite` response frame into an outcome or classified failure.
 pub fn handle_invite_result(
-    payload: &[u8],
+    frame: &ServerFrame,
 ) -> Result<std::result::Result<InviteOutcome, InviteFailure>> {
-    let result: wire::InviteResult = wire::decode(payload)?;
-    match result.outcome {
-        Some(wire::invite_result::Outcome::Result(reply)) => {
+    match frame.body.as_ref() {
+        Some(server_frame::Body::BindInviteResult(reply)) => {
             ensure!(
                 !reply.account_id.is_empty(),
                 "invite reply without account id"
@@ -133,18 +122,21 @@ pub fn handle_invite_result(
             parse_proof_envelope(&reply.account_proof)
                 .map_err(|e| anyhow!("invalid account proof in invite reply: {e}"))?;
             Ok(Ok(InviteOutcome {
-                account_id: reply.account_id,
-                account_proof: reply.account_proof,
+                account_id: reply.account_id.clone(),
+                account_proof: reply.account_proof.clone(),
             }))
         }
-        Some(wire::invite_result::Outcome::Error(error)) => {
-            Ok(Err(InviteFailure::classify(error.code, &error.message)))
-        }
-        None => Err(anyhow!("InviteResult without outcome")),
+        Some(server_frame::Body::Error(error)) => Ok(Err(InviteFailure::classify(
+            v5_error::code(error),
+            &error.message,
+        ))),
+        _ => Err(anyhow!(
+            "InviteBind response without BindInviteResult or Error"
+        )),
     }
 }
 
-/// Send `InviteBind` on an established TLS stream (pre-auth) and await `InviteResult`.
+/// Send `BindInvite` on an established TLS stream (pre-auth) and await its response.
 pub async fn bind(
     stream: &mut (impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin),
     identity: &Identity,
@@ -155,37 +147,34 @@ pub async fn bind(
     let key = identity
         .verifying_key()
         .ok_or_else(|| anyhow!("local identity has no public key"))?;
-    let request = wire::InviteBind {
-        code,
-        device_public_key: key.to_bytes().to_vec(),
-    };
-    framing::write(stream, PID_INVITE_BIND, seq, &wire::encode(&request)?).await?;
-    let packet = framing::read(stream).await?;
-    match packet.packet_id {
-        PID_INVITE_RESULT => match handle_invite_result(&packet.payload)? {
-            Ok(outcome) => {
-                crate::net::handshake::validate_supplied_proof(identity, &outcome.account_proof)
-                    .map_err(|_| {
-                        InviteRejected(InviteFailure::Other(
-                            "account proof does not match this device".into(),
-                        ))
-                    })?;
-                Ok(outcome)
-            }
-            Err(rejected) => Err(InviteRejected(rejected).into()),
+    let request_id = framing::next_request_id(seq)?;
+    framing::send_client_frame(
+        stream,
+        &ClientFrame {
+            request_id,
+            body: Some(client_frame::Body::BindInvite(BindInvite {
+                code,
+                device_public_key: key.to_bytes().to_vec(),
+            })),
         },
-        PID_ERROR => {
-            let error: ErrorPayload = wire::decode(&packet.payload)?;
-            let code = v5::codes::error_code_or_internal(error.code as i32);
-            let failure = match code {
-                v5::ErrorCode::RateLimited => InviteFailure::RateLimited,
-                v5::ErrorCode::NotSupported => InviteFailure::NotEnabled,
-                v5::ErrorCode::InvalidRequest => InviteFailure::InvalidCode,
-                _ => InviteFailure::Other(error.message),
-            };
-            Err(InviteRejected(failure).into())
+    )
+    .await?;
+    let frame = framing::read_server_frame(stream).await?;
+    ensure!(
+        frame.request_id == request_id,
+        "InviteBind response request_id mismatch"
+    );
+    match handle_invite_result(&frame)? {
+        Ok(outcome) => {
+            crate::net::handshake::validate_supplied_proof(identity, &outcome.account_proof)
+                .map_err(|_| {
+                    InviteRejected(InviteFailure::Other(
+                        "account proof does not match this device".into(),
+                    ))
+                })?;
+            Ok(outcome)
         }
-        other => Err(anyhow!("expected InviteResult, got 0x{other:04X}")),
+        Err(rejected) => Err(InviteRejected(rejected).into()),
     }
 }
 

@@ -118,7 +118,7 @@ fn every_error_code_roundtrips_and_legacy_mappings_stay_complete() {
     ] {
         assert_eq!(v5::codes::error_code_or_internal(code as i32), code);
     }
-    assert_eq!(v5::codes::from_phase1(11), ErrorCode::Internal);
+    assert_eq!(v5::codes::from_storage_error(11), ErrorCode::Internal);
     assert_eq!(v5::codes::from_v4_u32(0x01), ErrorCode::UnsupportedVersion);
     assert_eq!(v5::codes::from_v4_u32(0x04), ErrorCode::Forbidden);
     assert_eq!(v5::codes::from_v4_u32(0x05), ErrorCode::NotFound);

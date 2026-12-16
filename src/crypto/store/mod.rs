@@ -3,7 +3,6 @@
 //! Directory key pinning is TOFU within this store, not SAS or cross-signing.
 
 use super::disk::Disk;
-use crate::proto::wire;
 use state::{clock::Clock, records::Snapshot};
 
 mod inbound;
@@ -28,13 +27,13 @@ const MAX_RECORDS: usize = 50_000;
 pub struct OlmStore {
     disk: Disk,
     state: Snapshot,
-    bundle: wire::DeviceBundle,
+    bundle: crate::proto::devices::DeviceBundle,
     clock: Clock,
 }
 
 impl OlmStore {
     /// The immutable public Olm identity bundle (not AUTH keys/private pickles).
-    pub fn bundle(&self) -> wire::DeviceBundle {
+    pub fn bundle(&self) -> crate::proto::devices::DeviceBundle {
         self.bundle.clone()
     }
 

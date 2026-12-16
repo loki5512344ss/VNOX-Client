@@ -5,11 +5,12 @@ fn publish_application_error_abandons_the_non_idempotent_attempt() {
     let original = publishing(&mut machine, &device_id, now);
     machine
         .device_result(
-            wire::DeviceResult {
+            crate::proto::devices::DeviceResult {
                 request_id: original.request_id.clone(),
-                outcome: Some(wire::device_result::Outcome::Error(wire::Phase1Error {
-                    code: wire::Phase1ErrorCode::Internal as i32,
+                outcome: Some(crate::proto::devices::device_result::Outcome::Error(crate::proto::v5::Error {
+                    code: crate::proto::v5::ErrorCode::Internal as i32,
                     message: "storage unavailable".into(),
+                    ..Default::default()
                 })),
             },
             now,
@@ -20,7 +21,7 @@ fn publish_application_error_abandons_the_non_idempotent_attempt() {
             assert_ne!(request.request_id, original.request_id);
             assert!(!matches!(
                 request.body,
-                Some(wire::device_request::Body::PublishPrekeys(_))
+                Some(crate::proto::devices::device_request::Body::PublishPrekeys(_))
             ));
         }
     }
@@ -38,11 +39,12 @@ fn fatal_gateway_error_explicitly_revokes_olm_readiness() {
     );
     let actions = machine
         .device_result(
-            wire::DeviceResult {
+            crate::proto::devices::DeviceResult {
                 request_id: count.request_id,
-                outcome: Some(wire::device_result::Outcome::Error(wire::Phase1Error {
-                    code: wire::Phase1ErrorCode::CapabilityRequired as i32,
+                outcome: Some(crate::proto::devices::device_result::Outcome::Error(crate::proto::v5::Error {
+                    code: crate::proto::v5::ErrorCode::CapabilityRequired as i32,
                     message: "unsupported".into(),
+                    ..Default::default()
                 })),
             },
             now,
@@ -77,7 +79,7 @@ fn restart_drains_a_second_bounded_window_of_durable_sends() {
     )
     .unwrap();
     recipient.bind_account(peer_account).unwrap();
-    let peer = wire::PublicDevice {
+    let peer = crate::proto::devices::PublicDevice {
         account_id: peer_account.into(),
         device_id: other.pubkey_hex,
         bundle: Some(recipient.bundle()),
@@ -117,16 +119,16 @@ fn restart_drains_a_second_bounded_window_of_durable_sends() {
             Request::Device(request) => {
                 assert!(matches!(
                     request.body,
-                    Some(wire::device_request::Body::PrekeyCount(_))
+                    Some(crate::proto::devices::device_request::Body::PrekeyCount(_))
                 ));
                 machine
                     .device_result(
-                        wire::DeviceResult {
+                        crate::proto::devices::DeviceResult {
                             request_id: request.request_id,
-                            outcome: Some(wire::device_result::Outcome::Result(
-                                wire::DeviceReply {
-                                    body: Some(wire::device_reply::Body::PrekeyCount(
-                                        wire::DevicePrekeyCountReply { available: 32 },
+                            outcome: Some(crate::proto::devices::device_result::Outcome::Result(
+                                crate::proto::devices::DeviceReply {
+                                    body: Some(crate::proto::devices::device_reply::Body::PrekeyCount(
+                                        crate::proto::devices::DevicePrekeyCountReply { available: 32 },
                                     )),
                                 },
                             )),
@@ -137,18 +139,18 @@ fn restart_drains_a_second_bounded_window_of_durable_sends() {
             }
             Request::Delivery(request) => {
                 let body = match request.body.unwrap() {
-                    wire::to_device_request::Body::Send(_) => {
+                    crate::proto::devices::to_device_request::Body::Send(_) => {
                         assert!(
                             sent.insert(request.request_id.clone()),
                             "duplicate scheduling in one recovery pass"
                         );
-                        wire::to_device_reply::Body::Send(wire::ToDeviceSendReply {
+                        crate::proto::devices::to_device_reply::Body::Send(crate::proto::devices::ToDeviceSendReply {
                             delivery_id: uuid::Uuid::new_v4().to_string(),
                             ordinal: "1".into(),
                         })
                     }
-                    wire::to_device_request::Body::Pull(_) => {
-                        wire::to_device_reply::Body::Pull(wire::ToDevicePullReply {
+                    crate::proto::devices::to_device_request::Body::Pull(_) => {
+                        crate::proto::devices::to_device_reply::Body::Pull(crate::proto::devices::ToDevicePullReply {
                             messages: vec![],
                             has_more: false,
                         })
@@ -157,10 +159,10 @@ fn restart_drains_a_second_bounded_window_of_durable_sends() {
                 };
                 machine
                     .delivery_result(
-                        wire::ToDeviceResult {
+                        crate::proto::devices::ToDeviceResult {
                             request_id: request.request_id,
-                            outcome: Some(wire::to_device_result::Outcome::Result(
-                                wire::ToDeviceReply { body: Some(body) },
+                            outcome: Some(crate::proto::devices::to_device_result::Outcome::Result(
+                                crate::proto::devices::ToDeviceReply { body: Some(body) },
                             )),
                         },
                         now,

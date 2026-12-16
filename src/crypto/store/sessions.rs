@@ -3,7 +3,6 @@
 use super::state::clock::eligible;
 use super::state::records::{Claim, Peer, Snapshot, copy, curve, uuid};
 use super::{MAX_PEERS, MAX_PRIVATE_PREKEYS, OlmStore};
-use crate::proto::wire;
 use anyhow::{Context, Result, anyhow, ensure};
 use vodozemac::olm::{Account, SessionConfig};
 
@@ -24,7 +23,10 @@ impl OlmStore {
     /// Generate fresh, monotonically numbered prekeys and reserve them durably.
     /// They are marked published before return: uncertain uploads must never reuse
     /// this batch. Refill errors rather than evicting undelivered private keys.
-    pub fn generate_prekeys(&mut self, count: usize) -> Result<Vec<wire::PublicPrekey>> {
+    pub fn generate_prekeys(
+        &mut self,
+        count: usize,
+    ) -> Result<Vec<crate::proto::devices::PublicPrekey>> {
         self.bound()?;
         ensure!(
             (1..=100).contains(&count),
@@ -50,7 +52,7 @@ impl OlmStore {
                 candidate.next_prekey <= i64::MAX as u64,
                 "prekey counter exhausted"
             );
-            keys.push(wire::PublicPrekey {
+            keys.push(crate::proto::devices::PublicPrekey {
                 key_id: candidate.next_prekey.to_string(),
                 key: key.as_bytes().to_vec(),
             });
@@ -67,7 +69,10 @@ impl OlmStore {
 
     /// Durably create/reuse a claim before sending it to the gateway.
     /// An expired uncertain claim is retained and requires explicit recovery.
-    pub fn pending_claim(&mut self, peer: &wire::PublicDevice) -> Result<wire::DeviceRequest> {
+    pub fn pending_claim(
+        &mut self,
+        peer: &crate::proto::devices::PublicDevice,
+    ) -> Result<crate::proto::devices::DeviceRequest> {
         self.bound()?;
         self.check_peer(peer)?;
         ensure!(
@@ -83,10 +88,10 @@ impl OlmStore {
         let mut candidate = self.candidate()?;
         pin(&mut candidate, peer)?;
         ensure!(candidate.claims.len() < MAX_PEERS, "claim capacity reached");
-        let request = wire::DeviceRequest {
-            request_id: uuid::Uuid::new_v4().to_string(),
-            body: Some(wire::device_request::Body::ClaimPrekey(
-                wire::DeviceClaimPrekey {
+        let request = crate::proto::devices::DeviceRequest {
+            request_id: crate::proto::devices::new_request_id(),
+            body: Some(crate::proto::devices::device_request::Body::ClaimPrekey(
+                crate::proto::devices::DeviceClaimPrekey {
                     account_id: peer.account_id.clone(),
                     device_id: peer.device_id.clone(),
                 },
@@ -102,7 +107,7 @@ impl OlmStore {
     }
 
     /// Pending exact claim requests within the server's seven-day retry window.
-    pub fn claims(&self) -> Vec<wire::DeviceRequest> {
+    pub fn claims(&self) -> Vec<crate::proto::devices::DeviceRequest> {
         let Ok(now) = self.retry_checkpoint() else {
             return Vec::new();
         };
@@ -118,8 +123,8 @@ impl OlmStore {
     /// Existing sessions/pinned identities cannot be silently replaced.
     pub fn ensure_session(
         &mut self,
-        peer: &wire::PublicDevice,
-        prekey: Option<&wire::PublicPrekey>,
+        peer: &crate::proto::devices::PublicDevice,
+        prekey: Option<&crate::proto::devices::PublicPrekey>,
     ) -> Result<()> {
         self.bound()?;
         self.check_peer(peer)?;
@@ -174,7 +179,7 @@ impl OlmStore {
             })
     }
 
-    pub(super) fn check_peer(&self, peer: &wire::PublicDevice) -> Result<()> {
+    pub(super) fn check_peer(&self, peer: &crate::proto::devices::PublicDevice) -> Result<()> {
         validate_peer(peer)?;
         if let Some(existing) = self
             .state
@@ -200,7 +205,7 @@ impl OlmStore {
 
 pub(in crate::crypto::store) fn pin(
     state: &mut Snapshot,
-    peer: &wire::PublicDevice,
+    peer: &crate::proto::devices::PublicDevice,
 ) -> Result<usize> {
     if let Some(index) = state
         .peers
@@ -221,7 +226,9 @@ pub(in crate::crypto::store) fn pin(
     Ok(state.peers.len() - 1)
 }
 
-pub(in crate::crypto::store) fn validate_peer(peer: &wire::PublicDevice) -> Result<()> {
+pub(in crate::crypto::store) fn validate_peer(
+    peer: &crate::proto::devices::PublicDevice,
+) -> Result<()> {
     uuid(&peer.account_id)?;
     ensure!(
         peer.device_id.len() == 64
@@ -243,6 +250,9 @@ pub(in crate::crypto::store) fn validate_peer(peer: &wire::PublicDevice) -> Resu
     Ok(())
 }
 
-pub(in crate::crypto::store) fn same_peer(a: &wire::PublicDevice, b: &wire::PublicDevice) -> bool {
+pub(in crate::crypto::store) fn same_peer(
+    a: &crate::proto::devices::PublicDevice,
+    b: &crate::proto::devices::PublicDevice,
+) -> bool {
     a.account_id == b.account_id && a.device_id == b.device_id
 }

@@ -1,14 +1,13 @@
 //! Message-scoped failures and explicit identity replacement.
 use super::{
     Action, Job, MAX_DEVICES, Machine, OlmDeliveryState, OlmSendFailure, Purpose, Result, VecDeque,
-    wire,
 };
 
 impl Machine {
     pub(super) fn directory_failure(
         &mut self,
         job: &Job,
-        peers: &[wire::PublicDevice],
+        peers: &[crate::proto::devices::PublicDevice],
         actions: &mut Vec<Action>,
     ) -> Result<bool> {
         let reason = if peers.is_empty() {
@@ -97,7 +96,7 @@ impl Machine {
 
     pub(super) fn observe_identity(
         &mut self,
-        peer: &wire::PublicDevice,
+        peer: &crate::proto::devices::PublicDevice,
         actions: &mut Vec<Action>,
     ) -> bool {
         let Some(expected) = self.store.identity_change(peer) else {
@@ -125,8 +124,8 @@ impl Machine {
 
     pub(crate) fn trust_device(
         &mut self,
-        expected: &wire::PublicDevice,
-        replacement: &wire::PublicDevice,
+        expected: &crate::proto::devices::PublicDevice,
+        replacement: &crate::proto::devices::PublicDevice,
     ) -> Vec<Action> {
         let observed = self.blocked.get(&replacement.device_id)
             == Some(&(expected.clone(), replacement.clone()));

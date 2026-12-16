@@ -2,7 +2,6 @@ use crate::crypto::identity;
 use crate::olm_store::Action;
 use crate::olm_store::Machine;
 use crate::olm_store::Request;
-use crate::proto::wire;
 use std::time::{Duration, Instant};
 
 const OWN: &str = "ef47d733-2f39-43ac-afd7-687491c697d3";
@@ -21,21 +20,21 @@ fn request(actions: &[Action]) -> Request {
         .unwrap()
 }
 
-fn device_reply(request_id: String, body: wire::device_reply::Body) -> wire::DeviceResult {
-    wire::DeviceResult {
+fn device_reply(request_id: String, body: crate::proto::devices::device_reply::Body) -> crate::proto::devices::DeviceResult {
+    crate::proto::devices::DeviceResult {
         request_id,
-        outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
+        outcome: Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
             body: Some(body),
         })),
     }
 }
 
-fn pull_reply(request_id: String, messages: Vec<wire::ToDeviceEnvelope>) -> wire::ToDeviceResult {
-    wire::ToDeviceResult {
+fn pull_reply(request_id: String, messages: Vec<crate::proto::devices::ToDeviceEnvelope>) -> crate::proto::devices::ToDeviceResult {
+    crate::proto::devices::ToDeviceResult {
         request_id,
-        outcome: Some(wire::to_device_result::Outcome::Result(
-            wire::ToDeviceReply {
-                body: Some(wire::to_device_reply::Body::Pull(wire::ToDevicePullReply {
+        outcome: Some(crate::proto::devices::to_device_result::Outcome::Result(
+            crate::proto::devices::ToDeviceReply {
+                body: Some(crate::proto::devices::to_device_reply::Body::Pull(crate::proto::devices::ToDevicePullReply {
                     messages,
                     has_more: false,
                 })),
@@ -47,8 +46,8 @@ fn pull_reply(request_id: String, messages: Vec<wire::ToDeviceEnvelope>) -> wire
 struct Fixture {
     _directory: tempfile::TempDir,
     machine: Machine,
-    sender: wire::PublicDevice,
-    envelope: wire::ToDeviceEnvelope,
+    sender: crate::proto::devices::PublicDevice,
+    envelope: crate::proto::devices::ToDeviceEnvelope,
     pull_id: String,
     now: Instant,
 }
@@ -63,10 +62,10 @@ impl Fixture {
         let Request::Device(register) = request(&machine.start(now).unwrap()) else {
             panic!("register")
         };
-        let Some(wire::device_request::Body::Register(body)) = register.body else {
+        let Some(crate::proto::devices::device_request::Body::Register(body)) = register.body else {
             panic!("register")
         };
-        let own = wire::PublicDevice {
+        let own = crate::proto::devices::PublicDevice {
             account_id: OWN.into(),
             device_id: identity.pubkey_hex,
             bundle: body.bundle,
@@ -76,7 +75,7 @@ impl Fixture {
                 .device_result(
                     device_reply(
                         register.request_id,
-                        wire::device_reply::Body::Register(wire::DeviceRegisterReply {
+                        crate::proto::devices::device_reply::Body::Register(crate::proto::devices::DeviceRegisterReply {
                             device: Some(own.clone()),
                         }),
                     ),
@@ -91,7 +90,7 @@ impl Fixture {
                 .device_result(
                     device_reply(
                         count.request_id,
-                        wire::device_reply::Body::PrekeyCount(wire::DevicePrekeyCountReply {
+                        crate::proto::devices::device_reply::Body::PrekeyCount(crate::proto::devices::DevicePrekeyCountReply {
                             available: 0,
                         }),
                     ),
@@ -101,7 +100,7 @@ impl Fixture {
         ) else {
             panic!("publish")
         };
-        let Some(wire::device_request::Body::PublishPrekeys(keys)) = publish.body else {
+        let Some(crate::proto::devices::device_request::Body::PublishPrekeys(keys)) = publish.body else {
             panic!("publish")
         };
         let Request::Delivery(pull) = request(
@@ -109,7 +108,7 @@ impl Fixture {
                 .device_result(
                     device_reply(
                         publish.request_id,
-                        wire::device_reply::Body::PublishPrekeys(wire::DevicePublishPrekeysReply {
+                        crate::proto::devices::device_reply::Body::PublishPrekeys(crate::proto::devices::DevicePublishPrekeysReply {
                             available: 32,
                         }),
                     ),
@@ -127,7 +126,7 @@ impl Fixture {
         .unwrap();
         sender.bind_account(SENDER).unwrap();
         sender.ensure_session(&own, keys.prekeys.first()).unwrap();
-        let peer = wire::PublicDevice {
+        let peer = crate::proto::devices::PublicDevice {
             account_id: SENDER.into(),
             device_id: sender_identity.pubkey_hex,
             bundle: Some(sender.bundle()),
@@ -141,10 +140,10 @@ impl Fixture {
                 123,
             )
             .unwrap();
-        let Some(wire::to_device_request::Body::Send(body)) = send.body else {
+        let Some(crate::proto::devices::to_device_request::Body::Send(body)) = send.body else {
             panic!("send")
         };
-        let envelope = wire::ToDeviceEnvelope {
+        let envelope = crate::proto::devices::ToDeviceEnvelope {
             delivery_id: uuid::Uuid::new_v4().to_string(),
             ordinal: "1".into(),
             sender_account_id: SENDER.into(),
@@ -164,7 +163,7 @@ impl Fixture {
         }
     }
 
-    fn deliver(&mut self, envelope: wire::ToDeviceEnvelope) -> Vec<Action> {
+    fn deliver(&mut self, envelope: crate::proto::devices::ToDeviceEnvelope) -> Vec<Action> {
         let actions = self
             .machine
             .delivery_result(pull_reply(self.pull_id.clone(), vec![envelope]), self.now)
@@ -176,7 +175,7 @@ impl Fixture {
             .device_result(
                 device_reply(
                     directory.request_id,
-                    wire::device_reply::Body::List(wire::DeviceListReply {
+                    crate::proto::devices::device_reply::Body::List(crate::proto::devices::DeviceListReply {
                         devices: vec![self.sender.clone()],
                     }),
                 ),
@@ -201,16 +200,16 @@ fn authenticated_message_is_committed_before_ack_and_redelivery_is_safe() {
         panic!("ACK")
     };
     assert!(
-        matches!(ack.body,Some(wire::to_device_request::Body::Ack(ref body)) if body.delivery_ids == vec![fixture.envelope.delivery_id.clone()])
+        matches!(ack.body,Some(crate::proto::devices::to_device_request::Body::Ack(ref body)) if body.delivery_ids == vec![fixture.envelope.delivery_id.clone()])
     );
     fixture
         .machine
         .delivery_result(
-            wire::ToDeviceResult {
+            crate::proto::devices::ToDeviceResult {
                 request_id: ack.request_id,
-                outcome: Some(wire::to_device_result::Outcome::Result(
-                    wire::ToDeviceReply {
-                        body: Some(wire::to_device_reply::Body::Ack(wire::ToDeviceAckReply {
+                outcome: Some(crate::proto::devices::to_device_result::Outcome::Result(
+                    crate::proto::devices::ToDeviceReply {
+                        body: Some(crate::proto::devices::to_device_reply::Body::Ack(crate::proto::devices::ToDeviceAckReply {
                             removed: 1,
                         })),
                     },
@@ -232,8 +231,8 @@ fn authenticated_message_is_committed_before_ack_and_redelivery_is_safe() {
     );
     assert!(matches!(
         request(&actions),
-        Request::Delivery(wire::ToDeviceRequest {
-            body: Some(wire::to_device_request::Body::Ack(_)),
+        Request::Delivery(crate::proto::devices::ToDeviceRequest {
+            body: Some(crate::proto::devices::to_device_request::Body::Ack(_)),
             ..
         })
     ));
@@ -252,8 +251,8 @@ fn failed_authentication_never_acks_and_backs_off_polling() {
     );
     assert!(!actions.iter().any(|action| matches!(
         action,
-        Action::Request(Request::Delivery(wire::ToDeviceRequest {
-            body: Some(wire::to_device_request::Body::Ack(_)),
+        Action::Request(Request::Delivery(crate::proto::devices::ToDeviceRequest {
+            body: Some(crate::proto::devices::to_device_request::Body::Ack(_)),
             ..
         }))
     )));
@@ -263,8 +262,8 @@ fn failed_authentication_never_acks_and_backs_off_polling() {
         .unwrap();
     assert!(!actions.iter().any(|action| matches!(
         action,
-        Action::Request(Request::Delivery(wire::ToDeviceRequest {
-            body: Some(wire::to_device_request::Body::Pull(_)),
+        Action::Request(Request::Delivery(crate::proto::devices::ToDeviceRequest {
+            body: Some(crate::proto::devices::to_device_request::Body::Pull(_)),
             ..
         }))
     )));

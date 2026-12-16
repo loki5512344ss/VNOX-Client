@@ -18,6 +18,8 @@ pub struct RawPacket {
     pub request_id: u64,
     /// Present when the frame carried a typed v5 `Error` body.
     pub error: Option<v5::Error>,
+    /// Present when the frame carried a migrated typed v5 response body.
+    pub typed: Option<server_frame::Body>,
 }
 
 /// Allocate the next nonzero request id for this connection (counter starts at 1).
@@ -106,6 +108,7 @@ pub fn decode_frame(bytes: &[u8]) -> Result<RawPacket> {
         payload: legacy.payload,
         request_id: frame.request_id,
         error: None,
+        typed: None,
     })
 }
 
@@ -135,6 +138,7 @@ fn server_frame_to_packet(frame: ServerFrame) -> Result<RawPacket> {
                 payload: legacy.payload,
                 request_id,
                 error: None,
+                typed: None,
             })
         }
         Some(server_frame::Body::Pong(pong)) => Ok(RawPacket {
@@ -144,6 +148,7 @@ fn server_frame_to_packet(frame: ServerFrame) -> Result<RawPacket> {
             })?,
             request_id,
             error: None,
+            typed: None,
         }),
         Some(server_frame::Body::Error(error)) => {
             let normalized = v5_error::normalize(&error);
@@ -156,6 +161,34 @@ fn server_frame_to_packet(frame: ServerFrame) -> Result<RawPacket> {
                 payload,
                 request_id,
                 error: Some(normalized),
+                typed: None,
+            })
+        }
+        Some(
+            body @ (server_frame::Body::RegisterDeviceResult(_)
+            | server_frame::Body::ListDevicesResult(_)
+            | server_frame::Body::PublishPrekeysResult(_)
+            | server_frame::Body::ClaimPrekeyResult(_)
+            | server_frame::Body::CountPrekeysResult(_)
+            | server_frame::Body::SendToDeviceResult(_)
+            | server_frame::Body::PullToDeviceResult(_)
+            | server_frame::Body::AckToDeviceResult(_)
+            | server_frame::Body::PutBlobResult(_)
+            | server_frame::Body::GetBlobResult(_)
+            | server_frame::Body::DeleteBlobResult(_)
+            | server_frame::Body::BindInviteResult(_)
+            | server_frame::Body::MediaSession(_)),
+        ) => {
+            anyhow::ensure!(
+                body.encoded_len() <= 1_048_576,
+                "device response exceeds byte limit"
+            );
+            Ok(RawPacket {
+                packet_id: 0,
+                payload: Vec::new(),
+                request_id,
+                error: None,
+                typed: Some(body),
             })
         }
         Some(server_frame::Body::ServerHello(_)) | Some(server_frame::Body::Session(_)) => {

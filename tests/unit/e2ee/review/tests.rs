@@ -11,8 +11,8 @@ const ALICE: &str = "00000000-0000-4000-8000-000000000001";
 const BOB: &str = "00000000-0000-4000-8000-000000000002";
 const ID: &str = "00000000-0000-4000-8000-000000000003";
 
-fn device(store: &OlmStore, account: &str) -> wire::PublicDevice {
-    wire::PublicDevice {
+fn device(store: &OlmStore, account: &str) -> crate::proto::devices::PublicDevice {
+    crate::proto::devices::PublicDevice {
         account_id: account.into(),
         device_id: store.state.device_id.clone(),
         bundle: Some(store.bundle()),
@@ -78,10 +78,10 @@ fn post_rename_inbox_cannot_ack_duplicate_until_recovery_barrier_succeeds() -> R
     let sender = device(&alice, ALICE);
     alice.ensure_session(&peer, bob.generate_prekeys(1)?.first())?;
     let request = alice.prepare(ALICE, &peer, ID, "ambiguous inbox", 123)?;
-    let Some(wire::to_device_request::Body::Send(send)) = request.body else {
+    let Some(crate::proto::devices::to_device_request::Body::Send(send)) = request.body else {
         panic!("send required")
     };
-    let envelope = wire::ToDeviceEnvelope {
+    let envelope = crate::proto::devices::ToDeviceEnvelope {
         delivery_id: uuid::Uuid::new_v4().to_string(),
         sender_account_id: ALICE.into(),
         sender_device_id: sender.device_id.clone(),
@@ -136,7 +136,7 @@ fn retry_store(
     dir: &Path,
     identity: &Identity,
     wall: i64,
-) -> Result<(OlmStore, wire::PublicDevice)> {
+) -> Result<(OlmStore, crate::proto::devices::PublicDevice)> {
     let disk = Disk::open(&dir.join("alice/store"), identity, "gateway")?;
     let mut store = OlmStore::open_clock(disk, identity, test_clock(wall, 0))?;
     store.bind_account(ALICE)?;

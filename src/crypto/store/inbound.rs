@@ -3,7 +3,6 @@
 use super::sessions::pin;
 use super::state::records::{Delivery, Payload, copy, curve, same_logical, uuid};
 use super::{ALGORITHM, MAX_RECORDS, MAX_SESSIONS, OlmMessage, OlmStore};
-use crate::proto::wire;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use sha2::{Digest, Sha256};
 use vodozemac::olm::{Account, OlmMessage as CipherMessage, Session, SessionConfig};
@@ -15,8 +14,8 @@ impl OlmStore {
     pub fn receive(
         &mut self,
         own_account: &str,
-        envelope: &wire::ToDeviceEnvelope,
-        peer: &wire::PublicDevice,
+        envelope: &crate::proto::devices::ToDeviceEnvelope,
+        peer: &crate::proto::devices::PublicDevice,
     ) -> Result<Option<OlmMessage>> {
         ensure!(
             self.bound()? == own_account,

@@ -1,11 +1,9 @@
-use super::{
-    Action, Instant, Machine, POLL, Purpose, Request, Result, canonical_uuid, ensure, wire,
-};
+use super::{Action, Instant, Machine, POLL, Purpose, Request, Result, canonical_uuid, ensure};
 
 impl Machine {
     pub(crate) fn delivery_result(
         &mut self,
-        response: wire::ToDeviceResult,
+        response: crate::proto::devices::ToDeviceResult,
         now: Instant,
     ) -> Result<Vec<Action>> {
         let pending = self
@@ -18,18 +16,25 @@ impl Machine {
             "delivery reply correlation mismatch"
         );
         let result = match response.outcome {
-            Some(wire::to_device_result::Outcome::Error(error)) => {
+            Some(crate::proto::devices::to_device_result::Outcome::Error(error)) => {
                 return self.application_error(error, now);
             }
-            Some(wire::to_device_result::Outcome::Result(result)) => result,
+            Some(crate::proto::devices::to_device_result::Outcome::Result(result)) => result,
             None => anyhow::bail!("missing delivery result outcome"),
         };
         ensure!(
             matches!(
                 (&pending.work.purpose, &result.body),
-                (Purpose::Send, Some(wire::to_device_reply::Body::Send(_)))
-                    | (Purpose::Pull, Some(wire::to_device_reply::Body::Pull(_)))
-                    | (Purpose::Ack, Some(wire::to_device_reply::Body::Ack(_)))
+                (
+                    Purpose::Send,
+                    Some(crate::proto::devices::to_device_reply::Body::Send(_))
+                ) | (
+                    Purpose::Pull,
+                    Some(crate::proto::devices::to_device_reply::Body::Pull(_))
+                ) | (
+                    Purpose::Ack,
+                    Some(crate::proto::devices::to_device_reply::Body::Ack(_))
+                )
             ),
             "delivery reply operation mismatch"
         );
@@ -39,7 +44,7 @@ impl Machine {
             .ok_or_else(|| anyhow::anyhow!("missing delivery request"))?;
         let mut actions = Vec::new();
         match (pending.work.purpose, result.body) {
-            (Purpose::Send, Some(wire::to_device_reply::Body::Send(reply))) => {
+            (Purpose::Send, Some(crate::proto::devices::to_device_reply::Body::Send(reply))) => {
                 ensure!(
                     canonical_uuid(&reply.delivery_id) && valid_counter(&reply.ordinal),
                     "invalid durable delivery receipt"
@@ -55,13 +60,15 @@ impl Machine {
                     });
                 }
             }
-            (Purpose::Pull, Some(wire::to_device_reply::Body::Pull(reply))) => {
+            (Purpose::Pull, Some(crate::proto::devices::to_device_reply::Body::Pull(reply))) => {
                 ensure!(
                     reply.messages.len() <= 16,
                     "encrypted inbox batch exceeds limit"
                 );
-                let mut groups: std::collections::BTreeMap<String, Vec<wire::ToDeviceEnvelope>> =
-                    std::collections::BTreeMap::new();
+                let mut groups: std::collections::BTreeMap<
+                    String,
+                    Vec<crate::proto::devices::ToDeviceEnvelope>,
+                > = std::collections::BTreeMap::new();
                 let mut previous = 0i64;
                 for envelope in reply.messages {
                     ensure!(
@@ -82,20 +89,23 @@ impl Machine {
                 }
                 for (account, envelopes) in groups {
                     self.device(
-                        wire::device_request::Body::List(wire::DeviceList {
-                            account_id: account.clone(),
-                        }),
+                        crate::proto::devices::device_request::Body::List(
+                            crate::proto::devices::DeviceList {
+                                account_id: account.clone(),
+                            },
+                        ),
                         Purpose::Receive { account, envelopes },
                     );
                 }
                 // Rate-limit even a nonempty batch; more messages are fetched on the next tick.
                 self.next_poll = now + POLL;
             }
-            (Purpose::Ack, Some(wire::to_device_reply::Body::Ack(reply))) => {
+            (Purpose::Ack, Some(crate::proto::devices::to_device_reply::Body::Ack(reply))) => {
                 let Request::Delivery(request) = pending.work.request else {
                     anyhow::bail!("invalid ACK request")
                 };
-                let Some(wire::to_device_request::Body::Ack(ack)) = request.body else {
+                let Some(crate::proto::devices::to_device_request::Body::Ack(ack)) = request.body
+                else {
                     anyhow::bail!("invalid ACK body")
                 };
                 ensure!(

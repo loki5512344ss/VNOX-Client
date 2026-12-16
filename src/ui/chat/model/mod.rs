@@ -39,7 +39,7 @@ pub(in crate::ui) fn sync_chat(window: &MainWindow, state: &UiState, own_user_id
         });
     chat.set_dm_send_ready(changed.is_none() && matches!((&state.conn, &state.olm_ready), (ConnState::Connected { session_id, .. }, Some((ready, _))) if session_id == ready));
     let warning = changed.map(|(old, new)| {
-        let fingerprint = |device: &vnox_client::proto::wire::PublicDevice| device.bundle.as_ref().map(|bundle| format!("{} / {}", hex::encode(&bundle.identity_ed25519), hex::encode(&bundle.identity_curve25519))).unwrap_or_default();
+        let fingerprint = |device: &vnox_client::proto::devices::PublicDevice| device.bundle.as_ref().map(|bundle| format!("{} / {}", hex::encode(&bundle.identity_ed25519), hex::encode(&bundle.identity_curve25519))).unwrap_or_default();
         format!("{}\n{}: {}\n{}: {}", crate::ui::i18n::text("The recipient identity changed. Compare fingerprints before trusting the new key."), crate::ui::i18n::text("Old key"), fingerprint(old), crate::ui::i18n::text("New key"), fingerprint(new))
     }).unwrap_or_default();
     chat.set_dm_key_warning(warning.into());

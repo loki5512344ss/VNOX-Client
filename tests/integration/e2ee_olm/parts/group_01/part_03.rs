@@ -178,10 +178,10 @@ fn session_cap_refuses_new_sessions_without_losing_retained_ratchets() -> Result
     };
     let mut pair = Pair::new()?;
     let account = Account::new();
-    let sender = wire::PublicDevice {
+    let sender = vnox_client::proto::devices::PublicDevice {
         account_id: ALICE.into(),
         device_id: identity::generate("many sessions").pubkey_hex,
-        bundle: Some(wire::DeviceBundle {
+        bundle: Some(vnox_client::proto::devices::DeviceBundle {
             identity_ed25519: account.ed25519_key().as_bytes().to_vec(),
             identity_curve25519: account.curve25519_key().as_bytes().to_vec(),
         }),
@@ -233,7 +233,7 @@ fn session_cap_refuses_new_sessions_without_losing_retained_ratchets() -> Result
     Ok(())
 }
 
-fn second_bob(pair: &Pair) -> Result<(OlmStore, wire::PublicDevice)> {
+fn second_bob(pair: &Pair) -> Result<(OlmStore, vnox_client::proto::devices::PublicDevice)> {
     let identity = identity::generate("bob second device");
     let mut store = OlmStore::open(
         pair.dir.path().join("second-bob/store"),
@@ -241,7 +241,7 @@ fn second_bob(pair: &Pair) -> Result<(OlmStore, wire::PublicDevice)> {
         "gateway",
     )?;
     store.bind_account(BOB)?;
-    let device = wire::PublicDevice {
+    let device = vnox_client::proto::devices::PublicDevice {
         account_id: BOB.into(),
         device_id: identity.pubkey_hex,
         bundle: Some(store.bundle()),
@@ -249,9 +249,9 @@ fn second_bob(pair: &Pair) -> Result<(OlmStore, wire::PublicDevice)> {
     Ok((store, device))
 }
 
-fn chain_index(request: &wire::ToDeviceRequest) -> Result<u64> {
+fn chain_index(request: &vnox_client::proto::devices::ToDeviceRequest) -> Result<u64> {
     use vodozemac::olm::OlmMessage;
-    let Some(wire::to_device_request::Body::Send(send)) = &request.body else {
+    let Some(vnox_client::proto::devices::to_device_request::Body::Send(send)) = &request.body else {
         panic!("expected send")
     };
     Ok(

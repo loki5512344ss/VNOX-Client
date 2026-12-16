@@ -15,7 +15,7 @@ fn recovery_refills_claim_windows_beyond_sixty_four_without_truncation() {
         )
         .unwrap();
         store.bind_account(PEER).unwrap();
-        let peer = wire::PublicDevice {
+        let peer = crate::proto::devices::PublicDevice {
             account_id: PEER.into(),
             device_id: identity.pubkey_hex,
             bundle: Some(store.bundle()),
@@ -45,22 +45,22 @@ fn recovery_refills_claim_windows_beyond_sixty_four_without_truncation() {
             })
             .expect("recovery must keep dispatching until every claim is consumed");
         let reply = match request.body.as_ref().unwrap() {
-            wire::device_request::Body::List(_) => {
+            crate::proto::devices::device_request::Body::List(_) => {
                 let pending = fixture.machine.pending.as_ref().unwrap();
                 let Purpose::Recover(claim) = &pending.work.purpose else {
                     panic!("recover")
                 };
-                let Some(wire::device_request::Body::ClaimPrekey(target)) = &claim.body else {
+                let Some(crate::proto::devices::device_request::Body::ClaimPrekey(target)) = &claim.body else {
                     panic!("claim")
                 };
-                wire::device_reply::Body::List(wire::DeviceListReply {
+                crate::proto::devices::device_reply::Body::List(crate::proto::devices::DeviceListReply {
                     devices: vec![peers[&target.device_id].0.clone()],
                 })
             }
-            wire::device_request::Body::ClaimPrekey(target) => {
+            crate::proto::devices::device_request::Body::ClaimPrekey(target) => {
                 assert!(actual.insert(request.request_id.clone()));
                 let (peer, key) = &peers[&target.device_id];
-                wire::device_reply::Body::ClaimPrekey(wire::DeviceClaimPrekeyReply {
+                crate::proto::devices::device_reply::Body::ClaimPrekey(crate::proto::devices::DeviceClaimPrekeyReply {
                     device: Some(peer.clone()),
                     prekey: Some(key.clone()),
                 })
@@ -70,9 +70,9 @@ fn recovery_refills_claim_windows_beyond_sixty_four_without_truncation() {
         actions = fixture
             .machine
             .device_result(
-                wire::DeviceResult {
+                crate::proto::devices::DeviceResult {
                     request_id: request.request_id,
-                    outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
+                    outcome: Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
                         body: Some(reply),
                     })),
                 },
@@ -101,7 +101,7 @@ fn failed_last_device_preparation_emits_no_acceptance_or_partial_ciphertext() {
     )
     .unwrap();
     store.bind_account(PEER).unwrap();
-    let peer = wire::PublicDevice {
+    let peer = crate::proto::devices::PublicDevice {
         account_id: PEER.into(),
         device_id: identity.pubkey_hex,
         bundle: Some(store.bundle()),
@@ -121,10 +121,10 @@ fn failed_last_device_preparation_emits_no_acceptance_or_partial_ciphertext() {
     let actions = fixture
         .machine
         .device_result(
-            wire::DeviceResult {
+            crate::proto::devices::DeviceResult {
                 request_id: directory.request_id,
-                outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
-                    body: Some(wire::device_reply::Body::List(wire::DeviceListReply {
+                outcome: Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
+                    body: Some(crate::proto::devices::device_reply::Body::List(crate::proto::devices::DeviceListReply {
                         devices: vec![fixture.peer.clone(), peer.clone()],
                     })),
                 })),
@@ -148,13 +148,13 @@ fn failed_last_device_preparation_emits_no_acceptance_or_partial_ciphertext() {
         fixture
             .machine
             .device_result(
-                wire::DeviceResult {
+                crate::proto::devices::DeviceResult {
                     request_id: claim.request_id,
-                    outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
-                        body: Some(wire::device_reply::Body::ClaimPrekey(
-                            wire::DeviceClaimPrekeyReply {
+                    outcome: Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
+                        body: Some(crate::proto::devices::device_reply::Body::ClaimPrekey(
+                            crate::proto::devices::DeviceClaimPrekeyReply {
                                 device: Some(peer),
-                                prekey: Some(wire::PublicPrekey {
+                                prekey: Some(crate::proto::devices::PublicPrekey {
                                     key_id: "1".into(),
                                     key: vec![]
                                 }),

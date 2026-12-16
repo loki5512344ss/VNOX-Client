@@ -222,7 +222,7 @@ async fn phase1_negotiation_requires_server_advertisement() {
         let mut outcome = run_for_test(&mut client, &identity(), &mut 0, &[9; 32], "h:7600", None)
             .await
             .unwrap();
-        assert_eq!(outcome.lnex_phase1(), supported);
+        assert_eq!(outcome.device_delivery(), supported);
         assert_eq!(
             outcome
                 .client_features()

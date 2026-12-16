@@ -37,7 +37,8 @@ pub async fn session_loop(
         live_profiles,
         refresh_profiles,
         forums,
-        lnex_phase1,
+        device_delivery,
+        livekit_voice,
         node_settings,
         trust_key,
     } = setup::establish(
@@ -65,14 +66,23 @@ pub async fn session_loop(
     let profile_ready = !live_profiles || last_profile_proof.is_some();
     let (reader, mut stream) = tokio::io::split(stream);
     let mut incoming = framing::io::Reader::new(reader);
+    let negotiated = crate::net::dm::devices::Negotiated {
+        device_delivery,
+        livekit_voice,
+    };
+    let mut device_state = crate::net::dm::devices::State::new();
     let mut olm = olm::open(
         identity,
         options,
         &trust_key,
-        lnex_phase1,
         &session_id,
-        (&mut stream, &mut seq),
-        event_tx,
+        &mut crate::net::dm::devices::Writer {
+            state: &mut device_state,
+            negotiated,
+            stream: &mut stream,
+            seq: &mut seq,
+            events: event_tx,
+        },
     )
     .await?;
     let mut olm_tick = interval(Duration::from_millis(100));
@@ -98,7 +108,14 @@ pub async fn session_loop(
             _ = olm_tick.tick(), if olm.is_some() => {
                 if let Some(machine) = olm.as_mut() {
                     let actions = machine.tick(std::time::Instant::now());
-                    drive_olm(machine, actions, &session_id, &mut stream, &mut seq, event_tx, options).await?;
+                    let mut writer = crate::net::dm::devices::Writer {
+                        state: &mut device_state,
+                        negotiated,
+                        stream: &mut stream,
+                        seq: &mut seq,
+                        events: event_tx,
+                    };
+                    drive_olm(machine, actions, &session_id, &mut writer, options).await?;
                 }
             }
             changed = profile_updates.changed(), if refresh_profiles => {
@@ -148,7 +165,7 @@ pub async fn session_loop(
                 framing::write(&mut stream, PID_PING, &mut seq, &payload).await?;
             }
             result = incoming.next() => {
-                packets::handle(result?, packets::Context {identity, options, peer, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, lnex_phase1, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, used_voice_routes: &mut used_voice_routes}).await?;
+                packets::handle(result?, packets::Context {identity, options, peer, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, used_voice_routes: &mut used_voice_routes}).await?;
             }
             cmd = cmd_rx.recv() => {
                 let cmd = match cmd {
@@ -158,7 +175,7 @@ pub async fn session_loop(
                     },
                     None => None,
                 };
-                if commands::handle(cmd, commands::Context {identity, options, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, lnex_phase1, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, forums, refresh_profiles, profile_job: &mut profile_job, pending_profile_actions: &mut pending_profile_actions, last_profile_refresh: &mut last_profile_refresh}).await? { return Ok(()); }
+                if commands::handle(cmd, commands::Context {identity, options, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, forums, refresh_profiles, profile_job: &mut profile_job, pending_profile_actions: &mut pending_profile_actions, last_profile_refresh: &mut last_profile_refresh}).await? { return Ok(()); }
             }
         }
     }

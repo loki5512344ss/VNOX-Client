@@ -3,13 +3,14 @@ use super::{command_for_session, drive_olm};
 use crate::crypto::identity;
 use crate::net;
 use crate::net::SessionOptions;
+use crate::net::dm::devices::{Negotiated, State, Writer};
 use crate::net::dm::olm::Action;
 use crate::net::dm::olm::Machine;
 use crate::net::dm::olm::Request;
 use crate::net::trust::TrustStore;
 use crate::proto::framing;
 use crate::proto::types::NetCommand;
-use crate::proto::wire;
+use crate::proto::v5::{self, client_frame};
 
 fn send() -> NetCommand {
     NetCommand::OlmSend {
@@ -97,34 +98,39 @@ async fn default_observer_forwards_and_outgoing_false_cannot_suppress_transport(
             olm_test_observer: suppress_outgoing
                 .then(|| std::sync::Arc::new(|_: net::OlmTestEvent| false) as _),
         };
-        let request = wire::ToDeviceRequest {
+        let request = crate::proto::devices::ToDeviceRequest {
             request_id: uuid::Uuid::new_v4().to_string(),
-            body: Some(wire::to_device_request::Body::Pull(wire::ToDevicePull {
-                limit: 16,
-            })),
+            body: Some(crate::proto::devices::to_device_request::Body::Pull(
+                crate::proto::devices::ToDevicePull { limit: 16 },
+            )),
         };
-        let (mut writer, mut reader) = tokio::io::duplex(1024);
+        let (mut outbound, mut reader) = tokio::io::duplex(1024);
         let (events, _receiver) = tokio::sync::mpsc::channel(4);
         let mut seq = 0;
+        let mut state = State::new();
+        let mut writer = Writer {
+            state: &mut state,
+            negotiated: Negotiated::all(),
+            stream: &mut outbound,
+            seq: &mut seq,
+            events: &events,
+        };
         drive_olm(
             &mut machine,
             Ok(vec![Action::Request(Request::Delivery(request.clone()))]),
             "current",
             &mut writer,
-            &mut seq,
-            &events,
             &options,
         )
         .await
         .unwrap();
-        let packet = framing::read(&mut reader).await.unwrap();
+        let frame = framing::read_client_frame(&mut reader).await.unwrap();
+        assert_ne!(frame.request_id, 0);
         assert_eq!(
-            packet.packet_id,
-            crate::proto::payloads::PID_TO_DEVICE_REQUEST
-        );
-        assert_eq!(
-            wire::decode::<wire::ToDeviceRequest>(&packet.payload).unwrap(),
-            request
+            frame.body,
+            Some(client_frame::Body::PullToDevice(v5::PullToDevice {
+                limit: 16
+            }))
         );
         assert_eq!(seq, 1);
     }

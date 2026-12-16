@@ -8,7 +8,6 @@ pub mod transport;
 pub mod trust;
 
 use crate::proto::types::{NetCommand, NetEvent};
-use crate::proto::wire;
 use trust::TrustStore;
 
 use std::sync::Arc;
@@ -72,8 +71,8 @@ pub(crate) struct SessionOptions {
 #[cfg(debug_assertions)]
 #[derive(Clone)]
 pub enum OlmTestEvent {
-    Outgoing(wire::ToDeviceRequest),
-    Incoming(wire::ToDeviceResult),
+    Outgoing(crate::proto::devices::ToDeviceRequest),
+    Incoming(crate::proto::devices::ToDeviceResult),
 }
 
 /// Per-handle admission, trust and encrypted local state. No process environment is changed.

@@ -52,8 +52,8 @@ pub struct UiState {
     pub olm_key_changes: HashMap<
         String,
         (
-            vnox_client::proto::wire::PublicDevice,
-            vnox_client::proto::wire::PublicDevice,
+            vnox_client::proto::devices::PublicDevice,
+            vnox_client::proto::devices::PublicDevice,
         ),
     >,
     pub olm_pending_store: Option<vnox_client::crypto::pending::PendingStore>,

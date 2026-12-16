@@ -65,8 +65,8 @@ pub fn from_v4_u32(value: u32) -> ErrorCode {
         .unwrap_or(ErrorCode::Internal)
 }
 
-/// Map a `Phase1ErrorCode` number to its v5 name; unknown numbers become `INTERNAL`.
-pub fn from_phase1(value: i32) -> ErrorCode {
+/// Map an old phase1 storage error number to its v5 name; unknown numbers become `INTERNAL`.
+pub fn from_storage_error(value: i32) -> ErrorCode {
     match value {
         0 => ErrorCode::Unspecified,
         1 => ErrorCode::InvalidRequest,
@@ -118,4 +118,5 @@ pub const CLIENT_CAPABILITIES: &[Capability] = &[
     Capability::ChannelStructure,
     Capability::Forums,
     Capability::DeviceDelivery,
+    Capability::LivekitVoice,
 ];

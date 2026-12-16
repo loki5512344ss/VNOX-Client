@@ -5,10 +5,7 @@ use super::{
     clock::Clock,
     records::{Snapshot, copy},
 };
-use crate::{
-    crypto::{disk::Disk, identity::Identity},
-    proto::wire,
-};
+use crate::crypto::{disk::Disk, identity::Identity};
 use anyhow::{Context, Result, anyhow, ensure};
 use std::path::Path;
 use vodozemac::olm::Account;
@@ -63,7 +60,7 @@ impl OlmStore {
             "invalid Olm session bounds"
         );
         let account = Account::from_pickle(copy(&state.account)?);
-        let bundle = wire::DeviceBundle {
+        let bundle = crate::proto::devices::DeviceBundle {
             identity_ed25519: account.ed25519_key().as_bytes().to_vec(),
             identity_curve25519: account.curve25519_key().as_bytes().to_vec(),
         };

@@ -11,6 +11,8 @@ pub(super) async fn handle(
         stream,
         seq,
         event_tx,
+        devices,
+        negotiated,
         options,
         ..
     } = context;
@@ -38,16 +40,14 @@ pub(super) async fn handle(
                                 state: OlmDeliveryState::Queued,
                             })
                             .await;
-                        drive_olm(
-                            machine,
-                            Ok(actions),
-                            session_id,
-                            stream,
-                            seq,
-                            event_tx,
-                            options,
-                        )
-                        .await?;
+                        let mut writer = crate::net::dm::devices::Writer {
+                            state: &mut *devices,
+                            negotiated,
+                            stream: &mut *stream,
+                            seq: &mut *seq,
+                            events: event_tx,
+                        };
+                        drive_olm(machine, Ok(actions), session_id, &mut writer, options).await?;
                     }
                     Err(error) => {
                         let reason = error
@@ -88,16 +88,14 @@ pub(super) async fn handle(
         } => {
             if let Some(machine) = olm.as_mut() {
                 let actions = machine.trust_device(&expected, &replacement);
-                drive_olm(
-                    machine,
-                    Ok(actions),
-                    session_id,
-                    stream,
-                    seq,
-                    event_tx,
-                    options,
-                )
-                .await?;
+                let mut writer = crate::net::dm::devices::Writer {
+                    state: &mut *devices,
+                    negotiated,
+                    stream: &mut *stream,
+                    seq: &mut *seq,
+                    events: event_tx,
+                };
+                drive_olm(machine, Ok(actions), session_id, &mut writer, options).await?;
             } else {
                 let _ = event_tx
                     .send(NetEvent::OlmTrustResult {

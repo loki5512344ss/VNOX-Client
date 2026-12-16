@@ -1,21 +1,19 @@
 use crate::crypto::identity::Identity;
 use crate::net::SessionOptions;
+use crate::net::dm::devices::Writer;
 use crate::proto::types::{NetCommand, NetEvent};
 use crate::util::{encoding::hex, platform::paths};
 use anyhow::Result;
 use tokio::sync::mpsc;
 
-pub(super) async fn open(
+pub(super) async fn open<W: tokio::io::AsyncWrite + Unpin>(
     identity: &Identity,
     options: &SessionOptions,
     trust_key: &str,
-    lnex_phase1: bool,
     session_id: &str,
-    writer: (&mut (impl tokio::io::AsyncWrite + Unpin), &mut u32),
-    event_tx: &mpsc::Sender<NetEvent>,
+    writer: &mut Writer<'_, W>,
 ) -> Result<Option<crate::net::dm::olm::Machine>> {
-    let (stream, seq) = writer;
-    let olm = if lnex_phase1 {
+    let olm = if writer.negotiated.device_delivery {
         let root = options
             .olm_state_dir
             .clone()
@@ -38,25 +36,18 @@ pub(super) async fn open(
         match opened {
             Ok(mut machine) => {
                 let actions = machine.start(std::time::Instant::now());
-                drive_olm(
-                    &mut machine,
-                    actions,
-                    session_id,
-                    stream,
-                    seq,
-                    event_tx,
-                    options,
-                )
-                .await?;
+                drive_olm(&mut machine, actions, session_id, writer, options).await?;
                 Some(machine)
             }
             Err(_) => {
-                let _ = event_tx
+                let _ = writer
+                    .events
                     .send(NetEvent::OlmUnavailable {
                         session_id: session_id.into(),
                     })
                     .await;
-                let _ = event_tx
+                let _ = writer
+                    .events
                     .send(NetEvent::OlmWarning {
                         session_id: session_id.to_owned(),
                         message:
@@ -68,7 +59,8 @@ pub(super) async fn open(
             }
         }
     } else {
-        let _ = event_tx
+        let _ = writer
+            .events
             .send(NetEvent::OlmUnavailable {
                 session_id: session_id.into(),
             })
@@ -126,19 +118,18 @@ pub(super) async fn reject_olm_send(
         .await;
 }
 
-pub(super) async fn handle_olm_reply(
+pub(super) async fn handle_olm_reply<W: tokio::io::AsyncWrite + Unpin>(
     machine: &mut crate::net::dm::olm::Machine,
     reply: (&str, Result<Vec<crate::net::dm::olm::Action>>),
     session: &str,
-    stream: &mut (impl tokio::io::AsyncWrite + Unpin),
-    seq: &mut u32,
-    events: &mpsc::Sender<NetEvent>,
+    writer: &mut Writer<'_, W>,
     options: &SessionOptions,
 ) -> Result<()> {
     let (id, actions) = reply;
     if actions.is_err() && machine.owns(id) {
         // Wrong typed operation leaves the valid outstanding request untouched.
-        let _ = events
+        let _ = writer
+            .events
             .send(NetEvent::OlmWarning {
                 session_id: session.into(),
                 message: "Unrelated encrypted response ignored".into(),
@@ -146,16 +137,14 @@ pub(super) async fn handle_olm_reply(
             .await;
         return Ok(());
     }
-    drive_olm(machine, actions, session, stream, seq, events, options).await
+    drive_olm(machine, actions, session, writer, options).await
 }
 
-pub(super) async fn drive_olm(
+pub(super) async fn drive_olm<W: tokio::io::AsyncWrite + Unpin>(
     machine: &mut crate::net::dm::olm::Machine,
     actions: Result<Vec<crate::net::dm::olm::Action>>,
     session: &str,
-    stream: &mut (impl tokio::io::AsyncWrite + Unpin),
-    seq: &mut u32,
-    events: &mpsc::Sender<NetEvent>,
+    writer: &mut Writer<'_, W>,
     _options: &SessionOptions,
 ) -> Result<()> {
     use crate::net::dm::olm::{Action, Request};
@@ -187,7 +176,8 @@ pub(super) async fn drive_olm(
                             reason,
                         } = failure
                         {
-                            let _ = events
+                            let _ = writer
+                                .events
                                 .send(NetEvent::OlmSendFailed {
                                     session_id: session.into(),
                                     recipient_account_id: account,
@@ -197,12 +187,14 @@ pub(super) async fn drive_olm(
                                 .await;
                         }
                     }
-                    let _ = events
+                    let _ = writer
+                        .events
                         .send(NetEvent::OlmUnavailable {
                             session_id: session.into(),
                         })
                         .await;
-                    let _ = events
+                    let _ = writer
+                        .events
                         .send(NetEvent::OlmWarning {
                             session_id: session.into(),
                             message: format!("Encrypted retry stopped: {error:#}"),
@@ -220,7 +212,7 @@ pub(super) async fn drive_olm(
                     Request::Device(request) => NetCommand::DeviceRequest(request),
                     Request::Delivery(request) => NetCommand::ToDeviceRequest(request),
                 };
-                crate::net::dm::phase1::write_command(true, stream, seq, &command, events).await?;
+                writer.write_command(&command).await?;
                 continue;
             }
             Action::Ready(account_id) => NetEvent::OlmReady {
@@ -268,7 +260,7 @@ pub(super) async fn drive_olm(
                 accepted,
             },
         };
-        let _ = events.send(event).await;
+        let _ = writer.events.send(event).await;
     }
     Ok(())
 }

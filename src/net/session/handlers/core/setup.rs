@@ -73,7 +73,8 @@ pub(super) async fn establish(
         tracing::warn!(%error, "could not store the server identity");
     }
     let client_features = outcome.client_features();
-    let lnex_phase1 = outcome.lnex_phase1();
+    let device_delivery = outcome.device_delivery();
+    let livekit_voice = outcome.livekit_voice();
     let node_settings = outcome.node_settings();
     let channel_structure = outcome.channel_structure();
     let live_profiles = outcome.live_profiles();
@@ -95,7 +96,7 @@ pub(super) async fn establish(
             node_settings,
             channel_structure,
             forums,
-            lnex_phase1,
+            device_delivery,
             embedded_central,
         })
         .await;
@@ -117,7 +118,8 @@ pub(super) async fn establish(
         live_profiles,
         refresh_profiles,
         forums,
-        lnex_phase1,
+        device_delivery,
+        livekit_voice,
         node_settings,
         trust_key: connection.trust_key,
     })
@@ -132,7 +134,8 @@ pub(super) struct Established {
     pub live_profiles: bool,
     pub refresh_profiles: bool,
     pub forums: bool,
-    pub lnex_phase1: bool,
+    pub device_delivery: bool,
+    pub livekit_voice: bool,
     pub node_settings: bool,
 }
 

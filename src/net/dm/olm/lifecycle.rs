@@ -1,6 +1,13 @@
 use super::{
     Action, Duration, Fanout, Instant, MAX_JOBS, Machine, POLL, Pending, Purpose, REFILL, Request,
-    Result, TIMEOUT, Work, ensure, wire,
+    Result, TIMEOUT, Work,
+};
+use crate::proto::{
+    devices::{
+        self, DeviceList, DevicePrekeyCount, DeviceRequest, ToDevicePull, ToDeviceRequest,
+        device_request, to_device_request,
+    },
+    v5::{self, ErrorCode},
 };
 
 impl Machine {
@@ -57,13 +64,13 @@ impl Machine {
             if now >= self.next_poll {
                 self.next_poll = now + POLL;
                 self.delivery(
-                    wire::to_device_request::Body::Pull(wire::ToDevicePull { limit: 16 }),
+                    to_device_request::Body::Pull(ToDevicePull { limit: 16 }),
                     Purpose::Pull,
                 );
             } else if now >= self.next_refill {
                 self.next_refill = now + REFILL;
                 self.device(
-                    wire::device_request::Body::PrekeyCount(wire::DevicePrekeyCount {}),
+                    device_request::Body::PrekeyCount(DevicePrekeyCount {}),
                     Purpose::Count,
                 );
             } else {
@@ -72,7 +79,7 @@ impl Machine {
                     && let Some(job) = self.jobs.pop_front()
                 {
                     self.device(
-                        wire::device_request::Body::List(wire::DeviceList {
+                        device_request::Body::List(DeviceList {
                             account_id: job.account.clone(),
                         }),
                         Purpose::Directory(job),
@@ -83,20 +90,18 @@ impl Machine {
         while let Some(work) = self.work.pop_front() {
             let blocked_account = match &work.purpose {
                 Purpose::Recover(request) => match &request.body {
-                    Some(wire::device_request::Body::ClaimPrekey(claim)) => Some(&claim.account_id),
+                    Some(device_request::Body::ClaimPrekey(claim)) => Some(&claim.account_id),
                     _ => None,
                 },
                 _ => None,
             }
             .or(match &work.request {
                 Request::Delivery(request) => match &request.body {
-                    Some(wire::to_device_request::Body::Send(send)) => {
-                        Some(&send.recipient_account_id)
-                    }
+                    Some(to_device_request::Body::Send(send)) => Some(&send.recipient_account_id),
                     _ => None,
                 },
                 Request::Device(request) => match &request.body {
-                    Some(wire::device_request::Body::ClaimPrekey(claim)) => Some(&claim.account_id),
+                    Some(device_request::Body::ClaimPrekey(claim)) => Some(&claim.account_id),
                     _ => None,
                 },
             });
@@ -118,12 +123,11 @@ impl Machine {
 
     pub(crate) fn check_transmission(&mut self, request: &Request) -> Result<()> {
         let durable = match request {
-            Request::Device(request) => matches!(
-                request.body,
-                Some(wire::device_request::Body::ClaimPrekey(_))
-            ),
+            Request::Device(request) => {
+                matches!(request.body, Some(device_request::Body::ClaimPrekey(_)))
+            }
             Request::Delivery(request) => {
-                matches!(request.body, Some(wire::to_device_request::Body::Send(_)))
+                matches!(request.body, Some(to_device_request::Body::Send(_)))
             }
         };
         if durable && let Err(error) = self.store.check_retry(request.id()) {
@@ -133,20 +137,20 @@ impl Machine {
         Ok(())
     }
 
-    pub(super) fn device(&mut self, body: wire::device_request::Body, purpose: Purpose) {
+    pub(super) fn device(&mut self, body: device_request::Body, purpose: Purpose) {
         self.work.push_back(Work {
-            request: Request::Device(wire::DeviceRequest {
-                request_id: uuid::Uuid::new_v4().to_string(),
+            request: Request::Device(DeviceRequest {
+                request_id: devices::new_request_id(),
                 body: Some(body),
             }),
             purpose,
         });
     }
 
-    pub(super) fn delivery(&mut self, body: wire::to_device_request::Body, purpose: Purpose) {
+    pub(super) fn delivery(&mut self, body: to_device_request::Body, purpose: Purpose) {
         self.work.push_back(Work {
-            request: Request::Delivery(wire::ToDeviceRequest {
-                request_id: uuid::Uuid::new_v4().to_string(),
+            request: Request::Delivery(ToDeviceRequest {
+                request_id: devices::new_request_id(),
                 body: Some(body),
             }),
             purpose,
@@ -195,12 +199,12 @@ impl Machine {
             if !ids.insert(claim.request_id.clone()) {
                 continue;
             }
-            if let Some(wire::device_request::Body::ClaimPrekey(target)) = claim.body.as_ref() {
+            if let Some(device_request::Body::ClaimPrekey(target)) = claim.body.as_ref() {
                 if self.account_blocked(&target.account_id) {
                     continue;
                 }
                 self.device(
-                    wire::device_request::Body::List(wire::DeviceList {
+                    device_request::Body::List(DeviceList {
                         account_id: target.account_id.clone(),
                     }),
                     Purpose::Recover(claim),
@@ -208,7 +212,7 @@ impl Machine {
             }
         }
         for request in self.store.pending() {
-            if let Some(wire::to_device_request::Body::Send(send)) = &request.body
+            if let Some(to_device_request::Body::Send(send)) = &request.body
                 && self.account_blocked(&send.recipient_account_id)
             {
                 continue;
@@ -227,20 +231,17 @@ impl Machine {
 
     pub(super) fn application_error(
         &mut self,
-        error: wire::Phase1Error,
+        error: v5::Error,
         now: Instant,
     ) -> Result<Vec<Action>> {
-        ensure!(
-            wire::Phase1ErrorCode::try_from(error.code).is_ok() && error.code != 0,
-            "invalid Phase 1 error code"
-        );
+        let code = v5::codes::error_code_or_internal(error.code);
         if matches!(
-            wire::Phase1ErrorCode::try_from(error.code),
-            Ok(wire::Phase1ErrorCode::CapabilityRequired
-                | wire::Phase1ErrorCode::Unauthorized
-                | wire::Phase1ErrorCode::Forbidden
-                | wire::Phase1ErrorCode::Conflict
-                | wire::Phase1ErrorCode::InvalidRequest)
+            code,
+            ErrorCode::CapabilityRequired
+                | ErrorCode::AuthFailed
+                | ErrorCode::Forbidden
+                | ErrorCode::Conflict
+                | ErrorCode::InvalidRequest
         ) {
             let mut actions = self.failed_jobs(super::OlmSendFailure::GatewayRejected);
             self.ready = false;

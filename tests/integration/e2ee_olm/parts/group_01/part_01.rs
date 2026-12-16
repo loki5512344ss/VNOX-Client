@@ -2,7 +2,6 @@ use anyhow::Result;
 use tempfile::TempDir;
 use vnox_client::crypto::identity;
 use vnox_client::crypto::store::OlmStore;
-use vnox_client::proto::wire;
 
 const ALICE: &str = "11111111-1111-4111-8111-111111111111";
 const BOB: &str = "22222222-2222-4222-8222-222222222222";
@@ -14,8 +13,8 @@ struct Pair {
     bob_identity: identity::Identity,
     alice: OlmStore,
     bob: OlmStore,
-    alice_device: wire::PublicDevice,
-    bob_device: wire::PublicDevice,
+    alice_device: vnox_client::proto::devices::PublicDevice,
+    bob_device: vnox_client::proto::devices::PublicDevice,
 }
 
 impl Pair {
@@ -27,12 +26,12 @@ impl Pair {
         let mut bob = OlmStore::open(dir.path().join("bob/store"), &bob_identity, "gateway")?;
         alice.bind_account(ALICE)?;
         bob.bind_account(BOB)?;
-        let alice_device = wire::PublicDevice {
+        let alice_device = vnox_client::proto::devices::PublicDevice {
             account_id: ALICE.into(),
             device_id: alice_identity.pubkey_hex.clone(),
             bundle: Some(alice.bundle()),
         };
-        let bob_device = wire::PublicDevice {
+        let bob_device = vnox_client::proto::devices::PublicDevice {
             account_id: BOB.into(),
             device_id: bob_identity.pubkey_hex.clone(),
             bundle: Some(bob.bundle()),
@@ -50,20 +49,20 @@ impl Pair {
         })
     }
 
-    fn send(&mut self, id: &str, content: &str) -> Result<wire::ToDeviceRequest> {
+    fn send(&mut self, id: &str, content: &str) -> Result<vnox_client::proto::devices::ToDeviceRequest> {
         self.alice
             .prepare(ALICE, &self.bob_device, id, content, 123)
     }
 }
 
 fn envelope(
-    request: &wire::ToDeviceRequest,
-    sender: &wire::PublicDevice,
-) -> wire::ToDeviceEnvelope {
-    let Some(wire::to_device_request::Body::Send(body)) = &request.body else {
+    request: &vnox_client::proto::devices::ToDeviceRequest,
+    sender: &vnox_client::proto::devices::PublicDevice,
+) -> vnox_client::proto::devices::ToDeviceEnvelope {
+    let Some(vnox_client::proto::devices::to_device_request::Body::Send(body)) = &request.body else {
         panic!("expected send")
     };
-    wire::ToDeviceEnvelope {
+    vnox_client::proto::devices::ToDeviceEnvelope {
         delivery_id: uuid::Uuid::new_v4().to_string(),
         ordinal: "1".into(),
         sender_account_id: sender.account_id.clone(),

@@ -15,12 +15,12 @@ fn retained_claim_recovery_survives_an_already_received_inbound_bootstrap() {
     )
     .unwrap();
     sender_store.bind_account(peer_account).unwrap();
-    let own = wire::PublicDevice {
+    let own = crate::proto::devices::PublicDevice {
         account_id: own_account.into(),
         device_id: identity.pubkey_hex.clone(),
         bundle: Some(own_store.bundle()),
     };
-    let peer = wire::PublicDevice {
+    let peer = crate::proto::devices::PublicDevice {
         account_id: peer_account.into(),
         device_id: sender_identity.pubkey_hex.clone(),
         bundle: Some(sender_store.bundle()),
@@ -38,13 +38,13 @@ fn retained_claim_recovery_survives_an_already_received_inbound_bootstrap() {
             1,
         )
         .unwrap();
-    let Some(wire::to_device_request::Body::Send(body)) = request.body else {
+    let Some(crate::proto::devices::to_device_request::Body::Send(body)) = request.body else {
         panic!("send")
     };
     own_store
         .receive(
             own_account,
-            &wire::ToDeviceEnvelope {
+            &crate::proto::devices::ToDeviceEnvelope {
                 delivery_id: uuid::Uuid::new_v4().to_string(),
                 ordinal: "1".into(),
                 sender_account_id: peer_account.into(),
@@ -70,11 +70,11 @@ fn retained_claim_recovery_survives_an_already_received_inbound_bootstrap() {
     );
     let actions = machine
         .device_result(
-            wire::DeviceResult {
+            crate::proto::devices::DeviceResult {
                 request_id: count.request_id,
-                outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
-                    body: Some(wire::device_reply::Body::PrekeyCount(
-                        wire::DevicePrekeyCountReply { available: 32 },
+                outcome: Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
+                    body: Some(crate::proto::devices::device_reply::Body::PrekeyCount(
+                        crate::proto::devices::DevicePrekeyCountReply { available: 32 },
                     )),
                 })),
             },
@@ -96,11 +96,11 @@ fn retained_claim_recovery_survives_an_already_received_inbound_bootstrap() {
     };
     let actions = machine
         .delivery_result(
-            wire::ToDeviceResult {
+            crate::proto::devices::ToDeviceResult {
                 request_id: pull.request_id,
-                outcome: Some(wire::to_device_result::Outcome::Result(
-                    wire::ToDeviceReply {
-                        body: Some(wire::to_device_reply::Body::Pull(wire::ToDevicePullReply {
+                outcome: Some(crate::proto::devices::to_device_result::Outcome::Result(
+                    crate::proto::devices::ToDeviceReply {
+                        body: Some(crate::proto::devices::to_device_reply::Body::Pull(crate::proto::devices::ToDevicePullReply {
                             messages: vec![],
                             has_more: false,
                         })),
@@ -113,10 +113,10 @@ fn retained_claim_recovery_survives_an_already_received_inbound_bootstrap() {
     let directory_request = registration(&actions);
     let actions = machine
         .device_result(
-            wire::DeviceResult {
+            crate::proto::devices::DeviceResult {
                 request_id: directory_request.request_id,
-                outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
-                    body: Some(wire::device_reply::Body::List(wire::DeviceListReply {
+                outcome: Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
+                    body: Some(crate::proto::devices::device_reply::Body::List(crate::proto::devices::DeviceListReply {
                         devices: vec![peer],
                     })),
                 })),

@@ -1,12 +1,16 @@
 use super::{
     Action, Duration, Fanout, Instant, MAX_DEVICES, Machine, Purpose, REFILL, Request, Result,
-    Work, ensure, valid_device, wire,
+    Work, ensure, valid_device,
+};
+use crate::proto::devices::{
+    DevicePrekeyCount, DevicePublishPrekeys, DeviceResult, PublicDevice, ToDeviceAck, device_reply,
+    device_request, device_result, to_device_request,
 };
 
 impl Machine {
     pub(crate) fn device_result(
         &mut self,
-        response: wire::DeviceResult,
+        response: DeviceResult,
         now: Instant,
     ) -> Result<Vec<Action>> {
         let id = response.request_id.clone();
@@ -26,11 +30,7 @@ impl Machine {
         result
     }
 
-    fn apply_device_result(
-        &mut self,
-        response: wire::DeviceResult,
-        now: Instant,
-    ) -> Result<Vec<Action>> {
+    fn apply_device_result(&mut self, response: DeviceResult, now: Instant) -> Result<Vec<Action>> {
         let pending = self
             .pending
             .as_ref()
@@ -41,31 +41,29 @@ impl Machine {
             "device reply correlation mismatch"
         );
         let result = match response.outcome {
-            Some(wire::device_result::Outcome::Error(error)) => {
+            Some(device_result::Outcome::Error(error)) => {
                 return self.application_error(error, now);
             }
-            Some(wire::device_result::Outcome::Result(result)) => result,
+            Some(device_result::Outcome::Result(result)) => result,
             None => anyhow::bail!("missing device result outcome"),
         };
         // Validate the nested operation before taking or advancing the pending work.
         let valid = matches!(
             (&pending.work.purpose, &result.body),
-            (
-                Purpose::Register,
-                Some(wire::device_reply::Body::Register(_))
-            ) | (
-                Purpose::Count,
-                Some(wire::device_reply::Body::PrekeyCount(_))
-            ) | (
-                Purpose::Publish,
-                Some(wire::device_reply::Body::PublishPrekeys(_))
-            ) | (
-                Purpose::Directory(_) | Purpose::Recover(_) | Purpose::Receive { .. },
-                Some(wire::device_reply::Body::List(_))
-            ) | (
-                Purpose::Claim { .. },
-                Some(wire::device_reply::Body::ClaimPrekey(_))
-            )
+            (Purpose::Register, Some(device_reply::Body::Register(_)))
+                | (Purpose::Count, Some(device_reply::Body::PrekeyCount(_)))
+                | (
+                    Purpose::Publish,
+                    Some(device_reply::Body::PublishPrekeys(_))
+                )
+                | (
+                    Purpose::Directory(_) | Purpose::Recover(_) | Purpose::Receive { .. },
+                    Some(device_reply::Body::List(_))
+                )
+                | (
+                    Purpose::Claim { .. },
+                    Some(device_reply::Body::ClaimPrekey(_))
+                )
         );
         ensure!(valid, "device reply operation mismatch");
         let pending = self
@@ -74,7 +72,7 @@ impl Machine {
             .ok_or_else(|| anyhow::anyhow!("missing device request"))?;
         let mut actions = Vec::new();
         match (pending.work.purpose, result.body) {
-            (Purpose::Register, Some(wire::device_reply::Body::Register(reply))) => {
+            (Purpose::Register, Some(device_reply::Body::Register(reply))) => {
                 let own = reply
                     .device
                     .ok_or_else(|| anyhow::anyhow!("missing registered device"))?;
@@ -99,20 +97,18 @@ impl Machine {
                     actions.push(Action::Message(message));
                 }
                 self.device(
-                    wire::device_request::Body::PrekeyCount(wire::DevicePrekeyCount {}),
+                    device_request::Body::PrekeyCount(DevicePrekeyCount {}),
                     Purpose::Count,
                 );
                 self.next_refill = now + REFILL;
             }
-            (Purpose::Count, Some(wire::device_reply::Body::PrekeyCount(reply))) => {
+            (Purpose::Count, Some(device_reply::Body::PrekeyCount(reply))) => {
                 ensure!(reply.available <= 100, "invalid available prekey count");
                 if reply.available < 8 {
                     // Library capacity includes consumed keys whose initial messages have not arrived.
                     match self.store.generate_prekeys((32 - reply.available) as usize) {
                         Ok(prekeys) => self.device(
-                            wire::device_request::Body::PublishPrekeys(
-                                wire::DevicePublishPrekeys { prekeys },
-                            ),
+                            device_request::Body::PublishPrekeys(DevicePublishPrekeys { prekeys }),
                             Purpose::Publish,
                         ),
                         Err(error) => {
@@ -133,10 +129,10 @@ impl Machine {
                     }
                 }
             }
-            (Purpose::Publish, Some(wire::device_reply::Body::PublishPrekeys(reply))) => {
+            (Purpose::Publish, Some(device_reply::Body::PublishPrekeys(reply))) => {
                 ensure!(reply.available <= 100, "invalid published prekey count");
             }
-            (Purpose::Directory(job), Some(wire::device_reply::Body::List(reply))) => {
+            (Purpose::Directory(job), Some(device_reply::Body::List(reply))) => {
                 if self.directory_failure(&job, &reply.devices, &mut actions)? {
                     actions.extend(self.tick(now)?);
                     return Ok(actions);
@@ -150,10 +146,9 @@ impl Machine {
                     &mut actions,
                 )?;
             }
-            (Purpose::Recover(claim), Some(wire::device_reply::Body::List(reply))) => {
+            (Purpose::Recover(claim), Some(device_reply::Body::List(reply))) => {
                 self.check_transmission(&Request::Device(claim.clone()))?;
-                let Some(wire::device_request::Body::ClaimPrekey(target)) = claim.body.as_ref()
-                else {
+                let Some(device_request::Body::ClaimPrekey(target)) = claim.body.as_ref() else {
                     anyhow::bail!("invalid durable claim")
                 };
                 validate_directory(&reply.devices, &target.account_id)?;
@@ -182,10 +177,7 @@ impl Machine {
                     purpose: Purpose::Claim { peer, fanout: None },
                 });
             }
-            (
-                Purpose::Claim { peer, fanout },
-                Some(wire::device_reply::Body::ClaimPrekey(reply)),
-            ) => {
+            (Purpose::Claim { peer, fanout }, Some(device_reply::Body::ClaimPrekey(reply))) => {
                 if let Some(changed) = reply
                     .device
                     .as_ref()
@@ -214,10 +206,7 @@ impl Machine {
                     self.prepare(fanout, &mut actions)?;
                 }
             }
-            (
-                Purpose::Receive { account, envelopes },
-                Some(wire::device_reply::Body::List(reply)),
-            ) => {
+            (Purpose::Receive { account, envelopes }, Some(device_reply::Body::List(reply))) => {
                 validate_directory(&reply.devices, &account)?;
                 for peer in &reply.devices {
                     self.observe_identity(peer, &mut actions);
@@ -265,7 +254,7 @@ impl Machine {
                 }
                 if !ack.is_empty() {
                     self.delivery(
-                        wire::to_device_request::Body::Ack(wire::ToDeviceAck { delivery_ids: ack }),
+                        to_device_request::Body::Ack(ToDeviceAck { delivery_ids: ack }),
                         Purpose::Ack,
                     );
                 }
@@ -277,7 +266,7 @@ impl Machine {
     }
 }
 
-pub(super) fn validate_directory(devices: &[wire::PublicDevice], account: &str) -> Result<()> {
+pub(super) fn validate_directory(devices: &[PublicDevice], account: &str) -> Result<()> {
     ensure!(
         devices.len() <= MAX_DEVICES,
         "recipient device directory exceeds client safety bound"

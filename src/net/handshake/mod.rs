@@ -37,7 +37,7 @@ impl Outcome {
     pub fn forums(&self) -> bool {
         self.has(Capability::Forums)
     }
-    pub fn lnex_phase1(&self) -> bool {
+    pub fn device_delivery(&self) -> bool {
         self.has(Capability::DeviceDelivery)
     }
     pub fn livekit_voice(&self) -> bool {
@@ -49,13 +49,13 @@ impl Outcome {
         (self.node_settings()
             || self.channel_structure()
             || self.forums()
-            || self.lnex_phase1()
+            || self.device_delivery()
             || self.embedded_central)
             .then_some(wire::ClientFeatures {
                 node_settings: self.node_settings(),
                 channel_structure: self.channel_structure(),
                 forums: self.forums(),
-                lnex_phase1: self.lnex_phase1(),
+                lnex_phase1: self.device_delivery(),
                 embedded_central: self.embedded_central,
             })
     }

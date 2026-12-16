@@ -1,7 +1,9 @@
 use super::super::VoiceState;
 use super::olm::handle_olm_reply;
 use crate::crypto::identity::Identity;
-use crate::net::{SessionOptions, features::internal};
+use crate::net::SessionOptions;
+use crate::net::dm::devices::{Negotiated, State, Writer};
+use crate::net::features::internal;
 use crate::proto::{
     framing::RawPacket,
     payloads::{
@@ -24,7 +26,8 @@ pub(super) struct Context<'a, W> {
     pub event_tx: &'a mpsc::Sender<NetEvent>,
     pub channels: &'a mut Vec<String>,
     pub olm: &'a mut Option<crate::net::dm::olm::Machine>,
-    pub lnex_phase1: bool,
+    pub devices: &'a mut State,
+    pub negotiated: Negotiated,
     pub node_settings: bool,
     pub voice_state: &'a mut Option<VoiceState>,
     pub voice_endpoint: &'a mut Option<std::net::SocketAddr>,
@@ -45,72 +48,26 @@ pub(super) async fn handle(
         event_tx,
         channels,
         olm,
-        lnex_phase1,
+        devices,
+        negotiated,
         node_settings,
         voice_state,
         voice_endpoint,
         used_voice_routes,
     } = context;
-    if lnex_phase1 && pkt.payload.len() <= 1_048_576 {
-        let now = std::time::Instant::now();
-        let handled = match pkt.packet_id {
-            crate::proto::payloads::PID_DEVICE_RESULT => {
-                let reply: wire::DeviceResult = wire::decode(&pkt.payload)?;
-                if let Some(machine) = olm
-                    .as_mut()
-                    .filter(|machine| machine.owns(&reply.request_id))
-                {
-                    let id = reply.request_id.clone();
-                    let actions = machine.device_result(reply, now);
-                    handle_olm_reply(
-                        machine,
-                        (&id, actions),
-                        session_id,
-                        stream,
-                        seq,
-                        event_tx,
-                        options,
-                    )
-                    .await?;
-                    true
-                } else {
-                    false
-                }
-            }
-            crate::proto::payloads::PID_TO_DEVICE_RESULT => {
-                let reply: wire::ToDeviceResult = wire::decode(&pkt.payload)?;
-                if let Some(machine) = olm
-                    .as_mut()
-                    .filter(|machine| machine.owns_delivery(&reply.request_id))
-                {
-                    #[cfg(debug_assertions)]
-                    if options.olm_test_observer.as_ref().is_some_and(|observer| {
-                        !observer(crate::net::OlmTestEvent::Incoming(reply.clone()))
-                    }) {
-                        return Ok(());
-                    }
-                    let id = reply.request_id.clone();
-                    let actions = machine.delivery_result(reply, now);
-                    handle_olm_reply(
-                        machine,
-                        (&id, actions),
-                        session_id,
-                        stream,
-                        seq,
-                        event_tx,
-                        options,
-                    )
-                    .await?;
-                    true
-                } else {
-                    false
-                }
-            }
-            _ => false,
+    if let Some(event) = devices.incoming(&pkt) {
+        let mut routing = DeviceRouting {
+            olm,
+            session_id,
+            stream,
+            seq,
+            event_tx,
+            devices,
+            negotiated,
+            options,
         };
-        if handled {
-            return Ok(());
-        }
+        routing.deliver(event).await?;
+        return Ok(());
     }
     if pkt.packet_id == PID_VOICE_SESSION {
         let session: wire::VoiceSession = wire::decode(&pkt.payload)?;
@@ -174,7 +131,111 @@ pub(super) async fn handle(
             voice.set_endpoint(endpoint).await?;
         }
     }
-    internal::dispatch::incoming_negotiated(pkt.packet_id, &pkt.payload, event_tx, lnex_phase1)
-        .await?;
+    internal::dispatch::incoming(pkt.packet_id, &pkt.payload, event_tx).await?;
     Ok(())
+}
+
+struct DeviceRouting<'a, W> {
+    olm: &'a mut Option<crate::net::dm::olm::Machine>,
+    session_id: &'a str,
+    stream: &'a mut W,
+    seq: &'a mut u32,
+    event_tx: &'a mpsc::Sender<NetEvent>,
+    devices: &'a mut State,
+    negotiated: Negotiated,
+    options: &'a SessionOptions,
+}
+
+impl<W: tokio::io::AsyncWrite + Unpin> DeviceRouting<'_, W> {
+    async fn deliver(&mut self, event: NetEvent) -> Result<()> {
+        let now = std::time::Instant::now();
+        match event {
+            NetEvent::DeviceResult(result) => {
+                let owned = self
+                    .olm
+                    .as_ref()
+                    .is_some_and(|machine| machine.owns(&result.request_id));
+                if !owned {
+                    let _ = self.event_tx.send(NetEvent::DeviceResult(result)).await;
+                    return Ok(());
+                }
+                let Some(machine) = self.olm.as_mut() else {
+                    return Ok(());
+                };
+                let id = result.request_id.clone();
+                let actions = machine.device_result(result, now);
+                let mut writer = Writer {
+                    state: &mut *self.devices,
+                    negotiated: self.negotiated,
+                    stream: &mut *self.stream,
+                    seq: &mut *self.seq,
+                    events: self.event_tx,
+                };
+                handle_olm_reply(
+                    machine,
+                    (&id, actions),
+                    self.session_id,
+                    &mut writer,
+                    self.options,
+                )
+                .await
+            }
+            NetEvent::ToDeviceResult(result) => {
+                let owned = self
+                    .olm
+                    .as_ref()
+                    .is_some_and(|machine| machine.owns_delivery(&result.request_id));
+                if !owned {
+                    let _ = self.event_tx.send(NetEvent::ToDeviceResult(result)).await;
+                    return Ok(());
+                }
+                #[cfg(debug_assertions)]
+                if self
+                    .options
+                    .olm_test_observer
+                    .as_ref()
+                    .is_some_and(|observer| {
+                        !observer(crate::net::OlmTestEvent::Incoming(result.clone()))
+                    })
+                {
+                    return Ok(());
+                }
+                let Some(machine) = self.olm.as_mut() else {
+                    return Ok(());
+                };
+                let id = result.request_id.clone();
+                let actions = machine.delivery_result(result, now);
+                let mut writer = Writer {
+                    state: &mut *self.devices,
+                    negotiated: self.negotiated,
+                    stream: &mut *self.stream,
+                    seq: &mut *self.seq,
+                    events: self.event_tx,
+                };
+                handle_olm_reply(
+                    machine,
+                    (&id, actions),
+                    self.session_id,
+                    &mut writer,
+                    self.options,
+                )
+                .await
+            }
+            NetEvent::OpaqueBlobResult(result) => {
+                let _ = self.event_tx.send(NetEvent::OpaqueBlobResult(result)).await;
+                Ok(())
+            }
+            NetEvent::MediaSessionResult(result) => {
+                let _ = self
+                    .event_tx
+                    .send(NetEvent::MediaSessionResult(result))
+                    .await;
+                Ok(())
+            }
+            other => {
+                let _ = self.event_tx.send(other).await;
+                Ok(())
+            }
+        }
+    }
 }

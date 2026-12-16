@@ -15,7 +15,7 @@ fn fanout_acceptance_waits_for_every_claim_and_all_ciphertexts_survive_crash() {
         )
         .unwrap();
         store.bind_account(peer_account).unwrap();
-        peers.push(wire::PublicDevice {
+        peers.push(crate::proto::devices::PublicDevice {
             account_id: peer_account.into(),
             device_id: identity.pubkey_hex,
             bundle: Some(store.bundle()),
@@ -32,11 +32,11 @@ fn fanout_acceptance_waits_for_every_claim_and_all_ciphertexts_survive_crash() {
     );
     let actions = machine
         .device_result(
-            wire::DeviceResult {
+            crate::proto::devices::DeviceResult {
                 request_id: count.request_id,
-                outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
-                    body: Some(wire::device_reply::Body::PrekeyCount(
-                        wire::DevicePrekeyCountReply { available: 32 },
+                outcome: Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
+                    body: Some(crate::proto::devices::device_reply::Body::PrekeyCount(
+                        crate::proto::devices::DevicePrekeyCountReply { available: 32 },
                     )),
                 })),
             },
@@ -66,12 +66,12 @@ fn fanout_acceptance_waits_for_every_claim_and_all_ciphertexts_survive_crash() {
     let directory_request = registration(
         &machine
             .delivery_result(
-                wire::ToDeviceResult {
+                crate::proto::devices::ToDeviceResult {
                     request_id: pull.request_id,
-                    outcome: Some(wire::to_device_result::Outcome::Result(
-                        wire::ToDeviceReply {
-                            body: Some(wire::to_device_reply::Body::Pull(
-                                wire::ToDevicePullReply {
+                    outcome: Some(crate::proto::devices::to_device_result::Outcome::Result(
+                        crate::proto::devices::ToDeviceReply {
+                            body: Some(crate::proto::devices::to_device_reply::Body::Pull(
+                                crate::proto::devices::ToDevicePullReply {
                                     messages: vec![],
                                     has_more: false,
                                 },
@@ -85,10 +85,10 @@ fn fanout_acceptance_waits_for_every_claim_and_all_ciphertexts_survive_crash() {
     );
     let mut actions = machine
         .device_result(
-            wire::DeviceResult {
+            crate::proto::devices::DeviceResult {
                 request_id: directory_request.request_id,
-                outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
-                    body: Some(wire::device_reply::Body::List(wire::DeviceListReply {
+                outcome: Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
+                    body: Some(crate::proto::devices::device_reply::Body::List(crate::proto::devices::DeviceListReply {
                         devices: peers.clone(),
                     })),
                 })),
@@ -106,11 +106,11 @@ fn fanout_acceptance_waits_for_every_claim_and_all_ciphertexts_survive_crash() {
         let claim = registration(&actions);
         actions = machine
             .device_result(
-                wire::DeviceResult {
+                crate::proto::devices::DeviceResult {
                     request_id: claim.request_id,
-                    outcome: Some(wire::device_result::Outcome::Result(wire::DeviceReply {
-                        body: Some(wire::device_reply::Body::ClaimPrekey(
-                            wire::DeviceClaimPrekeyReply {
+                    outcome: Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
+                        body: Some(crate::proto::devices::device_reply::Body::ClaimPrekey(
+                            crate::proto::devices::DeviceClaimPrekeyReply {
                                 device: Some(peer.clone()),
                                 prekey: Some(prekey),
                             },
@@ -142,7 +142,7 @@ fn fanout_acceptance_waits_for_every_claim_and_all_ciphertexts_survive_crash() {
     let targets: std::collections::HashSet<_> = pending
         .iter()
         .map(|request| {
-            let Some(wire::to_device_request::Body::Send(body)) = &request.body else {
+            let Some(crate::proto::devices::to_device_request::Body::Send(body)) = &request.body else {
                 panic!("send")
             };
             body.recipient_device_id.clone()

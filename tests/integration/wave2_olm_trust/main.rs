@@ -3,10 +3,7 @@
     reason = "Test fixtures fail immediately when setup or asserted invariants are invalid."
 )]
 
-use vnox_client::{
-    crypto::{identity, store::OlmStore},
-    proto::wire,
-};
+use vnox_client::crypto::{identity, store::OlmStore};
 
 const OWN: &str = "11111111-1111-4111-8111-111111111111";
 const PEER: &str = "22222222-2222-4222-8222-222222222222";
@@ -22,7 +19,7 @@ fn trust_replacement_is_explicit_exact_and_persisted() {
     let mut peer_store =
         OlmStore::open(directory.path().join("peer"), &peer_identity, "fixture").unwrap();
     peer_store.bind_account(PEER).unwrap();
-    let old = wire::PublicDevice {
+    let old = vnox_client::proto::devices::PublicDevice {
         account_id: PEER.into(),
         device_id: peer_identity.pubkey_hex.clone(),
         bundle: Some(peer_store.bundle()),
@@ -36,7 +33,7 @@ fn trust_replacement_is_explicit_exact_and_persisted() {
         "fixture",
     )
     .unwrap();
-    let new = wire::PublicDevice {
+    let new = vnox_client::proto::devices::PublicDevice {
         bundle: Some(replacement_store.bundle()),
         ..old.clone()
     };
@@ -65,7 +62,7 @@ fn trust_cannot_replace_peer_with_uncertain_ciphertext() {
     let mut peer_store =
         OlmStore::open(directory.path().join("peer"), &peer_identity, "fixture").unwrap();
     peer_store.bind_account(PEER).unwrap();
-    let old = wire::PublicDevice {
+    let old = vnox_client::proto::devices::PublicDevice {
         account_id: PEER.into(),
         device_id: peer_identity.pubkey_hex,
         bundle: Some(peer_store.bundle()),

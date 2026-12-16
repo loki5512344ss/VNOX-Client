@@ -1,7 +1,6 @@
 use super::{Action, Machine, Purpose, Request, Work};
 use crate::crypto::identity;
 use crate::crypto::store::OlmStore;
-use crate::proto::wire;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const OWN: &str = "11111111-1111-4111-8111-111111111111";
@@ -12,8 +11,8 @@ struct Fixture {
     directory: tempfile::TempDir,
     machine: Machine,
     request: Request,
-    peer: wire::PublicDevice,
-    prekey: wire::PublicPrekey,
+    peer: crate::proto::devices::PublicDevice,
+    prekey: crate::proto::devices::PublicPrekey,
     created: i64,
     now: Instant,
 }
@@ -43,7 +42,7 @@ impl Fixture {
         )
         .unwrap();
         peer_store.bind_account(PEER).unwrap();
-        let peer = wire::PublicDevice {
+        let peer = crate::proto::devices::PublicDevice {
             account_id: PEER.into(),
             device_id: peer_identity.pubkey_hex,
             bundle: Some(peer_store.bundle()),
@@ -211,12 +210,12 @@ fn cached_recovery_window_is_revalidated_after_loading_eligible_records() {
                 fixture
                     .machine
                     .device_result(
-                        wire::DeviceResult {
+                        crate::proto::devices::DeviceResult {
                             request_id: id,
-                            outcome: Some(wire::device_result::Outcome::Result(
-                                wire::DeviceReply {
-                                    body: Some(wire::device_reply::Body::List(
-                                        wire::DeviceListReply {
+                            outcome: Some(crate::proto::devices::device_result::Outcome::Result(
+                                crate::proto::devices::DeviceReply {
+                                    body: Some(crate::proto::devices::device_reply::Body::List(
+                                        crate::proto::devices::DeviceListReply {
                                             devices: vec![fixture.peer.clone()]
                                         }
                                     )),

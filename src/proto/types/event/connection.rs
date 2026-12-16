@@ -18,12 +18,12 @@ macro_rules! network_events {
             },
             OlmIdentityChanged {
                 session_id: String,
-                expected: crate::proto::wire::PublicDevice,
-                replacement: crate::proto::wire::PublicDevice,
+                expected: crate::proto::devices::PublicDevice,
+                replacement: crate::proto::devices::PublicDevice,
             },
             OlmTrustResult {
                 session_id: String,
-                device: crate::proto::wire::PublicDevice,
+                device: crate::proto::devices::PublicDevice,
                 accepted: bool,
             },
             OlmSendRejected {
@@ -45,9 +45,12 @@ macro_rules! network_events {
                 session_id: String,
                 message: String,
             },
-            DeviceResult(crate::proto::wire::DeviceResult),
-            ToDeviceResult(crate::proto::wire::ToDeviceResult),
-            OpaqueBlobResult(crate::proto::wire::OpaqueBlobResult),
+            DeviceResult(crate::proto::devices::DeviceResult),
+            ToDeviceResult(crate::proto::devices::ToDeviceResult),
+            OpaqueBlobResult(crate::proto::devices::OpaqueBlobResult),
+            MediaSessionResult(
+                std::result::Result<crate::proto::v5::MediaSession, crate::proto::v5::Error>,
+            ),
             ForumResult(Box<crate::proto::wire::ForumResult>),
             ForumChanged(Box<crate::proto::wire::ForumChanged>),
             /// A local profile refresh/activity warning; it is not a gateway join refusal.
@@ -89,7 +92,7 @@ macro_rules! network_events {
                 node_settings: bool,
                 channel_structure: bool,
                 forums: bool,
-                lnex_phase1: bool,
+                device_delivery: bool,
                 embedded_central: bool,
             },
             Disconnected {

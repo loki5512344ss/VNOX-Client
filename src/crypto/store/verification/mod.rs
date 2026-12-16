@@ -1,7 +1,6 @@
 //! Explicit peer trust and logical-message gateway acceptance queries.
 use super::sessions::validate_peer;
 use super::{OlmMessage, OlmStore};
-use crate::proto::wire;
 use anyhow::{Result, ensure};
 
 impl OlmStore {
@@ -17,7 +16,10 @@ impl OlmStore {
     }
 
     /// Return the remembered identity when this directory device differs.
-    pub fn identity_change(&self, replacement: &wire::PublicDevice) -> Option<wire::PublicDevice> {
+    pub fn identity_change(
+        &self,
+        replacement: &crate::proto::devices::PublicDevice,
+    ) -> Option<crate::proto::devices::PublicDevice> {
         self.state
             .peers
             .iter()
@@ -31,8 +33,8 @@ impl OlmStore {
     /// Unconfirmed ciphertext cannot safely be re-encrypted for replacement keys.
     pub fn trust_device(
         &mut self,
-        expected: &wire::PublicDevice,
-        replacement: &wire::PublicDevice,
+        expected: &crate::proto::devices::PublicDevice,
+        replacement: &crate::proto::devices::PublicDevice,
     ) -> Result<()> {
         self.bound()?;
         validate_peer(expected)?;

@@ -132,7 +132,7 @@ fn sender_history_is_durable_and_fanout_has_one_logical_entry() -> Result<()> {
     let identity2 = identity::generate("bob second device");
     let mut bob2 = OlmStore::open(pair.dir.path().join("bob2/store"), &identity2, "gateway")?;
     bob2.bind_account(BOB)?;
-    let device = wire::PublicDevice {
+    let device = vnox_client::proto::devices::PublicDevice {
         account_id: BOB.into(),
         device_id: identity2.pubkey_hex,
         bundle: Some(bob2.bundle()),
@@ -185,7 +185,7 @@ fn refill_preserves_claimed_but_not_delivered_private_prekeys() -> Result<()> {
 
 // Independently construct a remote endpoint so tests can send authenticated but
 // semantically invalid payloads and independently encrypted logical duplicates.
-fn raw_sender(pair: &mut Pair) -> Result<(wire::PublicDevice, vodozemac::olm::Session)> {
+fn raw_sender(pair: &mut Pair) -> Result<(vnox_client::proto::devices::PublicDevice, vodozemac::olm::Session)> {
     use vodozemac::{
         Curve25519PublicKey,
         olm::{Account, SessionConfig},
@@ -200,10 +200,10 @@ fn raw_sender(pair: &mut Pair) -> Result<(wire::PublicDevice, vodozemac::olm::Se
         Curve25519PublicKey::from_slice(&keys[0].key)?,
     )?;
     Ok((
-        wire::PublicDevice {
+        vnox_client::proto::devices::PublicDevice {
             account_id: ALICE.into(),
             device_id: identity::generate("remote").pubkey_hex,
-            bundle: Some(wire::DeviceBundle {
+            bundle: Some(vnox_client::proto::devices::DeviceBundle {
                 identity_ed25519: account.ed25519_key().as_bytes().to_vec(),
                 identity_curve25519: account.curve25519_key().as_bytes().to_vec(),
             }),
@@ -213,8 +213,8 @@ fn raw_sender(pair: &mut Pair) -> Result<(wire::PublicDevice, vodozemac::olm::Se
 }
 
 fn raw_payload(
-    sender: &wire::PublicDevice,
-    recipient: &wire::PublicDevice,
+    sender: &vnox_client::proto::devices::PublicDevice,
+    recipient: &vnox_client::proto::devices::PublicDevice,
     id: &str,
     content: &str,
 ) -> serde_json::Value {
@@ -227,11 +227,11 @@ fn raw_payload(
 
 fn raw_envelope(
     session: &mut vodozemac::olm::Session,
-    peer: &wire::PublicDevice,
+    peer: &vnox_client::proto::devices::PublicDevice,
     payload: &serde_json::Value,
-) -> Result<wire::ToDeviceEnvelope> {
+) -> Result<vnox_client::proto::devices::ToDeviceEnvelope> {
     let (kind, ciphertext) = session.encrypt(serde_json::to_vec(payload)?)?.to_parts();
-    Ok(wire::ToDeviceEnvelope {
+    Ok(vnox_client::proto::devices::ToDeviceEnvelope {
         delivery_id: uuid::Uuid::new_v4().to_string(),
         ordinal: "1".into(),
         sender_account_id: peer.account_id.clone(),

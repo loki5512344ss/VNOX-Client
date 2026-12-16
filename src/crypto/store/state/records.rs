@@ -1,6 +1,5 @@
 //! Serialized snapshot schema and authenticated message records.
 
-use crate::proto::wire;
 use anyhow::{Result, anyhow, ensure};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use vodozemac::{
@@ -32,22 +31,22 @@ pub(in crate::crypto::store) struct Payload {
 
 #[derive(Serialize, Deserialize)]
 pub(in crate::crypto::store) struct Peer {
-    pub(in crate::crypto::store) device: wire::PublicDevice,
+    pub(in crate::crypto::store) device: crate::proto::devices::PublicDevice,
     pub(in crate::crypto::store) sessions: Vec<SessionPickle>,
 }
 
 #[derive(Serialize, Deserialize)]
 pub(in crate::crypto::store) struct Sent {
     pub(in crate::crypto::store) message: OlmMessage,
-    pub(in crate::crypto::store) request: wire::ToDeviceRequest,
+    pub(in crate::crypto::store) request: crate::proto::devices::ToDeviceRequest,
     pub(in crate::crypto::store) created_at: i64,
     pub(in crate::crypto::store) confirmed: bool,
 }
 
 #[derive(Serialize, Deserialize)]
 pub(in crate::crypto::store) struct Claim {
-    pub(in crate::crypto::store) peer: wire::PublicDevice,
-    pub(in crate::crypto::store) request: wire::DeviceRequest,
+    pub(in crate::crypto::store) peer: crate::proto::devices::PublicDevice,
+    pub(in crate::crypto::store) request: crate::proto::devices::DeviceRequest,
     pub(in crate::crypto::store) created_at: i64,
 }
 

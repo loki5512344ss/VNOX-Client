@@ -33,12 +33,12 @@ async fn message(peer: &Peer, id: &str, content: &str) {
     assert_eq!(message.content, content);
 }
 
-async fn directory(peer: &Peer, account: &str) -> Vec<wire::PublicDevice> {
+async fn directory(peer: &Peer, account: &str) -> Vec<crate::proto::devices::PublicDevice> {
     let request_id = uuid::Uuid::new_v4().to_string();
     peer.handle
-        .send(NetCommand::DeviceRequest(wire::DeviceRequest {
+        .send(NetCommand::DeviceRequest(crate::proto::devices::DeviceRequest {
             request_id: request_id.clone(),
-            body: Some(wire::device_request::Body::List(wire::DeviceList {
+            body: Some(crate::proto::devices::device_request::Body::List(crate::proto::devices::DeviceList {
                 account_id: account.into(),
             })),
         }))
@@ -48,10 +48,10 @@ async fn directory(peer: &Peer, account: &str) -> Vec<wire::PublicDevice> {
         |event| matches!(event, NetEvent::DeviceResult(result) if result.request_id == request_id),
     )
     .await;
-    let NetEvent::DeviceResult(wire::DeviceResult {
+    let NetEvent::DeviceResult(crate::proto::devices::DeviceResult {
         outcome:
-            Some(wire::device_result::Outcome::Result(wire::DeviceReply {
-                body: Some(wire::device_reply::Body::List(reply)),
+            Some(crate::proto::devices::device_result::Outcome::Result(crate::proto::devices::DeviceReply {
+                body: Some(crate::proto::devices::device_reply::Body::List(reply)),
             })),
         ..
     }) = value
@@ -153,15 +153,15 @@ async fn drained(gateway: &Gateway, account: &str) {
     .expect("successful ACK must dequeue recipient inbox");
 }
 
-async fn raw_send(peer: &Peer, request: &wire::ToDeviceRequest) -> wire::ToDeviceSendReply {
+async fn raw_send(peer: &Peer, request: &crate::proto::devices::ToDeviceRequest) -> crate::proto::devices::ToDeviceSendReply {
     peer.handle
         .send(NetCommand::ToDeviceRequest(request.clone()))
         .await;
     let value = event(&peer.handle, |event| matches!(event, NetEvent::ToDeviceResult(result) if result.request_id == request.request_id)).await;
-    let NetEvent::ToDeviceResult(wire::ToDeviceResult {
+    let NetEvent::ToDeviceResult(crate::proto::devices::ToDeviceResult {
         outcome:
-            Some(wire::to_device_result::Outcome::Result(wire::ToDeviceReply {
-                body: Some(wire::to_device_reply::Body::Send(reply)),
+            Some(crate::proto::devices::to_device_result::Outcome::Result(crate::proto::devices::ToDeviceReply {
+                body: Some(crate::proto::devices::to_device_reply::Body::Send(reply)),
             })),
         ..
     }) = value

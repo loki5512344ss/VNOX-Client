@@ -15,7 +15,6 @@ use vnox_client::net::NetOptions;
 use vnox_client::net::trust::TrustStore;
 use vnox_client::proto::types::NetCommand;
 use vnox_client::proto::types::NetEvent;
-use vnox_client::proto::wire;
 use vnox_client::util::encoding::hex;
 
 const ISSUER: &str = "8a1495ae-7174-4d22-94a5-080f61aa1691";
@@ -25,8 +24,8 @@ const OFFLINE: &str = "Olm-only distinct offline secret 3cd03b37";
 struct Trace {
     armed: bool,
     request: Option<String>,
-    attempts: Vec<wire::ToDeviceRequest>,
-    receipts: Vec<wire::ToDeviceSendReply>,
+    attempts: Vec<crate::proto::devices::ToDeviceRequest>,
+    receipts: Vec<crate::proto::devices::ToDeviceSendReply>,
 }
 
 fn observer(trace: Arc<Mutex<Trace>>) -> Arc<dyn Fn(net::OlmTestEvent) -> bool + Send + Sync> {
@@ -34,7 +33,7 @@ fn observer(trace: Arc<Mutex<Trace>>) -> Arc<dyn Fn(net::OlmTestEvent) -> bool +
         let mut trace = trace.lock().unwrap();
         match event {
             net::OlmTestEvent::Outgoing(request)
-                if matches!(request.body, Some(wire::to_device_request::Body::Send(_))) =>
+                if matches!(request.body, Some(crate::proto::devices::to_device_request::Body::Send(_))) =>
             {
                 if trace.armed && trace.request.is_none() {
                     trace.request = Some(request.request_id.clone());
@@ -49,8 +48,8 @@ fn observer(trace: Arc<Mutex<Trace>>) -> Arc<dyn Fn(net::OlmTestEvent) -> bool +
             net::OlmTestEvent::Incoming(result)
                 if trace.request.as_deref() == Some(&result.request_id) =>
             {
-                if let Some(wire::to_device_result::Outcome::Result(wire::ToDeviceReply {
-                    body: Some(wire::to_device_reply::Body::Send(receipt)),
+                if let Some(crate::proto::devices::to_device_result::Outcome::Result(crate::proto::devices::ToDeviceReply {
+                    body: Some(crate::proto::devices::to_device_reply::Body::Send(receipt)),
                 })) = result.outcome
                 {
                     let first = trace.receipts.is_empty();

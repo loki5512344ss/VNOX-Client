@@ -31,7 +31,8 @@ pub(super) struct Context<'a, W> {
     pub event_tx: &'a mpsc::Sender<NetEvent>,
     pub channels: &'a mut Vec<String>,
     pub olm: &'a mut Option<crate::net::dm::olm::Machine>,
-    pub lnex_phase1: bool,
+    pub devices: &'a mut crate::net::dm::devices::State,
+    pub negotiated: crate::net::dm::devices::Negotiated,
     pub node_settings: bool,
     pub voice_state: &'a mut Option<VoiceState>,
     pub voice_endpoint: &'a mut Option<std::net::SocketAddr>,
@@ -67,7 +68,8 @@ pub(super) async fn handle(
         event_tx,
         channels,
         olm: _,
-        lnex_phase1,
+        devices,
+        negotiated,
         node_settings,
         voice_state,
         voice_endpoint,
@@ -81,10 +83,17 @@ pub(super) async fn handle(
         Some(
             command @ (NetCommand::DeviceRequest(_)
             | NetCommand::ToDeviceRequest(_)
-            | NetCommand::OpaqueBlobRequest(_)),
+            | NetCommand::OpaqueBlobRequest(_)
+            | NetCommand::GetMediaSession { .. }),
         ) => {
-            crate::net::dm::phase1::write_command(lnex_phase1, stream, seq, &command, event_tx)
-                .await?;
+            let mut writer = crate::net::dm::devices::Writer {
+                state: devices,
+                negotiated,
+                stream,
+                seq,
+                events: event_tx,
+            };
+            writer.write_command(&command).await?;
         }
         Some(NetCommand::AttachmentFetch {
             request_id,

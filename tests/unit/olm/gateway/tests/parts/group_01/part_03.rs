@@ -83,7 +83,7 @@ async fn two_native_clients_reply_queue_offline_reopen_and_retry_exact_ciphertex
         "one offline durable delivery after lost-response replay"
     );
     let row = &rows[0];
-    let Some(wire::to_device_request::Body::Send(body)) = exact.body.as_ref() else {
+    let Some(crate::proto::devices::to_device_request::Body::Send(body)) = exact.body.as_ref() else {
         unreachable!()
     };
     assert_eq!(row["request_id"], exact.request_id);

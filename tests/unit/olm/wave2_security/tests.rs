@@ -3,7 +3,7 @@ use crate::ui::home::olm::{olm_send_command, process_olm_event, queue_olm_send};
 use crate::ui::state::dm::DmDelivery;
 use vnox_client::proto::{
     types::{NetEvent, OlmDeliveryState, OlmSendFailure},
-    wire::{DeviceBundle, PublicDevice},
+    devices::{DeviceBundle, PublicDevice},
 };
 
 fn device(id: &str, key: u8) -> PublicDevice {

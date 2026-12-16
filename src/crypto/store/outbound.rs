@@ -4,7 +4,6 @@ use super::sessions::pin;
 use super::state::clock::eligible;
 use super::state::records::{Payload, Sent, Snapshot, copy, same_logical, uuid};
 use super::{ALGORITHM, MAX_RECORDS, OlmMessage, OlmStore};
-use crate::proto::wire;
 use anyhow::{Result, anyhow, bail, ensure};
 use vodozemac::olm::Session;
 use zeroize::Zeroizing;
@@ -15,11 +14,11 @@ impl OlmStore {
     pub fn prepare(
         &mut self,
         sender_account: &str,
-        peer: &wire::PublicDevice,
+        peer: &crate::proto::devices::PublicDevice,
         message_id: &str,
         content: &str,
         timestamp: i64,
-    ) -> Result<wire::ToDeviceRequest> {
+    ) -> Result<crate::proto::devices::ToDeviceRequest> {
         self.prepare_fanout(
             sender_account,
             std::slice::from_ref(peer),
@@ -37,11 +36,11 @@ impl OlmStore {
     pub fn prepare_fanout(
         &mut self,
         sender_account: &str,
-        peers: &[wire::PublicDevice],
+        peers: &[crate::proto::devices::PublicDevice],
         message_id: &str,
         content: &str,
         timestamp: i64,
-    ) -> Result<Vec<wire::ToDeviceRequest>> {
+    ) -> Result<Vec<crate::proto::devices::ToDeviceRequest>> {
         ensure!(
             self.bound()? == sender_account,
             "sender account does not match store"
@@ -105,7 +104,7 @@ impl OlmStore {
 
     /// Exact unconfirmed sends still eligible for seven-day bounded retry.
     /// Expired sends remain durable and are never automatically re-encrypted.
-    pub fn pending(&self) -> Vec<wire::ToDeviceRequest> {
+    pub fn pending(&self) -> Vec<crate::proto::devices::ToDeviceRequest> {
         let Ok(now) = self.retry_checkpoint() else {
             return Vec::new();
         };
@@ -140,12 +139,12 @@ impl OlmStore {
 fn prepare_candidate(
     candidate: &mut Snapshot,
     sender_account: &str,
-    peer: &wire::PublicDevice,
+    peer: &crate::proto::devices::PublicDevice,
     message_id: &str,
     content: &str,
     timestamp: i64,
     created_at: i64,
-) -> Result<(wire::ToDeviceRequest, bool)> {
+) -> Result<(crate::proto::devices::ToDeviceRequest, bool)> {
     let message = OlmMessage {
         message_id: message_id.to_owned(),
         sender_account_id: sender_account.to_owned(),
@@ -206,15 +205,17 @@ fn prepare_candidate(
         !ciphertext.is_empty() && ciphertext.len() <= 16_384,
         "Olm ciphertext exceeds 16 KiB"
     );
-    let request = wire::ToDeviceRequest {
-        request_id: uuid::Uuid::new_v4().to_string(),
-        body: Some(wire::to_device_request::Body::Send(wire::ToDeviceSend {
-            recipient_account_id: peer.account_id.clone(),
-            recipient_device_id: peer.device_id.clone(),
-            algorithm: ALGORITHM.to_owned(),
-            message_type: u32::try_from(message_type)?,
-            ciphertext,
-        })),
+    let request = crate::proto::devices::ToDeviceRequest {
+        request_id: crate::proto::devices::new_request_id(),
+        body: Some(crate::proto::devices::to_device_request::Body::Send(
+            crate::proto::devices::ToDeviceSend {
+                recipient_account_id: peer.account_id.clone(),
+                recipient_device_id: peer.device_id.clone(),
+                algorithm: ALGORITHM.to_owned(),
+                message_type: u32::try_from(message_type)?,
+                ciphertext,
+            },
+        )),
     };
     let last = candidate.peers[index]
         .sessions
