@@ -1,4 +1,4 @@
-//! Server trust for the TLS 1.3 control connection (LNEx v4).
+//! Server trust for the TLS 1.3 control connection (LNEx v5).
 //!
 //! Model (see `VNOX-Server/docs/02-protocol/tls.md`):
 //! * a stored **pin** (SHA-256 of the certificate SubjectPublicKeyInfo) always wins,

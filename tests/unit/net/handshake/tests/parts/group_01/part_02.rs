@@ -73,7 +73,6 @@ async fn supplied_shape_optional_metadata_preserves_raw_auth_bytes() {
             server,
             SigningKey::generate(&mut rand::rng()),
             [9; 32],
-            "v4",
             true,
         ));
         super::run_with_proof(
@@ -120,7 +119,7 @@ async fn explicit_proof_reaches_auth_unchanged_without_central_refresh() {
     let proof = provided_proof(&identity, 0);
     let key = SigningKey::generate(&mut rand::rng());
     let (mut client, server) = tokio::io::duplex(8192);
-    let server = tokio::spawn(fake_server(server, key, [9; 32], "v4", true));
+    let server = tokio::spawn(fake_server(server, key, [9; 32], true));
     super::run_with_proof(
         &mut client,
         &identity,
@@ -206,25 +205,35 @@ async fn invalid_supplied_proofs_fail_before_auth_and_stop_retries() {
 #[tokio::test]
 async fn phase1_negotiation_requires_server_advertisement() {
     for supported in [false, true] {
+        let caps: Vec<_> = supported
+            .then_some(Capability::DeviceDelivery)
+            .into_iter()
+            .collect();
         let key = SigningKey::generate(&mut rand::rng());
         let (mut client, server) = tokio::io::duplex(8192);
-        let server = tokio::spawn(fake_server_phase1(
-            server, key, [9; 32], "v4", true, supported,
+        let server = tokio::spawn(fake_server_caps(
+            server,
+            key,
+            [9; 32],
+            (PROTOCOL_VERSION, PROTOCOL_VERSION),
+            caps,
+            true,
         ));
-        let outcome = run_for_test(&mut client, &identity(), &mut 0, &[9; 32], "h:7600", None)
+        let mut outcome = run_for_test(&mut client, &identity(), &mut 0, &[9; 32], "h:7600", None)
             .await
             .unwrap();
-        assert_eq!(outcome.lnex_phase1, supported);
+        assert_eq!(outcome.lnex_phase1(), supported);
         assert_eq!(
             outcome
                 .client_features()
                 .map(|features| features.lnex_phase1),
             supported.then_some(true)
         );
-        let mut outcome = outcome;
-        outcome.node_settings = true;
-        outcome.channel_structure = true;
-        outcome.forums = true;
+        outcome.capabilities.extend([
+            Capability::NodeSettings,
+            Capability::ChannelStructure,
+            Capability::Forums,
+        ]);
         let features = outcome.client_features().unwrap();
         assert!(features.node_settings && features.channel_structure && features.forums);
         assert_eq!(features.lnex_phase1, supported);

@@ -68,7 +68,7 @@ pub const PID_FRIEND_EVENT: u16 = 0x0158;
 pub const PID_ERROR: u16 = 0x00F0;
 pub const PID_DISCONNECT: u16 = 0x00FF;
 
-pub const LNEX_VERSION: &str = "v4";
+pub const LNEX_VERSION: &str = "v5";
 pub const HDR_SIZE: usize = 12;
 pub const MAX_PAYLOAD: u32 = 4 * 1024 * 1024;
 

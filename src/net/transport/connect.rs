@@ -91,7 +91,7 @@ pub async fn connect_with_peer(address: &str, trust: &TrustStore) -> Result<Conn
         || connection.alpn_protocol() != Some(ALPN)
     {
         return Err(TransportError::ProtocolMismatch(
-            "The server did not negotiate TLS 1.3 with LNEx v4. Ask its owner to update the server."
+            "The server did not negotiate TLS 1.3 with LNEx v5. Ask its owner to update the server."
                 .into(),
         )
         .into());
@@ -108,7 +108,7 @@ pub async fn connect_with_peer(address: &str, trust: &TrustStore) -> Result<Conn
     })
 }
 
-const NOT_TLS13: &str = "The server does not speak TLS 1.3 (LNEx v4). It is probably an outdated server or a non-VNOX port, ask its owner to update it.";
+const NOT_TLS13: &str = "The server does not speak TLS 1.3 (LNEx v5). It is probably an outdated server or a non-VNOX port, ask its owner to update it.";
 
 fn map_tls_error(
     error: std::io::Error,

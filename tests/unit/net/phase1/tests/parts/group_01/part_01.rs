@@ -119,7 +119,7 @@ async fn command_packets_use_allocated_ids_and_preserve_request_ids() {
             .unwrap();
         let packet = framing::read(&mut peer).await.unwrap();
         assert_eq!(packet.packet_id, expected_pid);
-        assert_eq!(packet.sequence, 3);
+        assert_eq!(packet.request_id, 4);
         let mut expected = vec![0x0a, 36];
         expected.extend_from_slice(REQUEST_ID.as_bytes());
         expected.extend_from_slice(&expected_tail);

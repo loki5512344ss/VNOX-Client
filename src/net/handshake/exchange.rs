@@ -1,19 +1,22 @@
-use crate::proto::wire;
+use crate::net::trust::TransportError;
+use crate::proto::error as v5_error;
+use crate::proto::framing;
+use crate::proto::v5::{
+    self, Capability, ClientAuth, ClientFrame, client_frame, server_frame,
+    transcript::{ClientAuthFields, ServerHelloFields, client_transcript, server_transcript},
+};
 use crate::util::encoding::hex;
-use anyhow::{Result, anyhow};
-
-use super::{Outcome, client_auth_transcript, server_hello_transcript, validate_supplied_proof};
+use anyhow::{Result, anyhow, bail};
 use tracing::{debug, info};
 
-use crate::crypto::identity::Identity;
-use crate::net::trust::TransportError;
-use crate::proto::framing;
-use crate::proto::payloads::{
-    AuthPayload, ErrorPayload, HelloPayload, LNEX_VERSION, PID_AUTH, PID_ERROR, PID_HELLO,
-    PID_SESSION, SessionPayload,
-};
+use super::{Outcome, validate_supplied_proof};
 
-/// Perform HELLO, AUTH, SESSION inside an established TLS 1.3 connection.
+use crate::crypto::identity::Identity;
+
+/// LNEx protocol version selected by this client.
+pub const PROTOCOL_VERSION: u32 = 5;
+
+/// Perform the v5 handshake inside an established TLS 1.3 connection.
 ///
 /// * `binding` is the TLS exporter value, covered by both signatures.
 /// * `trust_key` and `expected_identity` implement the identity pin: a server presenting a
@@ -39,7 +42,6 @@ pub async fn run(
 }
 
 /// Use one explicitly provided Central proof; the gateway verifies its issuer signature.
-/// No persistent enrollment or HTTP refresh is consulted. Invalid/stale proofs require sign-in.
 pub async fn run_with_proof(
     stream: &mut (impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin),
     identity: &Identity,
@@ -62,6 +64,26 @@ pub async fn run_with_proof(
     .await
 }
 
+fn handshake_error(error: &v5::Error) -> anyhow::Error {
+    match v5_error::code(error) {
+        v5::ErrorCode::UnsupportedVersion => TransportError::ProtocolMismatch(
+            v5_error::unsupported_version_message(error.protocol_min, error.protocol_max),
+        )
+        .into(),
+        code => anyhow!(
+            "gateway rejected the handshake ({code:?}): {}",
+            v5_error::display_message(error)
+        ),
+    }
+}
+
+fn normalize_capabilities(raw: &[i32]) -> Vec<Capability> {
+    let mut capabilities = v5::codes::known_capabilities(raw);
+    capabilities.sort_by_key(|capability| *capability as i32);
+    capabilities.dedup();
+    capabilities
+}
+
 pub(super) async fn run_inner(
     stream: &mut (impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin),
     identity: &Identity,
@@ -71,29 +93,25 @@ pub(super) async fn run_inner(
     expected_identity: Option<&str>,
     supplied_proof: Option<Vec<u8>>,
 ) -> Result<Outcome> {
-    // HELLO
-    let pkt = framing::read(stream).await?;
-    if pkt.packet_id == PID_ERROR {
-        let e: ErrorPayload = wire::decode(&pkt.payload)?;
-        return Err(anyhow!("server rejected the connection: {}", e.message));
+    let frame = framing::read_server_frame(stream).await?;
+    if frame.request_id != 0 {
+        bail!("invalid ServerHello request_id");
     }
-    if pkt.packet_id != PID_HELLO {
-        return Err(anyhow!("expected HELLO, got 0x{:04X}", pkt.packet_id));
+    let hello = match frame.body {
+        Some(server_frame::Body::ServerHello(hello)) => hello,
+        Some(server_frame::Body::Error(error)) => return Err(handshake_error(&error)),
+        _ => bail!("expected ServerHello"),
+    };
+    debug!("SERVER_HELLO node={}", hello.node_name);
+    if hello.protocol_min > hello.protocol_max
+        || !(hello.protocol_min..=hello.protocol_max).contains(&PROTOCOL_VERSION)
+    {
+        let message = v5_error::unsupported_version_message(hello.protocol_min, hello.protocol_max);
+        return Err(TransportError::ProtocolMismatch(message).into());
     }
-    if pkt.sequence != 0 {
-        return Err(anyhow!("invalid HELLO sequence"));
-    }
-    let hello: HelloPayload = wire::decode(&pkt.payload)?;
-    debug!("HELLO node={}", hello.node_name);
-    if hello.lnex_version != LNEX_VERSION {
-        return Err(TransportError::ProtocolMismatch(format!(
-            "The server speaks LNEx {} but this client requires {}. Update the outdated side.",
-            hello.lnex_version, LNEX_VERSION
-        ))
-        .into());
-    }
-    if hello.server_pubkey.len() != 32 || hello.challenge_nonce.len() != 32 {
-        return Err(anyhow!("invalid server handshake key/challenge"));
+    if hello.server_pubkey.len() != 32 || hello.challenge.len() != 32 || hello.signature.len() != 64
+    {
+        bail!("invalid server handshake key/challenge/signature length");
     }
 
     let server_public: [u8; 32] = hello
@@ -102,14 +120,22 @@ pub(super) async fn run_inner(
         .try_into()
         .map_err(|_| anyhow!("invalid server identity key"))?;
     let server_key = ed25519_dalek::VerifyingKey::from_bytes(&server_public)?;
-    let signature = ed25519_dalek::Signature::from_slice(&hello.server_signature)?;
-    let mut unsigned_hello = hello.clone();
-    unsigned_hello.server_signature.clear();
+    let signature = ed25519_dalek::Signature::from_slice(&hello.signature)?;
+    let offered = normalize_capabilities(&hello.capabilities);
+    let transcript = server_transcript(
+        binding,
+        &ServerHelloFields {
+            protocol_min: hello.protocol_min,
+            protocol_max: hello.protocol_max,
+            capabilities: &offered,
+            node_name: &hello.node_name,
+            private_mode: hello.private_mode,
+            server_pubkey: &hello.server_pubkey,
+            challenge: &hello.challenge,
+        },
+    );
     server_key
-        .verify_strict(
-            &server_hello_transcript(binding, &wire::encode(&unsigned_hello)?),
-            &signature,
-        )
+        .verify_strict(&transcript, &signature)
         .map_err(|_| anyhow!("server handshake signature verification failed"))?;
     let server_identity = hex::encode(&server_public);
     if let Some(expected) = expected_identity
@@ -122,10 +148,11 @@ pub(super) async fn run_inner(
         }
         .into());
     }
-    // Keep the full signed hello for the client-auth transcript.
-    let signed_hello = wire::encode(&hello)?;
 
-    // AUTH
+    let nickname = identity.nickname.trim();
+    if nickname.is_empty() || nickname.chars().count() > 64 {
+        bail!("nickname must be 1 to 64 characters after trimming");
+    }
     let sk = identity
         .signing_key()
         .ok_or_else(|| anyhow!("no signing key"))?;
@@ -142,51 +169,67 @@ pub(super) async fn run_inner(
         !account_proof.is_empty(),
         "Central account sign-in required"
     );
-    let mut auth = AuthPayload {
+    let wanted = v5::codes::CLIENT_CAPABILITIES;
+    let mut auth = ClientAuth {
+        protocol_version: PROTOCOL_VERSION,
+        capabilities: v5::codes::capability_numbers(wanted),
         client_pubkey: sk.verifying_key().to_bytes().to_vec(),
-        nickname: identity.nickname.clone(),
-        lnex_version: LNEX_VERSION.into(),
-        signature: Vec::new(),
+        nickname: nickname.to_owned(),
         account_proof,
+        signature: Vec::new(),
     };
-    let transcript = client_auth_transcript(binding, &signed_hello, &wire::encode(&auth)?);
-    auth.signature = sk.sign(&transcript).to_bytes().to_vec();
-    framing::write(stream, PID_AUTH, seq, &wire::encode(&auth)?).await?;
-    debug!("AUTH sent nick={}", identity.nickname);
+    let auth_transcript = client_transcript(
+        binding,
+        &hello.server_pubkey,
+        &hello.challenge,
+        &hello.signature,
+        &ClientAuthFields {
+            protocol_version: auth.protocol_version,
+            capabilities: wanted,
+            client_pubkey: &auth.client_pubkey,
+            nickname: &auth.nickname,
+            account_proof: &auth.account_proof,
+        },
+    );
+    auth.signature = sk.sign(&auth_transcript).to_bytes().to_vec();
+    let request_id = framing::next_request_id(seq)?;
+    framing::send_client_frame(
+        stream,
+        &ClientFrame {
+            request_id,
+            body: Some(client_frame::Body::ClientAuth(auth)),
+        },
+    )
+    .await?;
+    debug!("CLIENT_AUTH sent nick={nickname}");
 
-    // SESSION
-    let pkt = framing::read(stream).await?;
-    if pkt.packet_id == PID_ERROR {
-        let e: ErrorPayload = wire::decode(&pkt.payload)?;
-        return Err(anyhow!("auth rejected: {}", e.message));
+    let frame = framing::read_server_frame(stream).await?;
+    if frame.request_id != request_id {
+        bail!(
+            "gateway response request_id mismatch: expected {request_id}, got {}",
+            frame.request_id
+        );
     }
-    if pkt.packet_id != PID_SESSION {
-        return Err(anyhow!("expected SESSION, got 0x{:04X}", pkt.packet_id));
+    let session = match frame.body {
+        Some(server_frame::Body::Session(session)) => session,
+        Some(server_frame::Body::Error(error)) => return Err(handshake_error(&error)),
+        _ => bail!("expected Session"),
+    };
+    if session.session_id.is_empty() || session.token.is_empty() {
+        bail!("invalid session response");
     }
-    if pkt.sequence != 1 {
-        return Err(anyhow!("invalid SESSION sequence"));
-    }
-    let sess: SessionPayload = wire::decode(&pkt.payload)?;
-    if sess.session_id.is_empty() || sess.token.is_empty() {
-        return Err(anyhow!("invalid session response"));
-    }
-
+    let capabilities = normalize_capabilities(&session.capabilities);
     info!(
         "authenticated, session {}",
-        sess.session_id.chars().take(8).collect::<String>()
+        session.session_id.chars().take(8).collect::<String>()
     );
-
     Ok(Outcome {
-        session_id: sess.session_id,
+        session_id: session.session_id,
         node_name: hello.node_name,
         private_mode: hello.private_mode,
-        node_admin: sess.node_admin,
-        live_profiles: sess.live_profiles,
-        node_settings: sess.node_settings,
-        channel_structure: sess.channel_structure,
-        forums: sess.forums,
-        lnex_phase1: sess.lnex_phase1,
-        embedded_central: sess.embedded_central,
+        node_admin: session.node_admin,
+        capabilities,
+        embedded_central: false,
         server_identity,
     })
 }

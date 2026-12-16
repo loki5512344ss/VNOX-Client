@@ -43,6 +43,9 @@ jobs:
       - name: Audit dependencies (vulnerabilities fail; warnings are informational)
         run: cargo audit
 
+      - name: Protocol schema sync
+        run: bash scripts/check-protocol-sync.sh
+
       - name: Format
         run: cargo fmt --check
 

@@ -11,9 +11,9 @@ impl<T: AsyncRead + AsyncWrite + Unpin + Send> AsyncStream for T {}
 pub type Stream = Box<dyn AsyncStream>;
 
 /// ALPN protocol id required from the gateway.
-pub const ALPN: &[u8] = b"vnox-lnex/4";
+pub const ALPN: &[u8] = b"vnox-lnex/5";
 /// TLS exporter label of the channel binding (must match the gateway).
-pub const EXPORTER_LABEL: &[u8] = b"EXPORTER-VNOX-LNEx-v4-channel-binding";
+pub const EXPORTER_LABEL: &[u8] = b"EXPORTER-VNOX-LNEx-v5-channel-binding";
 /// Length of the exported channel binding.
 pub const BINDING_LEN: usize = 32;
 

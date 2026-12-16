@@ -1,13 +1,12 @@
-use super::exchange::run_inner;
-use super::{Outcome, client_auth_transcript, server_hello_transcript};
+use super::{Outcome, PROTOCOL_VERSION};
 use crate::crypto::identity::Identity;
 use crate::net::trust::TransportError;
-use crate::proto::{
-    framing,
-    payloads::{AuthPayload, HelloPayload, PID_HELLO, PID_SESSION, SessionPayload},
-    wire,
+use crate::proto::v5::{
+    self, Capability, ClientAuth, ServerFrame, ServerHello, Session, client_frame,
+    server_frame,
+    transcript::{ClientAuthFields, ServerHelloFields, client_transcript, server_transcript},
 };
-use crate::util::encoding::hex;
+use crate::{proto::framing, util::encoding::hex};
 use ed25519_dalek::{Signer, SigningKey};
 use tokio::io::AsyncWriteExt;
 
@@ -19,7 +18,7 @@ async fn run_for_test(
     trust_key: &str,
     expected_identity: Option<&str>,
 ) -> Result<Outcome> {
-    run_inner(
+    super::exchange::run_inner(
         stream,
         identity,
         seq,
@@ -31,79 +30,92 @@ async fn run_for_test(
     .await
 }
 
-/// Scripted gateway: sends a HELLO signed over `hello_binding` and returns the AUTH it gets.
+/// Scripted gateway: sends a v5 ServerHello signed over `hello_binding` and returns the
+/// ClientAuth it receives.
 async fn fake_server(
     stream: tokio::io::DuplexStream,
     server_key: SigningKey,
     hello_binding: [u8; 32],
-    version: &str,
     send_session: bool,
-) -> (AuthPayload, Vec<u8>) {
-    fake_server_phase1(
+) -> (ClientAuth, ServerHello) {
+    fake_server_caps(
         stream,
         server_key,
         hello_binding,
-        version,
+        (PROTOCOL_VERSION, PROTOCOL_VERSION),
+        Vec::from(v5::codes::CLIENT_CAPABILITIES),
         send_session,
-        false,
     )
     .await
 }
 
-async fn fake_server_phase1(
+async fn fake_server_caps(
     mut stream: tokio::io::DuplexStream,
     server_key: SigningKey,
     hello_binding: [u8; 32],
-    version: &str,
+    (protocol_min, protocol_max): (u32, u32),
+    capabilities: Vec<Capability>,
     send_session: bool,
-    lnex_phase1: bool,
-) -> (AuthPayload, Vec<u8>) {
-    let mut hello = HelloPayload {
-        lnex_version: version.into(),
-        server_pubkey: server_key.verifying_key().to_bytes().to_vec(),
-        challenge_nonce: vec![7; 32],
+) -> (ClientAuth, ServerHello) {
+    let mut hello = ServerHello {
+        protocol_min,
+        protocol_max,
+        capabilities: v5::codes::capability_numbers(&capabilities),
         node_name: "fake".into(),
         private_mode: true,
-        server_signature: Vec::new(),
+        server_pubkey: server_key.verifying_key().to_bytes().to_vec(),
+        challenge: vec![7; 32],
+        signature: Vec::new(),
     };
-    let unsigned = wire::encode(&hello).unwrap();
-    hello.server_signature = server_key
-        .sign(&server_hello_transcript(&hello_binding, &unsigned))
-        .to_bytes()
-        .to_vec();
-    let signed = wire::encode(&hello).unwrap();
-    let mut seq = 0;
-    framing::write(&mut stream, PID_HELLO, &mut seq, &signed)
-        .await
-        .unwrap();
-    let Ok(packet) = framing::read(&mut stream).await else {
-        return (AuthPayload::default(), signed);
+    let transcript = server_transcript(
+        &hello_binding,
+        &ServerHelloFields {
+            protocol_min,
+            protocol_max,
+            capabilities: &capabilities,
+            node_name: &hello.node_name,
+            private_mode: hello.private_mode,
+            server_pubkey: &hello.server_pubkey,
+            challenge: &hello.challenge,
+        },
+    );
+    hello.signature = server_key.sign(&transcript).to_bytes().to_vec();
+    framing::send_server_frame(
+        &mut stream,
+        &ServerFrame {
+            request_id: 0,
+            body: Some(server_frame::Body::ServerHello(hello.clone())),
+        },
+    )
+    .await
+    .unwrap();
+    let Ok(frame) = framing::read_client_frame(&mut stream).await else {
+        return (ClientAuth::default(), hello);
     };
-    let auth: AuthPayload = wire::decode(&packet.payload).unwrap();
+    let Some(client_frame::Body::ClientAuth(auth)) = frame.body else {
+        panic!("expected ClientAuth");
+    };
     if send_session {
-        let session = SessionPayload {
+        let negotiated = v5::codes::negotiate(&hello.capabilities, &auth.capabilities);
+        let session = Session {
             session_id: "session-1".into(),
             token: "token".into(),
             expires_at: 0,
             node_admin: false,
-            live_profiles: false,
-            node_settings: false,
-            channel_structure: false,
-            forums: false,
-            lnex_phase1,
-            embedded_central: false,
+            capabilities: v5::codes::capability_numbers(&negotiated),
         };
-        framing::write(
+        framing::send_server_frame(
             &mut stream,
-            PID_SESSION,
-            &mut seq,
-            &wire::encode(&session).unwrap(),
+            &ServerFrame {
+                request_id: frame.request_id,
+                body: Some(server_frame::Body::Session(session)),
+            },
         )
         .await
         .unwrap();
     }
     let _ = stream.shutdown().await;
-    (auth, signed)
+    (auth, hello)
 }
 
 fn identity() -> Identity {

@@ -5,7 +5,7 @@ use tokio::time::{Duration, timeout};
 
 fn server_frame(pid: u16, seq: u32, payload: &[u8]) -> Vec<u8> {
     let mut seq = seq;
-    super::super::encode_frame(pid, &mut seq, payload)
+    super::super::encode_frame(pid, &mut seq, payload).unwrap()
 }
 
 #[tokio::test]
@@ -27,21 +27,22 @@ async fn cancelling_wait_retains_partial_control_frame() {
     assert_eq!(packet.payload, b"protobuf");
 }
 #[tokio::test]
-async fn replayed_control_sequence_is_rejected() {
+async fn oversized_length_is_rejected_before_body() {
     let (reader, mut writer) = tokio::io::duplex(256);
     let mut reader = Reader::new(reader);
-    let frame = server_frame(5, 2, b"");
-    writer.write_all(&frame).await.unwrap();
-    reader.next().await.unwrap();
-    writer.write_all(&frame).await.unwrap();
-    assert!(reader.next().await.is_err());
+    writer.write_all(&4_194_305u32.to_be_bytes()).await.unwrap();
+    let result = timeout(Duration::from_millis(100), reader.next())
+        .await
+        .expect("must reject from the length prefix without waiting for a body");
+    assert!(result.is_err());
 }
 #[tokio::test]
-async fn legacy_encrypted_flag_is_rejected() {
+async fn zero_length_frame_is_rejected() {
     let (reader, mut writer) = tokio::io::duplex(256);
     let mut reader = Reader::new(reader);
-    let mut frame = server_frame(5, 2, b"0123456789abcdef");
-    frame[2..4].copy_from_slice(&2u16.to_be_bytes());
-    writer.write_all(&frame).await.unwrap();
-    assert!(reader.next().await.is_err());
+    writer.write_all(&0u32.to_be_bytes()).await.unwrap();
+    let result = timeout(Duration::from_millis(100), reader.next())
+        .await
+        .expect("must reject zero length without waiting for a body");
+    assert!(result.is_err());
 }

@@ -2,7 +2,7 @@
 async fn authenticated_handshake_returns_server_identity_and_binds_signature() {
     let server_key = SigningKey::generate(&mut rand::rng());
     let (mut client, server) = tokio::io::duplex(8192);
-    let task = tokio::spawn(fake_server(server, server_key.clone(), [9; 32], "v4", true));
+    let task = tokio::spawn(fake_server(server, server_key.clone(), [9; 32], true));
     let mut seq = 0;
     let identity = identity();
     let outcome = run_for_test(&mut client, &identity, &mut seq, &[9; 32], "h:7600", None)
@@ -13,26 +13,43 @@ async fn authenticated_handshake_returns_server_identity_and_binds_signature() {
         outcome.server_identity,
         hex::encode(&server_key.verifying_key().to_bytes())
     );
-    // The AUTH signature is valid for this connection and invalid for any other one.
-    let (auth, signed_hello) = task.await.unwrap();
+    let (auth, hello) = task.await.unwrap();
+    assert_eq!(seq, 1, "ClientAuth consumed request_id 1");
     super::validate_supplied_proof(&identity, &auth.account_proof).unwrap();
     let client_public =
         ed25519_dalek::VerifyingKey::from_bytes(&auth.client_pubkey.clone().try_into().unwrap())
             .unwrap();
     let signature = ed25519_dalek::Signature::from_slice(&auth.signature).unwrap();
-    let mut unsigned_auth = auth.clone();
-    unsigned_auth.signature.clear();
-    let unsigned = wire::encode(&unsigned_auth).unwrap();
+    let capabilities = v5::codes::known_capabilities(&auth.capabilities);
+    let fields = ClientAuthFields {
+        protocol_version: auth.protocol_version,
+        capabilities: &capabilities,
+        client_pubkey: &auth.client_pubkey,
+        nickname: &auth.nickname,
+        account_proof: &auth.account_proof,
+    };
     client_public
         .verify_strict(
-            &client_auth_transcript(&[9; 32], &signed_hello, &unsigned),
+            &client_transcript(
+                &[9; 32],
+                &hello.server_pubkey,
+                &hello.challenge,
+                &hello.signature,
+                &fields,
+            ),
             &signature,
         )
         .unwrap();
     assert!(
         client_public
             .verify_strict(
-                &client_auth_transcript(&[8; 32], &signed_hello, &unsigned),
+                &client_transcript(
+                    &[8; 32],
+                    &hello.server_pubkey,
+                    &hello.challenge,
+                    &hello.signature,
+                    &fields,
+                ),
                 &signature
             )
             .is_err(),
@@ -44,8 +61,8 @@ async fn authenticated_handshake_returns_server_identity_and_binds_signature() {
 async fn hello_relayed_from_another_tls_connection_is_rejected() {
     let server_key = SigningKey::generate(&mut rand::rng());
     let (mut client, server) = tokio::io::duplex(8192);
-    // The relay forwards a HELLO signed for a different TLS session.
-    tokio::spawn(fake_server(server, server_key, [1; 32], "v4", false));
+    // The relay forwards a ServerHello signed for a different TLS session.
+    tokio::spawn(fake_server(server, server_key, [1; 32], false));
     let mut seq = 0;
     let error = run_for_test(&mut client, &identity(), &mut seq, &[2; 32], "h:7600", None)
         .await
@@ -58,7 +75,7 @@ async fn hello_relayed_from_another_tls_connection_is_rejected() {
 async fn changed_server_identity_is_blocked_before_auth() {
     let server_key = SigningKey::generate(&mut rand::rng());
     let (mut client, server) = tokio::io::duplex(8192);
-    tokio::spawn(fake_server(server, server_key, [3; 32], "v4", false));
+    tokio::spawn(fake_server(server, server_key, [3; 32], false));
     let mut seq = 0;
     let error = run_for_test(
         &mut client,
@@ -81,23 +98,31 @@ async fn changed_server_identity_is_blocked_before_auth() {
 async fn old_protocol_version_gives_explicit_error() {
     let server_key = SigningKey::generate(&mut rand::rng());
     let (mut client, server) = tokio::io::duplex(8192);
-    tokio::spawn(fake_server(server, server_key, [4; 32], "v2", false));
+    tokio::spawn(fake_server_caps(
+        server,
+        server_key,
+        [4; 32],
+        (2, 2),
+        Vec::new(),
+        false,
+    ));
     let mut seq = 0;
     let error = run_for_test(&mut client, &identity(), &mut seq, &[4; 32], "h:7600", None)
         .await
         .unwrap_err();
     assert!(matches!(
         error.downcast_ref::<TransportError>(),
-        Some(TransportError::ProtocolMismatch(m)) if m.contains("v2") && m.contains("v4")
+        Some(TransportError::ProtocolMismatch(m))
+            if m.contains("2..=2") && m.contains("update the client or the server")
     ));
 }
 #[tokio::test]
 async fn empty_account_proof_is_rejected_before_auth() {
     let key = SigningKey::generate(&mut rand::rng());
     let (mut client, server) = tokio::io::duplex(8192);
-    let task = tokio::spawn(fake_server(server, key, [9; 32], "v4", false));
+    let task = tokio::spawn(fake_server(server, key, [9; 32], false));
     let mut seq = 0;
-    let error = run_inner(
+    let error = super::exchange::run_inner(
         &mut client,
         &identity(),
         &mut seq,

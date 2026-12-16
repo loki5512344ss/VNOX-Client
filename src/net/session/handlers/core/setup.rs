@@ -73,13 +73,17 @@ pub(super) async fn establish(
         tracing::warn!(%error, "could not store the server identity");
     }
     let client_features = outcome.client_features();
-    let lnex_phase1 = outcome.lnex_phase1;
+    let lnex_phase1 = outcome.lnex_phase1();
+    let node_settings = outcome.node_settings();
+    let channel_structure = outcome.channel_structure();
+    let live_profiles = outcome.live_profiles();
+    let refresh_profiles = live_profiles && effective_proof.is_none();
+    let forums = outcome.forums();
+    let embedded_central = outcome.embedded_central;
+    let node_admin = outcome.node_admin;
     let session_id = outcome.session_id;
     let node_name = outcome.node_name;
     let private_mode = outcome.private_mode;
-    let live_profiles = outcome.live_profiles;
-    let refresh_profiles = live_profiles && effective_proof.is_none();
-    let forums = outcome.forums;
     let _ = event_tx
         .send(NetEvent::Connected {
             gateway: connection.trust_key.clone(),
@@ -87,12 +91,12 @@ pub(super) async fn establish(
             node_name,
             restored,
             private_mode,
-            node_admin: outcome.node_admin,
-            node_settings: outcome.node_settings,
-            channel_structure: outcome.channel_structure,
-            forums: outcome.forums,
+            node_admin,
+            node_settings,
+            channel_structure,
+            forums,
             lnex_phase1,
-            embedded_central: outcome.embedded_central,
+            embedded_central,
         })
         .await;
 
@@ -105,7 +109,6 @@ pub(super) async fn establish(
         )
         .await?;
     }
-    let node_settings = outcome.node_settings;
     Ok(Established {
         peer,
         stream,

@@ -1,89 +1,168 @@
-use anyhow::{Result, anyhow};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+//! LNEx v5 control framing: a 4-byte big-endian length followed by one protobuf
+//! `ClientFrame` or `ServerFrame`. Not-yet-migrated messages travel in `LegacyPacket`.
 
-use super::payloads::{HDR_SIZE, MAX_PAYLOAD};
+use anyhow::{Context, Result, bail};
+use prost::Message;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
+use crate::proto::payloads::{PID_ERROR, PID_PONG};
+use crate::proto::v5::{self, ClientFrame, LegacyPacket, ServerFrame, client_frame, server_frame};
+use crate::proto::{error as v5_error, wire};
+
+/// A session payload exposed to the rest of the client after hiding the v5 envelope.
+#[derive(Debug, Clone)]
 pub struct RawPacket {
     pub packet_id: u16,
-    pub sequence: u32,
     pub payload: Vec<u8>,
+    /// Echoed `ServerFrame.request_id`; zero for pushed events.
+    pub request_id: u64,
+    /// Present when the frame carried a typed v5 `Error` body.
+    pub error: Option<v5::Error>,
 }
 
-pub(super) fn parse_header(buf: &[u8; HDR_SIZE]) -> Result<(u16, u16, u32, u32)> {
-    let packet_id = u16::from_be_bytes([buf[0], buf[1]]);
-    let flags = u16::from_be_bytes([buf[2], buf[3]]);
-    let sequence = u32::from_be_bytes([buf[4], buf[5], buf[6], buf[7]]);
-    let payload_length = u32::from_be_bytes([buf[8], buf[9], buf[10], buf[11]]);
-    if payload_length > MAX_PAYLOAD {
-        return Err(anyhow!("payload too large: {payload_length}"));
-    }
-    Ok((packet_id, flags, sequence, payload_length))
+/// Allocate the next nonzero request id for this connection (counter starts at 1).
+pub fn next_request_id(counter: &mut u32) -> Result<u64> {
+    let next = counter
+        .checked_add(1)
+        .ok_or_else(|| anyhow::anyhow!("request_id exhausted; reconnect required"))?;
+    *counter = next;
+    Ok(u64::from(next))
 }
 
-pub fn encode_frame(id: u16, seq: &mut u32, payload: &[u8]) -> Vec<u8> {
-    let mut hdr = [0u8; HDR_SIZE];
-    hdr[0..2].copy_from_slice(&id.to_be_bytes());
-    hdr[4..8].copy_from_slice(&seq.to_be_bytes());
-    hdr[8..12].copy_from_slice(&(payload.len() as u32).to_be_bytes());
-    *seq = seq.wrapping_add(1);
-    let mut frame = Vec::with_capacity(HDR_SIZE + payload.len());
-    frame.extend_from_slice(&hdr);
-    frame.extend_from_slice(payload);
-    frame
+pub async fn read_frame(stream: &mut (impl AsyncRead + Unpin)) -> Result<Vec<u8>> {
+    let mut prefix = [0u8; 4];
+    stream
+        .read_exact(&mut prefix)
+        .await
+        .context("connection closed before frame length")?;
+    let len = v5::frame::parse_frame_len(prefix)?;
+    let mut body = vec![0u8; len];
+    stream
+        .read_exact(&mut body)
+        .await
+        .context("connection closed inside frame")?;
+    Ok(body)
 }
 
+pub async fn write_frame(stream: &mut (impl AsyncWrite + Unpin), body: &[u8]) -> Result<()> {
+    let framed = v5::frame::encode_frame(body)?;
+    stream.write_all(&framed).await?;
+    Ok(())
+}
+
+pub async fn read_client_frame(stream: &mut (impl AsyncRead + Unpin)) -> Result<ClientFrame> {
+    let body = read_frame(stream).await?;
+    ClientFrame::decode(body.as_slice()).context("invalid ClientFrame")
+}
+
+pub async fn send_client_frame(
+    stream: &mut (impl AsyncWrite + Unpin),
+    frame: &ClientFrame,
+) -> Result<()> {
+    write_frame(stream, &frame.encode_to_vec()).await
+}
+
+pub async fn read_server_frame(stream: &mut (impl AsyncRead + Unpin)) -> Result<ServerFrame> {
+    let body = read_frame(stream).await?;
+    ServerFrame::decode(body.as_slice()).context("invalid ServerFrame")
+}
+
+pub async fn send_server_frame(
+    stream: &mut (impl AsyncWrite + Unpin),
+    frame: &ServerFrame,
+) -> Result<()> {
+    write_frame(stream, &frame.encode_to_vec()).await
+}
+
+/// Wrap a legacy packet in a v5 client frame with the next nonzero request id.
+pub fn encode_frame(id: u16, seq: &mut u32, payload: &[u8]) -> Result<Vec<u8>> {
+    let request_id = next_request_id(seq)?;
+    let frame = ClientFrame {
+        request_id,
+        body: Some(client_frame::Body::Legacy(LegacyPacket {
+            packet_id: u32::from(id),
+            payload: payload.to_vec(),
+        })),
+    };
+    Ok(v5::frame::encode_frame(&frame.encode_to_vec())?)
+}
+
+/// Decode a client legacy frame produced by [`encode_frame`].
 pub fn decode_frame(bytes: &[u8]) -> Result<RawPacket> {
-    if bytes.len() < HDR_SIZE {
-        return Err(anyhow!("frame too short"));
-    }
-    let hdr: [u8; HDR_SIZE] = bytes[..HDR_SIZE]
+    anyhow::ensure!(bytes.len() >= 4, "frame too short");
+    let prefix: [u8; 4] = bytes[..4]
         .try_into()
-        .map_err(|_| anyhow!("frame header has an invalid length"))?;
-    let (packet_id, flags, sequence, payload_length) = parse_header(&hdr)?;
-    if flags != 0 {
-        return Err(anyhow!("unexpected frame flags"));
-    }
-    let end = HDR_SIZE + payload_length as usize;
-    if bytes.len() < end {
-        return Err(anyhow!("truncated frame"));
-    }
+        .map_err(|_| anyhow::anyhow!("invalid frame length prefix"))?;
+    let len = v5::frame::parse_frame_len(prefix)?;
+    let end = 4 + len;
+    anyhow::ensure!(bytes.len() >= end, "truncated frame");
+    let frame = ClientFrame::decode(&bytes[4..end]).context("invalid ClientFrame")?;
+    let Some(client_frame::Body::Legacy(legacy)) = frame.body else {
+        bail!("expected a legacy client frame body");
+    };
+    let packet_id = u16::try_from(legacy.packet_id).context("legacy packet id out of range")?;
     Ok(RawPacket {
         packet_id,
-        sequence,
-        payload: bytes[HDR_SIZE..end].to_vec(),
+        payload: legacy.payload,
+        request_id: frame.request_id,
+        error: None,
     })
 }
 
-pub async fn read(stream: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<RawPacket> {
-    let mut buf = [0u8; HDR_SIZE];
-    stream.read_exact(&mut buf).await?;
-    let (packet_id, flags, sequence, payload_length) = parse_header(&buf)?;
-    if flags != 0 {
-        return Err(anyhow!("unexpected frame flags"));
-    }
-    let mut payload = vec![0u8; payload_length as usize];
-    if !payload.is_empty() {
-        stream.read_exact(&mut payload).await?;
-    }
-    Ok(RawPacket {
-        packet_id,
-        sequence,
-        payload,
-    })
+pub async fn read(stream: &mut (impl AsyncRead + Unpin)) -> Result<RawPacket> {
+    server_frame_to_packet(read_server_frame(stream).await?)
 }
 
 pub async fn write(
-    stream: &mut (impl tokio::io::AsyncWrite + Unpin),
+    stream: &mut (impl AsyncWrite + Unpin),
     id: u16,
     seq: &mut u32,
     payload: &[u8],
 ) -> Result<()> {
-    if *seq == u32::MAX {
-        return Err(anyhow!("session sequence exhausted; reconnect required"));
-    }
-    let frame = encode_frame(id, seq, payload);
+    let frame = encode_frame(id, seq, payload)?;
     stream.write_all(&frame).await?;
     Ok(())
+}
+
+fn server_frame_to_packet(frame: ServerFrame) -> Result<RawPacket> {
+    let request_id = frame.request_id;
+    match frame.body {
+        Some(server_frame::Body::Legacy(legacy)) => {
+            let packet_id =
+                u16::try_from(legacy.packet_id).context("legacy packet id out of range")?;
+            Ok(RawPacket {
+                packet_id,
+                payload: legacy.payload,
+                request_id,
+                error: None,
+            })
+        }
+        Some(server_frame::Body::Pong(pong)) => Ok(RawPacket {
+            packet_id: PID_PONG,
+            payload: wire::encode(&wire::Pong {
+                timestamp: pong.timestamp,
+            })?,
+            request_id,
+            error: None,
+        }),
+        Some(server_frame::Body::Error(error)) => {
+            let normalized = v5_error::normalize(&error);
+            let payload = wire::encode(&wire::Error {
+                code: normalized.code as u32,
+                message: normalized.message.clone(),
+            })?;
+            Ok(RawPacket {
+                packet_id: PID_ERROR,
+                payload,
+                request_id,
+                error: Some(normalized),
+            })
+        }
+        Some(server_frame::Body::ServerHello(_)) | Some(server_frame::Body::Session(_)) => {
+            bail!("unexpected handshake frame on an authenticated session")
+        }
+        None => bail!("unknown or empty ServerFrame body"),
+    }
 }
 
 pub mod io;

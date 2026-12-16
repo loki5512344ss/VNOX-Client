@@ -20,7 +20,7 @@ pub enum TransportError {
     },
     /// A server marked as CA trusted no longer presents a valid public certificate.
     CertificateInvalid { address: String, reason: String },
-    /// The peer does not speak TLS 1.3 / LNEx v4.
+    /// The peer does not speak TLS 1.3 / LNEx v5.
     ProtocolMismatch(String),
 }
 

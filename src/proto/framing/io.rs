@@ -1,7 +1,7 @@
 //! Session frame reader. Frames travel inside the TLS 1.3 stream, so there is no per frame
-//! encryption: a dedicated task retains partial frames across command/timer selection and
-//! enforces strictly increasing sequence numbers.
-use anyhow::{Result, anyhow};
+//! encryption and no wire sequence number: TLS gives ordered delivery and every request has
+//! its own request_id.
+use anyhow::Result;
 
 use super::RawPacket;
 
@@ -15,18 +15,8 @@ impl Reader {
     pub fn new(mut stream: impl tokio::io::AsyncRead + Unpin + Send + 'static) -> Self {
         let (sender, receiver) = tokio::sync::mpsc::channel(32);
         let task = tokio::spawn(async move {
-            // HELLO was 0 and SESSION was 1.
-            let mut expected = 2u32;
             loop {
-                let result = super::read(&mut stream).await.and_then(|packet| {
-                    if packet.sequence != expected {
-                        return Err(anyhow!("replayed or reordered control packet"));
-                    }
-                    expected = expected
-                        .checked_add(1)
-                        .ok_or_else(|| anyhow!("session sequence exhausted"))?;
-                    Ok(packet)
-                });
+                let result = super::read(&mut stream).await;
                 let failed = result.is_err();
                 if sender.send(result).await.is_err() || failed {
                     break;
@@ -39,7 +29,7 @@ impl Reader {
         self.receiver
             .recv()
             .await
-            .ok_or_else(|| anyhow!("gateway reader stopped"))?
+            .ok_or_else(|| anyhow::anyhow!("gateway reader stopped"))?
     }
 }
 impl Drop for Reader {

@@ -9,7 +9,7 @@
 use crate::crypto::identity::Identity;
 use crate::net::trust::TrustStore;
 use crate::proto::payloads::{ErrorPayload, PID_ERROR, PID_INVITE_BIND, PID_INVITE_RESULT};
-use crate::proto::{framing, wire};
+use crate::proto::{framing, v5, wire};
 use crate::util::encoding::hex;
 use anyhow::{Context, Result, anyhow, ensure};
 use serde::{Deserialize, Serialize};
@@ -144,9 +144,7 @@ pub fn handle_invite_result(
     }
 }
 
-/// Send `InviteBind` on an established TLS stream (pre-auth, before HELLO/AUTH) and await
-/// the `InviteResult`. On success the proof is additionally shape-checked against the local
-/// identity so a mismatched reply fails before AUTH.
+/// Send `InviteBind` on an established TLS stream (pre-auth) and await `InviteResult`.
 pub async fn bind(
     stream: &mut (impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin),
     identity: &Identity,
@@ -178,7 +176,14 @@ pub async fn bind(
         },
         PID_ERROR => {
             let error: ErrorPayload = wire::decode(&packet.payload)?;
-            Err(InviteRejected(InviteFailure::classify(error.code as i32, &error.message)).into())
+            let code = v5::codes::error_code_or_internal(error.code as i32);
+            let failure = match code {
+                v5::ErrorCode::RateLimited => InviteFailure::RateLimited,
+                v5::ErrorCode::NotSupported => InviteFailure::NotEnabled,
+                v5::ErrorCode::InvalidRequest => InviteFailure::InvalidCode,
+                _ => InviteFailure::Other(error.message),
+            };
+            Err(InviteRejected(failure).into())
         }
         other => Err(anyhow!("expected InviteResult, got 0x{other:04X}")),
     }
