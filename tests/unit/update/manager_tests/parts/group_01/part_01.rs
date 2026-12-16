@@ -17,7 +17,7 @@ use super::install::manager::{InstallOutcome, UpdateManager, UpdatePhase};
 use super::test_support::FakeServer;
 use super::{CLIENT_VERSION, LNEX_PROTOCOL, RELEASE_REPO, UpdateError};
 
-const API: &str = "/api/v1/repos/boba/VNOX-Client/releases/latest";
+const API: &str = "/repos/loki5512344ss/VNOX-Client/releases/latest";
 
 struct Fixture {
     server: FakeServer,
