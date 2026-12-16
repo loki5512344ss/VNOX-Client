@@ -1,17 +1,15 @@
 //! LiveKit voice prototype: connect to a self-hosted LiveKit server over WSS
 //! (IP or domain, IPv6 supported), publish the microphone and play remote audio.
-//! The legacy UDP voice path is untouched; this binary is opt-in via the
-//! `livekit-proto` feature.
+//! Opt-in via the `livekit-proto` feature; the legacy UDP voice path is untouched.
 //!
-//! Usage:
-//!   vnox-livekit-proto --url wss://[2001:db8::1]:7880 --token <JWT> [--room vnox]
+//! Usage: vnox-livekit-proto --url wss://[2001:db8::1]:7880 --token <JWT> [--room vnox]
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result, anyhow};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{Sample, SampleFormat, SizedSample};
+use cpal::{SampleFormat, SizedSample};
 use futures_util::StreamExt;
 use livekit::options::TrackPublishOptions;
 use livekit::track::{LocalAudioTrack, LocalTrack, RemoteTrack, TrackSource};
@@ -32,10 +30,8 @@ struct Args {
     /// LiveKit WebSocket endpoint, e.g. wss://[2001:db8::1]:7880
     #[arg(long)]
     url: String,
-    /// LiveKit access token (JWT) for one room.
     #[arg(long)]
     token: String,
-    /// Room to join.
     #[arg(long, default_value = "vnox-proto")]
     room: String,
 }
@@ -55,17 +51,17 @@ async fn main() -> Result<()> {
         )
         .init();
     let args = <Args as clap::Parser>::parse();
-
     let mut options = RoomOptions::default();
     options.auto_subscribe = true;
     info!(url = %args.url, room = %args.room, "connecting to LiveKit");
     let (room, _) = Room::connect(&args.url, &args.token, options)
         .await
         .context("LiveKit connect failed (TLS/IPv6/route)")?;
+    // Subscribe before publishing: events fired during setup must not be lost.
+    let events_rx = room.subscribe();
     let room = Arc::new(room);
     info!(room = %room.name(), "connected");
 
-    // Publish the default microphone as a mono audio track.
     let host = cpal::default_host();
     let input = host
         .default_input_device()
@@ -73,15 +69,11 @@ async fn main() -> Result<()> {
     let input_config = input
         .default_input_config()
         .context("no microphone config")?;
-    let sample_rate = input_config.sample_rate().0;
+    let sample_rate = input_config.sample_rate();
     let channels = usize::from(input_config.channels());
 
-    let source = NativeAudioSource::new(
-        AudioSourceOptions::default(),
-        sample_rate,
-        1,
-        SOURCE_QUEUE_MS,
-    );
+    let opts = AudioSourceOptions::default();
+    let source = NativeAudioSource::new(opts, sample_rate, 1, SOURCE_QUEUE_MS);
     let mic =
         LocalAudioTrack::create_audio_track("microphone", RtcAudioSource::Native(source.clone()));
     room.local_participant()
@@ -102,25 +94,18 @@ async fn main() -> Result<()> {
         None => warn!("no output device; remote audio is peak-logged only"),
     }
 
-    // Capture the microphone and push 10 ms frames into the LiveKit source.
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<Vec<i16>>();
     let capture_stream = match input_config.sample_format() {
-        SampleFormat::F32 => {
-            build_capture_stream::<f32>(&input, input_config.clone().into(), channels, tx)
-        }
-        SampleFormat::I16 => {
-            build_capture_stream::<i16>(&input, input_config.clone().into(), channels, tx)
-        }
-        SampleFormat::U16 => {
-            build_capture_stream::<u16>(&input, input_config.clone().into(), channels, tx)
-        }
+        SampleFormat::F32 => build_capture_stream::<f32>(&input, input_config.into(), channels, tx),
+        SampleFormat::I16 => build_capture_stream::<i16>(&input, input_config.into(), channels, tx),
+        SampleFormat::U16 => build_capture_stream::<u16>(&input, input_config.into(), channels, tx),
         other => return Err(anyhow!("unsupported microphone sample format: {other:?}")),
     }?;
     capture_stream.play()?;
-    info!(device = %input.name().unwrap_or_else(|_| "unknown".to_string()), "capturing microphone");
+    info!(device = %input, "capturing microphone");
     let capture = tokio::spawn(capture_task(source, sample_rate, rx));
 
-    let events = tokio::spawn(event_task(room.clone(), playback));
+    let events = tokio::spawn(event_task(events_rx, playback));
 
     tokio::select! {
         _ = tokio::signal::ctrl_c() => info!("ctrl-c received, shutting down"),
@@ -139,6 +124,26 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
+/// Normalize a cpal sample to f32 in [-1.0, 1.0] (dasp: signed / 2^(bits-1), u16 biased by 32_768).
+trait SampleToF32 {
+    fn to_f32(self) -> f32;
+}
+impl SampleToF32 for f32 {
+    fn to_f32(self) -> f32 {
+        self
+    }
+}
+impl SampleToF32 for i16 {
+    fn to_f32(self) -> f32 {
+        f32::from(self) / 32_768.0
+    }
+}
+impl SampleToF32 for u16 {
+    fn to_f32(self) -> f32 {
+        (i32::from(self) - 32_768) as f32 / 32_768.0
+    }
+}
+
 /// Build a cpal input stream that downmixes to mono i16 and forwards chunks.
 fn build_capture_stream<T>(
     device: &cpal::Device,
@@ -147,7 +152,7 @@ fn build_capture_stream<T>(
     tx: tokio::sync::mpsc::UnboundedSender<Vec<i16>>,
 ) -> Result<cpal::Stream>
 where
-    T: SizedSample + Send + 'static,
+    T: SizedSample + SampleToF32 + Send + 'static,
 {
     let stream = device
         .build_input_stream(
@@ -156,10 +161,7 @@ where
                 let mono: Vec<i16> = data
                     .iter()
                     .step_by(channels)
-                    .map(|s| {
-                        let f: f32 = s.to_sample();
-                        (f.clamp(-1.0, 1.0) * i16::MAX as f32) as i16
-                    })
+                    .map(|s| (s.to_f32().clamp(-1.0, 1.0) * 32_768.0) as i16)
                     .collect();
                 if tx.send(mono).is_err() {
                     warn!("capture receiver dropped; stopping capture pushes");
@@ -204,7 +206,7 @@ fn build_playback(host: &cpal::Host) -> Result<Option<Playback>> {
         return Ok(None);
     };
     let config = device.default_output_config().context("no output config")?;
-    let sample_rate = config.sample_rate().0;
+    let sample_rate = config.sample_rate();
     let sink = Arc::new(Mutex::new(VecDeque::new()));
     let callback_sink = sink.clone();
     let stream = device
@@ -214,7 +216,7 @@ fn build_playback(host: &cpal::Host) -> Result<Option<Playback>> {
                 Ok(mut queue) => {
                     for sample in data.iter_mut() {
                         *sample = match queue.pop_front() {
-                            Some(s) => f32::from(s) / f32::from(i16::MAX),
+                            Some(s) => f32::from(s) / 32_768.0,
                             None => 0.0,
                         };
                     }
@@ -234,12 +236,14 @@ fn build_playback(host: &cpal::Host) -> Result<Option<Playback>> {
 }
 
 /// Log room events and pipe subscribed remote audio into the playback buffer.
-async fn event_task(room: Arc<Room>, playback: Option<Playback>) {
+async fn event_task(
+    mut events: tokio::sync::mpsc::UnboundedReceiver<RoomEvent>,
+    playback: Option<Playback>,
+) {
     let sink = playback.as_ref().map(|p| p.sink.clone());
     let rate = playback
         .as_ref()
         .map_or(DEFAULT_SAMPLE_RATE, |p| p.sample_rate);
-    let mut events = room.subscribe();
     while let Some(event) = events.recv().await {
         match event {
             RoomEvent::ParticipantConnected(p) => {
@@ -271,7 +275,7 @@ fn spawn_remote_audio(
     sample_rate: u32,
     sink: Option<Arc<Mutex<VecDeque<i16>>>>,
 ) {
-    let mut stream = NativeAudioStream::new(rtc_track, sample_rate as i32, 1, None);
+    let mut stream = NativeAudioStream::new(rtc_track, sample_rate as i32, 1);
     tokio::spawn(async move {
         while let Some(frame) = stream.next().await {
             let peak = frame
@@ -280,13 +284,12 @@ fn spawn_remote_audio(
                 .map(|s| s.unsigned_abs())
                 .max()
                 .unwrap_or(0);
-            if let Some(sink) = &sink {
-                if let Ok(mut queue) = sink.lock() {
-                    queue.extend(frame.data.iter().copied());
-                    // Cap the buffer at ~1 s of audio to bound memory.
-                    while queue.len() > sample_rate as usize {
-                        queue.pop_front();
-                    }
+            if let Some(sink) = &sink
+                && let Ok(mut queue) = sink.lock()
+            {
+                queue.extend(frame.data.iter().copied());
+                while queue.len() > sample_rate as usize {
+                    queue.pop_front();
                 }
             }
             if peak > PEAK_LOG_THRESHOLD {

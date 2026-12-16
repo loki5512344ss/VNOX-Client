@@ -62,7 +62,27 @@
 
           # The build reads protocol/lnex.proto and the vendored patches/ crates.
           src = ./.;
-          cargoLock.lockFile = ./Cargo.lock;
+          cargoLock = {
+            lockFile = ./Cargo.lock;
+            # Git deps (livekit rust-sdks rev d8e25a3) need explicit vendor hashes.
+            outputHashes = {
+              "device-info-0.1.1" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "libwebrtc-0.4.2" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-0.12.2" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-api-0.12.0" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-common-0.2.1" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-data-stream-0.3.1" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-datatrack-0.3.1" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-net-0.2.0" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-protocol-0.10.0" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-region-0.1.2" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-rpc-0.4.1" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-signaling-0.4.0" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "livekit-token-0.6.0" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "webrtc-sys-0.3.55" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+              "webrtc-sys-build-0.3.21" = "sha256-8+NQoBHyW1VYekk8hEzstAgXGga0MjkbHy7tjRyEDP8=";
+            };
+          };
 
           cargoBuildFlags = [ "--bin" "vnox-client" ];
           doCheck = false;
@@ -128,7 +148,13 @@
             (pkgs.rust-bin.stable.${rustVersion}.default.override {
               extensions = [ "rust-src" "clippy" "rustfmt" ];
             })
+            # webrtc-sys compiles its cxxbridge glue against the prebuilt
+            # libwebrtc.a, which requires clang 21+ (not GCC).
+            pkgs.clang_21
           ];
+          # Point cc/crate build scripts at clang 21 for webrtc-sys.
+          CC = "clang";
+          CXX = "clang++";
           LD_LIBRARY_PATH = lib.makeLibraryPath runtimeLibs;
           GST_PLUGIN_SYSTEM_PATH_1_0 = gstreamerPluginPath;
         };
