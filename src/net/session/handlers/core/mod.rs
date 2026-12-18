@@ -36,6 +36,7 @@ pub async fn session_loop(
         session_id,
         live_profiles,
         refresh_profiles,
+        channel_structure,
         forums,
         device_delivery,
         livekit_voice,
@@ -50,6 +51,14 @@ pub async fn session_loop(
         event_tx,
     )
     .await?;
+    let negotiated = crate::net::dm::devices::Negotiated {
+        device_delivery,
+        livekit_voice,
+        channel_structure,
+        forums,
+    };
+    let mut device_state = crate::net::dm::devices::State::new();
+    let mut typed_state = crate::net::typed::State::new();
     let setup::InitialProfile {
         updates: mut profile_updates,
         proof: mut last_profile_proof,
@@ -59,18 +68,16 @@ pub async fn session_loop(
         options,
         channels,
         live_profiles,
+        &mut typed_state,
+        negotiated,
         &mut stream,
         &mut seq,
+        event_tx,
     )
     .await?;
     let profile_ready = !live_profiles || last_profile_proof.is_some();
     let (reader, mut stream) = tokio::io::split(stream);
     let mut incoming = framing::io::Reader::new(reader);
-    let negotiated = crate::net::dm::devices::Negotiated {
-        device_delivery,
-        livekit_voice,
-    };
-    let mut device_state = crate::net::dm::devices::State::new();
     let mut olm = olm::open(
         identity,
         options,
@@ -126,7 +133,7 @@ pub async fn session_loop(
                         if let Some(proof) = update.proof {
                             profile::send(live_profiles, &mut stream,&mut seq,proof,&mut last_profile_proof).await?;
                             last_profile_refresh = Some(std::time::Instant::now());
-                            profile::actions(&mut stream,&mut seq,identity,channels,&mut pending_profile_actions).await?;
+                            profile::actions(&mut stream,&mut seq,channels,&mut pending_profile_actions,&mut typed_state,negotiated,event_tx).await?;
                         } else {
                             last_profile_refresh = None;
                             if profile_job.task.is_none() {profile_job.task=Some(profile::refresh(identity));}
@@ -156,7 +163,7 @@ pub async fn session_loop(
                     }
                 }
                 last_profile_refresh=Some(std::time::Instant::now());
-                profile::actions(&mut stream,&mut seq,identity,channels,&mut pending_profile_actions).await?;
+                profile::actions(&mut stream,&mut seq,channels,&mut pending_profile_actions,&mut typed_state,negotiated,event_tx).await?;
             }
             _ = voice_tick.tick() => { if let Some(voice)=voice_state.as_mut() {voice.keep_alive().await?;} }
             _ = ping_tick.tick() => {
@@ -165,7 +172,7 @@ pub async fn session_loop(
                 framing::write(&mut stream, PID_PING, &mut seq, &payload).await?;
             }
             result = incoming.next() => {
-                packets::handle(result?, packets::Context {identity, options, peer, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, used_voice_routes: &mut used_voice_routes}).await?;
+                packets::handle(result?, packets::Context {identity, options, peer, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, typed: &mut typed_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, used_voice_routes: &mut used_voice_routes}).await?;
             }
             cmd = cmd_rx.recv() => {
                 let cmd = match cmd {
@@ -175,7 +182,7 @@ pub async fn session_loop(
                     },
                     None => None,
                 };
-                if commands::handle(cmd, commands::Context {identity, options, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, forums, refresh_profiles, profile_job: &mut profile_job, pending_profile_actions: &mut pending_profile_actions, last_profile_refresh: &mut last_profile_refresh}).await? { return Ok(()); }
+                if commands::handle(cmd, commands::Context {identity, options, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, typed: &mut typed_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, forums, refresh_profiles, profile_job: &mut profile_job, pending_profile_actions: &mut pending_profile_actions, last_profile_refresh: &mut last_profile_refresh}).await? { return Ok(()); }
             }
         }
     }
@@ -186,10 +193,6 @@ pub(super) fn now_ms() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as i64
-}
-
-pub(super) fn uuid_v4() -> String {
-    uuid::Uuid::new_v4().to_string()
 }
 
 pub(super) fn track_channel(channels: &mut Vec<String>, channel_id: &str) {

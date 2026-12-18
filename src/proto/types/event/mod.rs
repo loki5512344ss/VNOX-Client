@@ -244,6 +244,6 @@ connection::network_events! {
     },
     E2eeDmHistory {
         dm_id: String,
-        messages: Vec<crate::proto::payloads::E2eeDmMessagePayload>,
+        messages: Vec<crate::proto::v5::E2eeDmMessage>,
     },
 }

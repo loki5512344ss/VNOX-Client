@@ -1,7 +1,7 @@
 use super::super::profile;
 use crate::crypto::identity::Identity;
 use crate::net::{SessionOptions, handshake};
-use crate::proto::payloads::{JoinChannelPayload, PID_CLIENT_FEATURES, PID_JOIN_CHANNEL};
+use crate::proto::payloads::PID_CLIENT_FEATURES;
 use crate::proto::{
     framing,
     types::{NetCommand, NetEvent},
@@ -117,6 +117,7 @@ pub(super) async fn establish(
         session_id,
         live_profiles,
         refresh_profiles,
+        channel_structure,
         forums,
         device_delivery,
         livekit_voice,
@@ -133,6 +134,7 @@ pub(super) struct Established {
     pub session_id: String,
     pub live_profiles: bool,
     pub refresh_profiles: bool,
+    pub channel_structure: bool,
     pub forums: bool,
     pub device_delivery: bool,
     pub livekit_voice: bool,
@@ -145,13 +147,20 @@ pub(super) struct InitialProfile {
     pub pending: std::collections::VecDeque<NetCommand>,
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "Initial profile setup needs identity, negotiation and stream context."
+)]
 pub(super) async fn initial_profile(
     identity: &Identity,
     options: &SessionOptions,
     channels: &[String],
     live_profiles: bool,
+    typed: &mut crate::net::typed::State,
+    negotiated: crate::net::dm::devices::Negotiated,
     stream: &mut crate::net::transport::Stream,
     seq: &mut u32,
+    event_tx: &mpsc::Sender<NetEvent>,
 ) -> Result<InitialProfile> {
     let profile_updates = crate::net::account::subscribe_profiles();
     let mut last_profile_proof = None;
@@ -176,13 +185,13 @@ pub(super) async fn initial_profile(
     let profile_ready = !live_profiles || last_profile_proof.is_some();
     for channel_id in channels.iter().cloned() {
         if profile_ready {
-            framing::write(
-                stream,
-                PID_JOIN_CHANNEL,
-                seq,
-                &wire::encode(&JoinChannelPayload { channel_id })?,
-            )
-            .await?;
+            let command = NetCommand::JoinChannel { channel_id };
+            if !typed
+                .write_command(negotiated, stream, seq, &command, event_tx)
+                .await?
+            {
+                anyhow::bail!("join channel must use a typed v5 body");
+            }
         } else {
             profile::enqueue(
                 &mut pending_profile_actions,

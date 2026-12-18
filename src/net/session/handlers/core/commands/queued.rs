@@ -10,6 +10,8 @@ pub(super) async fn handle(
         seq,
         event_tx,
         channels,
+        typed,
+        negotiated,
         forums,
         refresh_profiles,
         profile_job,
@@ -102,7 +104,16 @@ pub(super) async fn handle(
             profile_job.task = Some(profile::refresh(identity));
         }
     } else {
-        profile::actions(stream, seq, identity, channels, pending_profile_actions).await?;
+        profile::actions(
+            stream,
+            seq,
+            channels,
+            pending_profile_actions,
+            typed,
+            negotiated,
+            event_tx,
+        )
+        .await?;
     }
     Ok(false)
 }

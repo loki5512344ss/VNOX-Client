@@ -1,9 +1,13 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // LNEx v4 legacy bodies (temporarily carried inside v5 LegacyPacket).
     println!("cargo:rerun-if-changed=protocol/lnex.proto");
+    println!("cargo:rerun-if-changed=protocol/legacy.proto");
     prost_build::Config::new()
         .type_attribute(".", "#[derive(serde::Serialize, serde::Deserialize)]")
-        .compile_protos(&["protocol/lnex.proto"], &["protocol"])?;
+        .compile_protos(
+            &["protocol/lnex.proto", "protocol/legacy.proto"],
+            &["protocol"],
+        )?;
     println!("cargo:rerun-if-changed=protocol/lnex/v5");
     prost_build::compile_protos(
         &[
@@ -14,6 +18,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "protocol/lnex/v5/devices/blobs.proto",
             "protocol/lnex/v5/devices/enrollment.proto",
             "protocol/lnex/v5/devices/voice.proto",
+            "protocol/lnex/v5/social/dm.proto",
+            "protocol/lnex/v5/social/e2ee_dm.proto",
+            "protocol/lnex/v5/social/friends.proto",
+            "protocol/lnex/v5/social/presence.proto",
+            "protocol/lnex/v5/chat/chat.proto",
+            "protocol/lnex/v5/channels/channels.proto",
+            "protocol/lnex/v5/content/attachments.proto",
+            "protocol/lnex/v5/content/media.proto",
+            "protocol/lnex/v5/content/settings.proto",
+            "protocol/lnex/v5/content/webhooks.proto",
+            "protocol/lnex/v5/guilds/guilds.proto",
+            "protocol/lnex/v5/guilds/invites.proto",
+            "protocol/lnex/v5/guilds/roles.proto",
+            "protocol/lnex/v5/guilds/audit.proto",
+            "protocol/lnex/v5/forums/forums.proto",
+            "protocol/lnex/v5/control/disconnect.proto",
         ],
         &["protocol"],
     )?;

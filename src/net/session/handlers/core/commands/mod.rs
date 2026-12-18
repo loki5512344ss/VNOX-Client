@@ -8,12 +8,7 @@ use crate::crypto::identity::Identity;
 use crate::net::SessionOptions;
 use crate::proto::{
     framing,
-    payloads::{
-        ChannelCreatePayload, ChannelDeletePayload, ChannelEditPayload, Disconnect,
-        LeaveChannelPayload, PID_ATTACHMENT_FETCH, PID_CHANNEL_CREATE, PID_CHANNEL_DELETE,
-        PID_CHANNEL_EDIT, PID_CHANNEL_LIST, PID_DISCONNECT, PID_LEAVE_CHANNEL,
-        PID_NODE_SETTINGS_REQUEST, PID_READ_RECEIPT, ReadReceipt,
-    },
+    payloads::{Disconnect, PID_ATTACHMENT_FETCH, PID_DISCONNECT, PID_NODE_SETTINGS_REQUEST},
     types::{NetCommand, NetEvent},
     wire,
 };
@@ -32,6 +27,7 @@ pub(super) struct Context<'a, W> {
     pub channels: &'a mut Vec<String>,
     pub olm: &'a mut Option<crate::net::dm::olm::Machine>,
     pub devices: &'a mut crate::net::dm::devices::State,
+    pub typed: &'a mut crate::net::typed::State,
     pub negotiated: crate::net::dm::devices::Negotiated,
     pub node_settings: bool,
     pub voice_state: &'a mut Option<VoiceState>,
@@ -69,6 +65,7 @@ pub(super) async fn handle(
         channels,
         olm: _,
         devices,
+        typed,
         negotiated,
         node_settings,
         voice_state,
@@ -148,49 +145,13 @@ pub(super) async fn handle(
                 *voice_state = None;
                 *voice_endpoint = None;
             }
-            framing::write(
-                stream,
-                PID_LEAVE_CHANNEL,
-                seq,
-                &wire::encode(&LeaveChannelPayload { channel_id })?,
-            )
-            .await?;
-        }
-        Some(NetCommand::ChannelCreate {
-            channel_id,
-            channel_name,
-            kind,
-            guild_id,
-            parent_id,
-            position,
-        }) => {
-            let payload = wire::encode(&ChannelCreatePayload {
-                channel_id,
-                channel_name,
-                kind,
-                guild_id,
-                parent_id,
-                position,
-            })?;
-            framing::write(stream, PID_CHANNEL_CREATE, seq, &payload).await?;
-        }
-        Some(NetCommand::ChannelEdit {
-            channel_id,
-            channel_name,
-            parent_id,
-            position,
-        }) => {
-            let payload = wire::encode(&ChannelEditPayload {
-                channel_id,
-                channel_name,
-                parent_id,
-                position,
-            })?;
-            framing::write(stream, PID_CHANNEL_EDIT, seq, &payload).await?;
-        }
-        Some(NetCommand::ChannelDelete { channel_id }) => {
-            let payload = wire::encode(&ChannelDeletePayload { channel_id })?;
-            framing::write(stream, PID_CHANNEL_DELETE, seq, &payload).await?;
+            let command = NetCommand::LeaveChannel { channel_id };
+            if !typed
+                .write_command(negotiated, stream, seq, &command, event_tx)
+                .await?
+            {
+                anyhow::bail!("leave channel must use a typed v5 body");
+            }
         }
         Some(NetCommand::NodeSettingsRequest(request)) => {
             if node_settings {
@@ -202,9 +163,6 @@ pub(super) async fn handle(
                 )
                 .await?;
             }
-        }
-        Some(NetCommand::ChannelList) => {
-            framing::write(stream, PID_CHANNEL_LIST, seq, b"").await?;
         }
         Some(NetCommand::SendVoice {
             channel_id,
@@ -218,18 +176,14 @@ pub(super) async fn handle(
                     .await?;
             }
         }
-        Some(NetCommand::ReadReceipt {
-            channel_id,
-            last_read_message_id,
-        }) => {
-            let payload = wire::encode(&ReadReceipt {
-                channel_id,
-                last_read_message_id,
-                user_id: identity.pubkey_hex.clone(),
-            })?;
-            framing::write(stream, PID_READ_RECEIPT, seq, &payload).await?;
+        Some(other) => {
+            if !typed
+                .write_command(negotiated, stream, seq, &other, event_tx)
+                .await?
+            {
+                handle_cmd(other, stream, seq, identity).await?;
+            }
         }
-        Some(other) => handle_cmd(other, stream, seq, identity).await?,
     }
     Ok(false)
 }
