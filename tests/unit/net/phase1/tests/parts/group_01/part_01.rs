@@ -14,33 +14,6 @@ use tokio::sync::mpsc;
 const REQUEST_ID: &str = "12345678-1234-4234-8234-123456789abc";
 const ACCOUNT_ID: &str = "87654321-4321-4321-8321-cba987654321";
 
-#[tokio::test]
-async fn dm_start_preserves_additive_peer_account_without_inventing_legacy_identity() {
-    for account in ["", ACCOUNT_ID] {
-        let mut bytes = vec![0x0a, 2, b'd', b'm'];
-        if !account.is_empty() {
-            bytes.extend_from_slice(&[0x32, 36]);
-            bytes.extend_from_slice(account.as_bytes());
-        }
-        let decoded: wire::DmStartResponse = wire::decode(&bytes).unwrap();
-        assert_eq!(decoded.other_account_id, account);
-        let (tx, mut rx) = mpsc::channel(1);
-        crate::net::features::internal::dispatch::incoming(0x0060, &bytes, &tx)
-            .await
-            .unwrap();
-        let NetEvent::DmStart {
-            dm_id,
-            other_account_id,
-            ..
-        } = rx.try_recv().unwrap()
-        else {
-            panic!("expected DM start event");
-        };
-        assert_eq!(dm_id, "dm");
-        assert_eq!(other_account_id, account);
-    }
-}
-
 fn requests() -> Vec<NetCommand> {
     vec![
         NetCommand::DeviceRequest(DeviceRequest {

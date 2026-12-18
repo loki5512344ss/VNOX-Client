@@ -6,6 +6,7 @@ pub mod invite;
 mod session;
 pub mod transport;
 pub mod trust;
+pub mod typed;
 
 use crate::proto::types::{NetCommand, NetEvent};
 use trust::TrustStore;

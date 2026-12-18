@@ -3,16 +3,14 @@ use anyhow::Result;
 use tokio::sync::mpsc;
 
 use crate::proto::payloads::{
-    BlockListPayload, GuildAuditLogPayload, GuildDeletePayload, GuildInfoPayload, GuildListPayload,
+    GuildAuditLogPayload, GuildDeletePayload, GuildInfoPayload, GuildListPayload,
     GuildMemberListPayload, GuildRoleListPayload, InviteDeletePayload, InviteInfoPayload,
-    PID_BLOCK_LIST, PID_BLOCK_USER, PID_GUILD_AUDIT_LOG, PID_GUILD_CREATE, PID_GUILD_DELETE,
-    PID_GUILD_LIST, PID_GUILD_MEMBER_JOIN, PID_GUILD_MEMBER_KICK, PID_GUILD_MEMBER_LEAVE,
-    PID_GUILD_MEMBER_LIST, PID_GUILD_ROLE_LIST, PID_INVITE_ACCEPT, PID_INVITE_CREATE,
-    PID_INVITE_DELETE, PID_PRESENCE_EVENT, PID_PRESENCE_SYNC, PID_ROLE_CREATE, PID_ROLE_DELETE,
-    PID_UNBLOCK_USER, PID_USER_ROLE_UPDATE, PresenceEventPayload, PresenceSyncPayload,
-    RoleDeletePayload, UserRoleUpdatePayload,
+    PID_GUILD_AUDIT_LOG, PID_GUILD_CREATE, PID_GUILD_DELETE, PID_GUILD_LIST,
+    PID_GUILD_MEMBER_JOIN, PID_GUILD_MEMBER_KICK, PID_GUILD_MEMBER_LEAVE, PID_GUILD_MEMBER_LIST,
+    PID_GUILD_ROLE_LIST, PID_INVITE_ACCEPT, PID_INVITE_CREATE, PID_INVITE_DELETE, PID_ROLE_CREATE,
+    PID_ROLE_DELETE, PID_USER_ROLE_UPDATE, RoleDeletePayload, UserRoleUpdatePayload,
 };
-use crate::proto::types::{GuildInfo, NetEvent, PresenceInfo};
+use crate::proto::types::{GuildInfo, NetEvent};
 
 pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Result<()> {
     match pid {
@@ -77,35 +75,6 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                 .send(NetEvent::UserColor {
                     user_id: p.user_id,
                     color: p.color,
-                })
-                .await;
-        }
-        PID_PRESENCE_SYNC => {
-            let p: PresenceSyncPayload = wire::decode(payload)?;
-            let _ = tx
-                .send(NetEvent::PresenceSync {
-                    presences: p
-                        .presences
-                        .into_iter()
-                        .map(|p| PresenceInfo {
-                            user_id: p.user_id,
-                            status: p.status,
-                            custom_status: None,
-                            activity: p.activity_type,
-                            activity_text: p.activity_text,
-                        })
-                        .collect(),
-                })
-                .await;
-        }
-        PID_PRESENCE_EVENT => {
-            let p: PresenceEventPayload = wire::decode(payload)?;
-            let _ = tx
-                .send(NetEvent::PresenceUpdated {
-                    user_id: p.user_id,
-                    status: p.status,
-                    custom_status: None,
-                    activity: p.activity_type,
                 })
                 .await;
         }
@@ -197,22 +166,6 @@ pub async fn handle(pid: u16, payload: &[u8], tx: &mpsc::Sender<NetEvent>) -> Re
                     roles: p.roles,
                 })
                 .await;
-        }
-        PID_BLOCK_LIST => {
-            let p: BlockListPayload = wire::decode(payload)?;
-            let _ = tx.send(NetEvent::BlockList { blocked: p.blocked }).await;
-        }
-        PID_BLOCK_USER | PID_UNBLOCK_USER => {
-            let p: crate::proto::wire::SimpleResponse = wire::decode(payload)?;
-            if p.ok {
-                let user_id = p.user_id.unwrap_or_default();
-                let event = if pid == PID_BLOCK_USER {
-                    NetEvent::BlockedUser { user_id }
-                } else {
-                    NetEvent::UnblockedUser { user_id }
-                };
-                let _ = tx.send(event).await;
-            }
         }
         _ => {}
     }

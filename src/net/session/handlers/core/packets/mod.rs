@@ -27,6 +27,7 @@ pub(super) struct Context<'a, W> {
     pub channels: &'a mut Vec<String>,
     pub olm: &'a mut Option<crate::net::dm::olm::Machine>,
     pub devices: &'a mut State,
+    pub typed: &'a mut crate::net::typed::State,
     pub negotiated: Negotiated,
     pub node_settings: bool,
     pub voice_state: &'a mut Option<VoiceState>,
@@ -49,6 +50,7 @@ pub(super) async fn handle(
         channels,
         olm,
         devices,
+        typed,
         negotiated,
         node_settings,
         voice_state,
@@ -67,6 +69,12 @@ pub(super) async fn handle(
             options,
         };
         routing.deliver(event).await?;
+        return Ok(());
+    }
+    if pkt.typed.is_some() || pkt.error.is_some() {
+        if let Some(event) = typed.incoming(&pkt) {
+            let _ = event_tx.send(event).await;
+        }
         return Ok(());
     }
     if pkt.packet_id == PID_VOICE_SESSION {

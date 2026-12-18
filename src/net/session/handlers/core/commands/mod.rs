@@ -32,6 +32,7 @@ pub(super) struct Context<'a, W> {
     pub channels: &'a mut Vec<String>,
     pub olm: &'a mut Option<crate::net::dm::olm::Machine>,
     pub devices: &'a mut crate::net::dm::devices::State,
+    pub typed: &'a mut crate::net::typed::State,
     pub negotiated: crate::net::dm::devices::Negotiated,
     pub node_settings: bool,
     pub voice_state: &'a mut Option<VoiceState>,
@@ -69,6 +70,7 @@ pub(super) async fn handle(
         channels,
         olm: _,
         devices,
+        typed,
         negotiated,
         node_settings,
         voice_state,
@@ -229,7 +231,14 @@ pub(super) async fn handle(
             })?;
             framing::write(stream, PID_READ_RECEIPT, seq, &payload).await?;
         }
-        Some(other) => handle_cmd(other, stream, seq, identity).await?,
+        Some(other) => {
+            if !typed
+                .write_command(negotiated, stream, seq, &other, event_tx)
+                .await?
+            {
+                handle_cmd(other, stream, seq, identity).await?;
+            }
+        }
     }
     Ok(false)
 }

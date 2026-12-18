@@ -71,6 +71,7 @@ pub async fn session_loop(
         livekit_voice,
     };
     let mut device_state = crate::net::dm::devices::State::new();
+    let mut typed_state = crate::net::typed::State::new();
     let mut olm = olm::open(
         identity,
         options,
@@ -165,7 +166,7 @@ pub async fn session_loop(
                 framing::write(&mut stream, PID_PING, &mut seq, &payload).await?;
             }
             result = incoming.next() => {
-                packets::handle(result?, packets::Context {identity, options, peer, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, used_voice_routes: &mut used_voice_routes}).await?;
+                packets::handle(result?, packets::Context {identity, options, peer, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, typed: &mut typed_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, used_voice_routes: &mut used_voice_routes}).await?;
             }
             cmd = cmd_rx.recv() => {
                 let cmd = match cmd {
@@ -175,7 +176,7 @@ pub async fn session_loop(
                     },
                     None => None,
                 };
-                if commands::handle(cmd, commands::Context {identity, options, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, forums, refresh_profiles, profile_job: &mut profile_job, pending_profile_actions: &mut pending_profile_actions, last_profile_refresh: &mut last_profile_refresh}).await? { return Ok(()); }
+                if commands::handle(cmd, commands::Context {identity, options, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, typed: &mut typed_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, forums, refresh_profiles, profile_job: &mut profile_job, pending_profile_actions: &mut pending_profile_actions, last_profile_refresh: &mut last_profile_refresh}).await? { return Ok(()); }
             }
         }
     }
