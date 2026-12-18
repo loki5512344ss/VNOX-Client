@@ -6,7 +6,7 @@ use crate::media::{
     AudioFrame, CaptureFeed, VideoFrame,
     peer::{AudioTrack, IceServers, Peer, RemoteFeed, Signal, Tracks},
 };
-use crate::proto::wire::MediaControl;
+use crate::proto::types::MediaControl;
 use std::{
     collections::{HashMap, VecDeque},
     sync::Arc,

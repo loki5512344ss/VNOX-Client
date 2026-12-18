@@ -1,4 +1,5 @@
-use super::{ConnState, NetCommand, NetEvent, UiState, open, receive, request, wire};
+use super::{ConnState, NetCommand, NetEvent, UiState, open, receive, request};
+use crate::proto::types::NodeSettingsResult;
 
 fn ui() -> UiState {
     UiState {
@@ -24,7 +25,7 @@ fn pending_id(ui: &UiState) -> String {
 fn result(id: &str, name: &str, code: u32) -> NetEvent {
     NetEvent::NodeSettingsResult {
         session_id: "s".into(),
-        result: wire::NodeSettingsResult {
+        result: NodeSettingsResult {
             request_id: id.into(),
             display_name: name.into(),
             description: String::new(),

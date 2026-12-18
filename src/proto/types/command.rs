@@ -1,3 +1,11 @@
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WebhookOperation {
+    Create,
+    List,
+    Rotate,
+    Revoke,
+}
+
 #[derive(Debug)]
 pub enum NetCommand {
     /// Explicitly accept exactly the observed replacement, fenced with ForSession.
@@ -17,7 +25,7 @@ pub enum NetCommand {
     GetMediaSession {
         channel_id: String,
     },
-    ForumRequest(crate::proto::wire::ForumRequest),
+    ForumRequest(super::ForumRequest),
     /// Fence an administrative channel mutation to the authenticated session that prepared it.
     ForSession {
         session_id: String,
@@ -33,10 +41,10 @@ pub enum NetCommand {
         channel_id: String,
         attachment_id: String,
     },
-    MediaControl(crate::proto::wire::MediaControl),
+    MediaControl(super::MediaControl),
     Webhook {
         operation: WebhookOperation,
-        request: crate::proto::wire::WebhookRequest,
+        request: super::WebhookRequest,
     },
     Connect {
         address: String,
@@ -59,7 +67,7 @@ pub enum NetCommand {
     LeaveChannel {
         channel_id: String,
     },
-    NodeSettingsRequest(crate::proto::wire::NodeSettingsRequest),
+    NodeSettingsRequest(super::NodeSettingsRequest),
     ChannelCreate {
         channel_id: String,
         channel_name: String,
@@ -233,26 +241,4 @@ pub enum NetCommand {
         limit: Option<i64>,
     },
     Disconnect,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum WebhookOperation {
-    Create,
-    List,
-    Rotate,
-    Revoke,
-}
-impl WebhookOperation {
-    pub fn packet_id(self) -> u16 {
-        use crate::proto::payloads::PID_WEBHOOK_CREATE;
-        use crate::proto::payloads::PID_WEBHOOK_LIST;
-        use crate::proto::payloads::PID_WEBHOOK_REVOKE;
-        use crate::proto::payloads::PID_WEBHOOK_ROTATE;
-        match self {
-            Self::Create => PID_WEBHOOK_CREATE,
-            Self::List => PID_WEBHOOK_LIST,
-            Self::Rotate => PID_WEBHOOK_ROTATE,
-            Self::Revoke => PID_WEBHOOK_REVOKE,
-        }
-    }
 }

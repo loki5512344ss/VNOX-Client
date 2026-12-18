@@ -7,10 +7,11 @@ use tokio::sync::mpsc;
 use crate::proto::{
     framing::{self, RawPacket},
     types::{NetCommand, NetEvent},
-    v5::ClientFrame,
+    v5::{self, ClientFrame, client_frame::Body as Out, server_frame::Body as In},
 };
 
 mod chat;
+mod content;
 mod social;
 mod wire;
 
@@ -18,6 +19,47 @@ const SEEN_MESSAGES_LIMIT: usize = 128;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Pending {
+    Ping,
+    ControlMedia,
+    Disconnect,
+    // Content group pending requests.
+    CreateGuild,
+    DeleteGuild,
+    GuildList,
+    JoinGuild,
+    LeaveGuild,
+    KickGuildMember,
+    CreateRole,
+    DeleteRole,
+    AssignRole,
+    UnassignRole,
+    GuildRoleList,
+    CreateInvite,
+    AcceptInvite,
+    DeleteInvite,
+    GuildAuditLog,
+    GuildMemberList,
+    Webhook {
+        request_id: String,
+    },
+    UpdateNodeSettings {
+        request_id: String,
+    },
+    UploadAttachment {
+        request_id: String,
+        channel_id: String,
+    },
+    FetchAttachment {
+        request_id: String,
+        channel_id: String,
+    },
+    ManageForum {
+        request_id: String,
+        operation: i32,
+        channel_id: String,
+        topic_id: String,
+    },
+    // Social group pending requests.
     StartDm,
     SendDm,
     GetDmHistory,
@@ -35,6 +77,7 @@ enum Pending {
     UnblockUser(String),
     ListBlocks,
     UpdatePresence,
+    // Chat and channel group pending requests.
     JoinChannel,
     LeaveChannel,
     CreateChannel,
@@ -69,6 +112,29 @@ impl Pending {
                 | Self::UpdateReadReceipt
         )
     }
+
+    fn is_social(&self) -> bool {
+        matches!(
+            self,
+            Self::StartDm
+                | Self::SendDm
+                | Self::GetDmHistory
+                | Self::AckDmRead
+                | Self::ExchangeE2eeDmKey
+                | Self::AckE2eeDmKeyExchange
+                | Self::SendE2eeDm
+                | Self::GetE2eeDmHistory
+                | Self::RequestFriend
+                | Self::AcceptFriend
+                | Self::DeclineFriend
+                | Self::RemoveFriend
+                | Self::ListFriends
+                | Self::BlockUser(_)
+                | Self::UnblockUser(_)
+                | Self::ListBlocks
+                | Self::UpdatePresence
+        )
+    }
 }
 
 /// Outstanding typed requests keyed by the frame request id.
@@ -94,8 +160,9 @@ impl State {
         command: &NetCommand,
         _events: &mpsc::Sender<NetEvent>,
     ) -> Result<bool> {
-        let Some((body, pending)) =
-            social::command_body(command).or_else(|| chat::command_body(command))
+        let Some((body, pending)) = social::command_body(command)
+            .or_else(|| chat::command_body(command))
+            .or_else(|| content::command_body(command))
         else {
             return Ok(false);
         };
@@ -112,11 +179,35 @@ impl State {
         Ok(true)
     }
 
+    /// Send one typed keepalive ping and remember its request id for latency.
+    pub async fn write_ping(
+        &mut self,
+        stream: &mut (impl tokio::io::AsyncWrite + Unpin),
+        seq: &mut u32,
+        timestamp: i64,
+    ) -> Result<()> {
+        let request_id = framing::next_request_id(seq)?;
+        framing::send_client_frame(
+            stream,
+            &ClientFrame {
+                request_id,
+                body: Some(Out::Ping(v5::Ping { timestamp })),
+            },
+        )
+        .await?;
+        self.pending.insert(request_id, Pending::Ping);
+        Ok(())
+    }
+
     /// Match one incoming frame to a pending request or a pushed event.
     pub fn incoming(&mut self, packet: &RawPacket) -> Option<NetEvent> {
         if let Some(error) = &packet.error {
-            self.pending.remove(&packet.request_id);
             let normalized = crate::proto::error::normalize(error);
+            if let Some(kind) = self.pending.remove(&packet.request_id)
+                && let Some(event) = content::error_event(&kind, &normalized)
+            {
+                return Some(event);
+            }
             return Some(NetEvent::Error {
                 code: normalized.code as u32,
                 message: normalized.message,
@@ -127,14 +218,30 @@ impl State {
             if let Some(event) = social::push_event(body.clone()) {
                 return Some(event);
             }
-            let event = chat::push_event(body)?;
-            return self.record_chat(event);
+            if let Some(event) = chat::push_event(body.clone()) {
+                return self.record_chat(event);
+            }
+            return content::push_event(body);
         }
         let kind = self.pending.get(&packet.request_id)?.clone();
+        if let In::Pong(pong) = &body
+            && kind == Pending::Ping
+        {
+            self.pending.remove(&packet.request_id);
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis() as i64;
+            return Some(NetEvent::LatencyUpdate {
+                rtt_ms: (now - pong.timestamp).max(0) as u32,
+            });
+        }
         let event = if kind.is_chat() {
             chat::result_event(&kind, body)?
-        } else {
+        } else if kind.is_social() {
             social::result_event(&kind, body)?
+        } else {
+            content::result_event(&kind, body)?
         };
         self.pending.remove(&packet.request_id);
         event.and_then(|event| self.record_chat(event))
@@ -158,3 +265,5 @@ impl State {
         Some(event)
     }
 }
+
+pub use content::write_update_profile;

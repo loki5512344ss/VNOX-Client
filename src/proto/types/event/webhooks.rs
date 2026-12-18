@@ -2,7 +2,7 @@
 #[derive(Clone)]
 pub struct WebhookManagementResult {
     pub request_id: String,
-    pub hook: Option<crate::proto::wire::WebhookInfo>,
+    pub hook: Option<super::content::WebhookInfo>,
     pub secret: String,
 }
 impl std::fmt::Debug for WebhookManagementResult {

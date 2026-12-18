@@ -1,6 +1,7 @@
-use super::{ForumState, wire};
+use super::ForumState;
+use crate::proto::types::{ForumChanged, ForumOperation, ForumPost, ForumResult, ForumTopic};
 impl ForumState {
-    pub fn result(&mut self, result: wire::ForumResult) {
+    pub fn result(&mut self, result: ForumResult) {
         let Some(pending) = self.pending.as_ref() else {
             return;
         };
@@ -37,10 +38,10 @@ impl ForumState {
             self.error = "The server returned an invalid forum response.".into();
             return;
         }
-        let operation = wire::ForumOperation::try_from(request.operation).ok();
+        let operation = ForumOperation::try_from(request.operation).ok();
         if matches!(
             operation,
-            Some(wire::ForumOperation::Create | wire::ForumOperation::Reply)
+            Some(ForumOperation::Create | ForumOperation::Reply)
         ) && !result.posts.iter().any(|p| {
             p.message
                 .as_ref()
@@ -51,7 +52,7 @@ impl ForumState {
         }
         self.error.clear();
         match operation {
-            Some(wire::ForumOperation::List) => {
+            Some(ForumOperation::List) => {
                 if request.offset == 0 {
                     self.topics.clear();
                 }
@@ -61,7 +62,7 @@ impl ForumState {
                 }
                 self.topics_offset = next_offset(request.offset, count, result.has_more);
             }
-            Some(wire::ForumOperation::Open) => {
+            Some(ForumOperation::Open) => {
                 let count = result.posts.len() as u32;
                 if result.has_more
                     && let Some(last) = result.posts.iter().map(|p| p.ordinal).max()
@@ -76,7 +77,7 @@ impl ForumState {
                 }
                 self.posts_offset = next_offset(request.offset, count, result.has_more);
             }
-            Some(wire::ForumOperation::Create) => {
+            Some(ForumOperation::Create) => {
                 self.creating = false;
                 self.topic_id = Some(request.topic_id);
                 self.title_draft.clear();
@@ -92,7 +93,7 @@ impl ForumState {
                     self.upsert_post(post);
                 }
             }
-            Some(wire::ForumOperation::Reply) => {
+            Some(ForumOperation::Reply) => {
                 self.reply_draft.clear();
                 self.reply_message_id = None;
                 for topic in result.topics {
@@ -110,7 +111,7 @@ impl ForumState {
         }
     }
 
-    pub fn changed(&mut self, event: wire::ForumChanged) {
+    pub fn changed(&mut self, event: ForumChanged) {
         if self.channel_id.as_deref() != Some(event.channel_id.as_str()) || !self.supported {
             return;
         }
@@ -131,7 +132,7 @@ impl ForumState {
         }
     }
 
-    fn upsert_topic(&mut self, topic: wire::ForumTopic) {
+    fn upsert_topic(&mut self, topic: ForumTopic) {
         if let Some(current) = self
             .topics
             .iter_mut()
@@ -150,7 +151,7 @@ impl ForumState {
         });
     }
 
-    fn upsert_post(&mut self, post: wire::ForumPost) {
+    fn upsert_post(&mut self, post: ForumPost) {
         let Some(message) = &post.message else {
             return;
         };

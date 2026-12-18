@@ -1,8 +1,5 @@
 use super::{Error, Form, Kind, Scope};
-use crate::proto::types::NetCommand;
-use crate::proto::types::WebhookOperation;
-use crate::proto::wire::WebhookInfo;
-use crate::proto::wire::WebhookRequest;
+use crate::proto::types::{NetCommand, WebhookInfo, WebhookOperation, WebhookRequest};
 use std::time::{Duration, Instant};
 mod responses;
 

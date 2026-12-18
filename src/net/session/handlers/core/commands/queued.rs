@@ -1,4 +1,5 @@
-use super::{Context, NetCommand, NetEvent, Result, profile, wire};
+use super::{Context, NetCommand, NetEvent, Result, profile};
+use crate::proto::types::{AttachmentResult, ForumRequest};
 
 pub(super) async fn handle(
     command: NetCommand,
@@ -25,7 +26,12 @@ pub(super) async fn handle(
             return Ok(false);
         }
         if !crate::net::features::forum::is_mutation(request) {
-            crate::net::features::forum::write(stream, seq, request).await?;
+            if !typed
+                .write_command(negotiated, stream, seq, &command, event_tx)
+                .await?
+            {
+                anyhow::bail!("forum request must use a typed v5 body");
+            }
             return Ok(false);
         }
     }
@@ -46,7 +52,7 @@ pub(super) async fn handle(
             || channel_id.len() > 128
         {
             let _ = event_tx
-                .send(NetEvent::AttachmentResult(wire::AttachmentResult {
+                .send(NetEvent::AttachmentResult(AttachmentResult {
                     request_id: request_id.clone(),
                     channel_id: channel_id.clone(),
                     error: "invalid image upload (maximum 3 MiB)".into(),
@@ -60,7 +66,7 @@ pub(super) async fn handle(
         None
     };
     let forum_request = if let NetCommand::ForumRequest(request) = &command {
-        Some(wire::ForumRequest {
+        Some(ForumRequest {
             request_id: request.request_id.clone(),
             operation: request.operation,
             channel_id: request.channel_id.clone(),
@@ -82,7 +88,7 @@ pub(super) async fn handle(
         }
         if let Some((request_id, channel_id)) = upload {
             let _ = event_tx
-                .send(NetEvent::AttachmentResult(wire::AttachmentResult {
+                .send(NetEvent::AttachmentResult(AttachmentResult {
                     request_id,
                     channel_id,
                     error: "Too many pending profile actions; retry shortly".into(),

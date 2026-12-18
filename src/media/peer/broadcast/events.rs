@@ -1,7 +1,7 @@
 use super::{
     ANSWER, AvailableShare, BroadcastManager, ICE, OFFER, Peer, START, STOP, Tracks, UNWATCH, WATCH,
 };
-use crate::proto::wire::MediaEvent;
+use crate::proto::types::MediaEvent;
 
 impl BroadcastManager {
     pub fn on_event(&mut self, event: MediaEvent) -> Result<(), String> {

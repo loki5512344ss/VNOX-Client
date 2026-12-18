@@ -42,13 +42,13 @@ fn forum_navigation(
         s.ui.forum = ui::forum::ForumState::with_support(true);
         s.ui.forum.channel_id = Some("forum".into());
         s.ui.forum.joined = true;
-        let author = |name: &str| crate::proto::wire::MemberInfo {
+        let author = |name: &str| crate::proto::v5::ForumAuthor {
             user_id: format!("u-{name}"),
             nickname: name.into(),
             ..Default::default()
         };
         s.ui.forum.topics = (1..=3)
-            .map(|i| crate::proto::wire::ForumTopic {
+            .map(|i| crate::proto::v5::ForumTopic {
                 topic_id: format!("t{i}"),
                 channel_id: "forum".into(),
                 title: format!("Тема {i}: как настроить сервер"),
@@ -84,15 +84,15 @@ fn forum_navigation(
         s.ui.forum.creating = false;
         s.ui.forum.topic_id = Some("t2".into());
         s.ui.forum.posts = (1..=2)
-            .map(|i| crate::proto::wire::ForumPost {
-                message: Some(crate::proto::wire::ChatMessage {
+            .map(|i| crate::proto::v5::ForumPost {
+                message: Some(crate::proto::v5::ForumMessage {
                     message_id: format!("m{i}"),
                     sender_id: "u-Локи".into(),
                     content: format!("Ответ номер {i} в теме."),
                     timestamp: 1_700_000_000_000,
                     ..Default::default()
                 }),
-                author: Some(crate::proto::wire::MemberInfo {
+                author: Some(crate::proto::v5::ForumAuthor {
                     user_id: "u-Локи".into(),
                     nickname: "Локи".into(),
                     ..Default::default()

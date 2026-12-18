@@ -4,7 +4,7 @@ use crate::AppState;
 use crate::net::NetHandle;
 use crate::proto::types::NetCommand;
 use crate::proto::types::NetEvent;
-use crate::proto::wire;
+use crate::proto::types::{ForumAuthor, ForumChanged, ForumOperation, ForumResult};
 use crate::ui::state::{ConnState, UiState};
 
 mod bindings;
@@ -37,7 +37,7 @@ fn send(ui: &UiState, net: &NetHandle, command: NetCommand) {
     });
 }
 
-fn request(ui: &mut UiState, net: &NetHandle, operation: wire::ForumOperation, offset: u32) {
+fn request(ui: &mut UiState, net: &NetHandle, operation: ForumOperation, offset: u32) {
     if session(ui).is_none() || !visible(ui) {
         return;
     }
@@ -123,9 +123,9 @@ pub fn observe(ui: &mut UiState, net: &NetHandle, event: &NetEvent) {
             ui.forum.waiting_join = None;
             ui.forum.joined = true;
             let operation = if ui.forum.topic_id.is_some() {
-                wire::ForumOperation::Open
+                ForumOperation::Open
             } else {
-                wire::ForumOperation::List
+                ForumOperation::List
             };
             request(ui, net, operation, 0);
         }
@@ -138,12 +138,12 @@ pub fn observe(ui: &mut UiState, net: &NetHandle, event: &NetEvent) {
     }
 }
 
-pub fn result(ui: &mut UiState, result: wire::ForumResult) {
+pub fn result(ui: &mut UiState, result: ForumResult) {
     ui.forum.result(result);
     remember_current_authors(ui);
 }
 
-pub fn changed(ui: &mut UiState, event: wire::ForumChanged) {
+pub fn changed(ui: &mut UiState, event: ForumChanged) {
     ui.forum.changed(event);
     remember_current_authors(ui);
 }
@@ -159,7 +159,7 @@ fn remember_current_authors(ui: &mut UiState) {
     remember_authors(ui, authors.iter());
 }
 
-fn remember_authors<'a>(ui: &mut UiState, authors: impl Iterator<Item = &'a wire::MemberInfo>) {
+fn remember_authors<'a>(ui: &mut UiState, authors: impl Iterator<Item = &'a ForumAuthor>) {
     for author in authors {
         ui.user_names
             .entry(author.user_id.clone())

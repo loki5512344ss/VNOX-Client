@@ -1,33 +1,26 @@
 use super::{
-    Duration, Instant, NetCommand, PID_ATTACHMENT_UPLOAD, PID_PROFILE_UPDATE, RefreshTask,
-    VecDeque, actions, cancel, cancel_channel, due, enqueue, framing, send, wire,
+    Duration, Instant, NetCommand, RefreshTask, VecDeque, actions, cancel, cancel_channel, due,
+    enqueue, send,
 };
 use crate::net::dm::devices::Negotiated;
 use crate::net::typed::State;
-use crate::proto::v5::{ClientFrame, client_frame};
+use crate::proto::framing;
+use crate::proto::v5::client_frame;
 use tokio::sync::mpsc;
 
-fn legacy_id(frame: &ClientFrame) -> Option<u16> {
-    match frame.body.as_ref()? {
-        client_frame::Body::Legacy(packet) => Some(packet.packet_id as u16),
-        _ => None,
-    }
-}
-
 #[tokio::test]
-async fn legacy_session_without_live_profiles_sends_chat_voice_and_image_without_profile_packet() {
-    let legacy: wire::Session = wire::decode(&[10, 1, b's', 18, 1, b't']).unwrap();
-    assert!(!legacy.live_profiles);
+async fn session_without_live_profiles_sends_chat_voice_and_image_without_profile_packet() {
+    let live_profiles = false;
     assert!(
-        !due(legacy.live_profiles, None),
-        "legacy actions never wait for profile HTTP"
+        !due(live_profiles, None),
+        "actions never wait for profile HTTP without the capability"
     );
     let (mut stream, mut peer) = tokio::io::duplex(65536);
     let (tx, _rx) = mpsc::channel(8);
     let mut seq = 2;
     let mut sent = None;
     send(
-        legacy.live_profiles,
+        live_profiles,
         &mut stream,
         &mut seq,
         b"not supported".to_vec(),
@@ -76,7 +69,10 @@ async fn legacy_session_without_live_profiles_sends_chat_voice_and_image_without
         Some(client_frame::Body::JoinChannel(_))
     ));
     let image = framing::read_client_frame(&mut peer).await.unwrap();
-    assert_eq!(legacy_id(&image), Some(PID_ATTACHMENT_UPLOAD));
+    assert!(matches!(
+        image.body,
+        Some(client_frame::Body::UploadAttachment(_))
+    ));
 }
 #[test]
 fn image_actions_share_bounded_byte_budget_and_leave_cancels_upload() {
@@ -229,7 +225,10 @@ async fn fresh_proof_precedes_chat_and_voice_join_without_disconnect_or_duplicat
     .await
     .unwrap();
     let proof = framing::read_client_frame(&mut peer).await.unwrap();
-    assert_eq!(legacy_id(&proof), Some(PID_PROFILE_UPDATE));
+    assert!(matches!(
+        proof.body,
+        Some(client_frame::Body::UpdateProfile(_))
+    ));
     let chat = framing::read_client_frame(&mut peer).await.unwrap();
     assert!(matches!(
         chat.body,
@@ -241,7 +240,10 @@ async fn fresh_proof_precedes_chat_and_voice_join_without_disconnect_or_duplicat
         Some(client_frame::Body::JoinChannel(_))
     ));
     let image = framing::read_client_frame(&mut peer).await.unwrap();
-    assert_eq!(legacy_id(&image), Some(PID_ATTACHMENT_UPLOAD));
+    assert!(matches!(
+        image.body,
+        Some(client_frame::Body::UploadAttachment(_))
+    ));
     assert!(pending.is_empty());
     assert_eq!(channels, vec!["general", "voice-room"]);
     assert!(!due(true, Some(Instant::now())));

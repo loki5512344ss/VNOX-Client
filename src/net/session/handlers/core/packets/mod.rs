@@ -3,13 +3,10 @@ use super::olm::handle_olm_reply;
 use crate::crypto::identity::Identity;
 use crate::net::SessionOptions;
 use crate::net::dm::devices::{Negotiated, State, Writer};
-use crate::net::features::internal;
 use crate::proto::{
     framing::RawPacket,
-    payloads::{PID_NODE_SETTINGS_RESULT, PID_VOICE_SESSION},
     types::NetEvent,
     v5::{VoiceConnectionState, server_frame},
-    wire,
 };
 use anyhow::Result;
 use tokio::sync::mpsc;
@@ -69,6 +66,21 @@ pub(super) async fn handle(
         routing.deliver(event).await?;
         return Ok(());
     }
+    if pkt.error.is_none()
+        && let Some(server_frame::Body::Disconnect(_)) = &pkt.typed
+    {
+        return Err(anyhow::anyhow!("server disconnected"));
+    }
+    if pkt.request_id == 0
+        && pkt.error.is_none()
+        && matches!(
+            &pkt.typed,
+            Some(server_frame::Body::NodeSettingsUpdatedEvent(_))
+        )
+        && !node_settings
+    {
+        return Ok(());
+    }
     if pkt.request_id == 0
         && pkt.error.is_none()
         && let Some(server_frame::Body::VoiceStateEvent(event)) = &pkt.typed
@@ -91,8 +103,38 @@ pub(super) async fn handle(
         }
         return Ok(());
     }
+    if pkt.request_id == 0
+        && pkt.error.is_none()
+        && let Some(server_frame::Body::VoiceSessionEvent(session)) = &pkt.typed
+    {
+        anyhow::ensure!(
+            session.route_id.len() == 16
+                && session.c2s_key.len() == 32
+                && session.s2c_key.len() == 32,
+            "invalid voice credentials"
+        );
+        anyhow::ensure!(
+            used_voice_routes.len() < 1024 && used_voice_routes.insert(session.route_id.clone()),
+            "voice credentials must be fresh; reconnect required"
+        );
+        let mut voice = VoiceState::new(event_tx, peer.is_ipv6()).await?;
+        if let Some(endpoint) = *voice_endpoint {
+            voice.set_endpoint(endpoint).await?;
+        }
+        voice.configure(session.clone()).await?;
+        *voice_state = Some(voice);
+        return Ok(());
+    }
     if pkt.typed.is_some() || pkt.error.is_some() {
-        if let Some(event) = typed.incoming(&pkt) {
+        if let Some(mut event) = typed.incoming(&pkt) {
+            if let NetEvent::NodeSettingsResult {
+                session_id: event_session,
+                ..
+            } = &mut event
+                && event_session.is_empty()
+            {
+                *event_session = session_id.to_owned();
+            }
             if let NetEvent::ChannelState {
                 kind,
                 voice_endpoint: endpoint_text,
@@ -114,37 +156,6 @@ pub(super) async fn handle(
         }
         return Ok(());
     }
-    if pkt.packet_id == PID_VOICE_SESSION {
-        let session: wire::VoiceSession = wire::decode(&pkt.payload)?;
-        anyhow::ensure!(
-            session.route_id.len() == 16
-                && session.c2s_key.len() == 32
-                && session.s2c_key.len() == 32,
-            "invalid voice credentials"
-        );
-        anyhow::ensure!(
-            used_voice_routes.len() < 1024 && used_voice_routes.insert(session.route_id.clone()),
-            "voice credentials must be fresh; reconnect required"
-        );
-        let mut voice = VoiceState::new(event_tx, peer.is_ipv6()).await?;
-        if let Some(endpoint) = *voice_endpoint {
-            voice.set_endpoint(endpoint).await?;
-        }
-        voice.configure(session).await?;
-        *voice_state = Some(voice);
-        return Ok(());
-    }
-    if pkt.packet_id == PID_NODE_SETTINGS_RESULT && node_settings {
-        let result = wire::decode(&pkt.payload)?;
-        let _ = event_tx
-            .send(NetEvent::NodeSettingsResult {
-                session_id: session_id.to_owned(),
-                result,
-            })
-            .await;
-        return Ok(());
-    }
-    internal::dispatch::incoming(pkt.packet_id, &pkt.payload, event_tx).await?;
     Ok(())
 }
 

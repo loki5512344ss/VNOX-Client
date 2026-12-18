@@ -6,11 +6,9 @@ mod setup;
 use super::{VoiceState, profile};
 use crate::crypto::identity::Identity;
 use crate::net::{SessionOptions, handshake};
-use crate::proto::payloads::{PID_PING, PingPayload};
 use crate::proto::{
     framing,
     types::{NetCommand, NetEvent},
-    wire,
 };
 use anyhow::Result;
 use commands::command_for_session;
@@ -56,6 +54,7 @@ pub async fn session_loop(
         livekit_voice,
         channel_structure,
         forums,
+        node_settings,
     };
     let mut device_state = crate::net::dm::devices::State::new();
     let mut typed_state = crate::net::typed::State::new();
@@ -167,9 +166,7 @@ pub async fn session_loop(
             }
             _ = voice_tick.tick() => { if let Some(voice)=voice_state.as_mut() {voice.keep_alive().await?;} }
             _ = ping_tick.tick() => {
-                let ts = now_ms();
-                let payload = wire::encode(&PingPayload { timestamp: ts })?;
-                framing::write(&mut stream, PID_PING, &mut seq, &payload).await?;
+                typed_state.write_ping(&mut stream, &mut seq, now_ms()).await?;
             }
             result = incoming.next() => {
                 packets::handle(result?, packets::Context {identity, options, peer, session_id: &session_id, stream: &mut stream, seq: &mut seq, event_tx, channels, olm: &mut olm, devices: &mut device_state, typed: &mut typed_state, negotiated, node_settings, voice_state: &mut voice_state, voice_endpoint: &mut voice_endpoint, used_voice_routes: &mut used_voice_routes}).await?;

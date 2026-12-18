@@ -223,20 +223,13 @@ async fn phase1_negotiation_requires_server_advertisement() {
             .await
             .unwrap();
         assert_eq!(outcome.device_delivery(), supported);
-        assert_eq!(
-            outcome
-                .client_features()
-                .map(|features| features.lnex_phase1),
-            supported.then_some(true)
-        );
+        assert!(!outcome.node_settings() && !outcome.forums());
         outcome.capabilities.extend([
             Capability::NodeSettings,
             Capability::ChannelStructure,
             Capability::Forums,
         ]);
-        let features = outcome.client_features().unwrap();
-        assert!(features.node_settings && features.channel_structure && features.forums);
-        assert_eq!(features.lnex_phase1, supported);
+        assert!(outcome.node_settings() && outcome.channel_structure() && outcome.forums());
         server.await.unwrap();
     }
 }

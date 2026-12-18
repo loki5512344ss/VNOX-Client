@@ -51,14 +51,14 @@ macro_rules! network_events {
             MediaSessionResult(
                 std::result::Result<crate::proto::v5::MediaSession, crate::proto::v5::Error>,
             ),
-            ForumResult(Box<crate::proto::wire::ForumResult>),
-            ForumChanged(Box<crate::proto::wire::ForumChanged>),
+            ForumResult(Box<crate::proto::types::ForumResult>),
+            ForumChanged(Box<crate::proto::types::ForumChanged>),
             /// A local profile refresh/activity warning; it is not a gateway join refusal.
             ProfileWarning {
                 message: String,
                 rejected_join: Option<String>,
             },
-            ProfileUpdated(crate::proto::wire::ProfileUpdated),
+            ProfileUpdated(crate::proto::types::ProfileUpdated),
             /// Central enrollment must be approved again; retries cannot repair it.
             AccountRequired,
             /// Result of a pre-auth `InviteBind` against an embedded Central node.
@@ -69,17 +69,17 @@ macro_rules! network_events {
                     crate::net::invite::InviteError,
                 >,
             },
-            AttachmentResult(crate::proto::wire::AttachmentResult),
+            AttachmentResult(crate::proto::types::AttachmentResult),
             VoiceRevoked {
                 channel_id: String,
             },
-            MediaEvent(crate::proto::wire::MediaEvent),
+            MediaEvent(crate::proto::types::MediaEvent),
             WebhookResult(WebhookManagementResult),
-            WebhookList(crate::proto::wire::WebhookListResult),
-            WebhookError(crate::proto::wire::WebhookErrorResult),
+            WebhookList(crate::proto::types::WebhookListResult),
+            WebhookError(crate::proto::types::WebhookErrorResult),
             NodeSettingsResult {
                 session_id: String,
-                result: crate::proto::wire::NodeSettingsResult,
+                result: crate::proto::types::NodeSettingsResult,
             },
             Connected {
                 /// Canonical trust key of the transport that completed this handshake.

@@ -1,12 +1,7 @@
 use super::super::profile;
 use crate::crypto::identity::Identity;
 use crate::net::{SessionOptions, handshake};
-use crate::proto::payloads::PID_CLIENT_FEATURES;
-use crate::proto::{
-    framing,
-    types::{NetCommand, NetEvent},
-    wire,
-};
+use crate::proto::types::{NetCommand, NetEvent};
 use anyhow::{Context, Result};
 use std::time::Duration;
 use tokio::sync::mpsc;
@@ -72,7 +67,6 @@ pub(super) async fn establish(
     if let Err(error) = trust.set_identity(&connection.trust_key, &outcome.server_identity) {
         tracing::warn!(%error, "could not store the server identity");
     }
-    let client_features = outcome.client_features();
     let device_delivery = outcome.device_delivery();
     let livekit_voice = outcome.livekit_voice();
     let node_settings = outcome.node_settings();
@@ -101,15 +95,6 @@ pub(super) async fn establish(
         })
         .await;
 
-    if let Some(features) = client_features {
-        framing::write(
-            &mut stream,
-            PID_CLIENT_FEATURES,
-            &mut seq,
-            &wire::encode(&features)?,
-        )
-        .await?;
-    }
     Ok(Established {
         peer,
         stream,

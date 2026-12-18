@@ -2,20 +2,15 @@ mod encrypted;
 mod queued;
 
 use super::super::super::switch::ReconnectRequested;
-use super::super::{VoiceState, handle_cmd, profile};
+use super::super::{VoiceState, profile};
 use super::olm::{drive_olm, reject_olm_send};
 use crate::crypto::identity::Identity;
 use crate::net::SessionOptions;
-use crate::proto::{
-    framing,
-    payloads::{Disconnect, PID_ATTACHMENT_FETCH, PID_DISCONNECT, PID_NODE_SETTINGS_REQUEST},
-    types::{NetCommand, NetEvent},
-    wire,
-};
+use crate::proto::types::{NetCommand, NetEvent};
 use anyhow::Result;
 use std::time::Instant;
 use tokio::sync::mpsc;
-use tracing::warn;
+use tracing::{debug, warn};
 
 pub(super) struct Context<'a, W> {
     pub identity: &'a Identity,
@@ -56,7 +51,7 @@ pub(super) async fn handle(
         command => command,
     };
     let Context {
-        identity,
+        identity: _,
         options: _,
         session_id: _,
         stream,
@@ -92,34 +87,11 @@ pub(super) async fn handle(
             };
             writer.write_command(&command).await?;
         }
-        Some(NetCommand::AttachmentFetch {
-            request_id,
-            channel_id,
-            attachment_id,
-        }) => {
-            framing::write(
-                stream,
-                PID_ATTACHMENT_FETCH,
-                seq,
-                &wire::encode(&wire::AttachmentFetch {
-                    request_id,
-                    channel_id,
-                    attachment_id,
-                })?,
-            )
-            .await?;
-        }
-        None | Some(NetCommand::Disconnect) => {
+        Some(NetCommand::Disconnect) | None => {
             profile::cancel(profile_job, pending_profile_actions);
-            let _ = framing::write(
-                stream,
-                PID_DISCONNECT,
-                seq,
-                &wire::encode(&Disconnect {
-                    reason: "bye".into(),
-                })?,
-            )
-            .await;
+            let _ = typed
+                .write_command(negotiated, stream, seq, &NetCommand::Disconnect, event_tx)
+                .await;
             return Ok(true);
         }
         Some(NetCommand::Connect {
@@ -153,15 +125,13 @@ pub(super) async fn handle(
                 anyhow::bail!("leave channel must use a typed v5 body");
             }
         }
-        Some(NetCommand::NodeSettingsRequest(request)) => {
-            if node_settings {
-                framing::write(
-                    stream,
-                    PID_NODE_SETTINGS_REQUEST,
-                    seq,
-                    &wire::encode(&request)?,
-                )
-                .await?;
+        Some(ref request @ NetCommand::NodeSettingsRequest(_)) => {
+            if node_settings
+                && !typed
+                    .write_command(negotiated, stream, seq, request, event_tx)
+                    .await?
+            {
+                anyhow::bail!("node settings must use a typed v5 body");
             }
         }
         Some(NetCommand::SendVoice {
@@ -181,7 +151,7 @@ pub(super) async fn handle(
                 .write_command(negotiated, stream, seq, &other, event_tx)
                 .await?
             {
-                handle_cmd(other, stream, seq, identity).await?;
+                debug!("unhandled session command");
             }
         }
     }

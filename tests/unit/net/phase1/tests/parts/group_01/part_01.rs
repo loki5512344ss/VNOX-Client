@@ -5,7 +5,6 @@ use crate::proto::{
     framing,
     types::{NetCommand, NetEvent},
     v5::{self, Error, ErrorCode, ServerFrame, client_frame, server_frame},
-    wire,
 };
 use prost::Message;
 use tokio::io::AsyncReadExt;
@@ -159,29 +158,15 @@ async fn incoming_results_are_correlated_by_echoed_frame_request_id() {
 }
 
 #[test]
-fn lnex_phase1_capability_tags_are_additive_and_default_false() {
-    assert!(!wire::Session::decode(&[][..]).unwrap().lnex_phase1);
-    assert!(!wire::ClientFeatures::decode(&[][..]).unwrap().lnex_phase1);
-    assert!(wire::Session::decode(&[0x48, 1][..]).unwrap().lnex_phase1);
-    assert!(
-        wire::ClientFeatures::decode(&[0x20, 1][..])
-            .unwrap()
-            .lnex_phase1
-    );
-    assert_eq!(
-        wire::Session {
-            lnex_phase1: true,
-            ..Default::default()
-        }
-        .encode_to_vec(),
-        [0x48, 1]
-    );
-    assert_eq!(
-        wire::ClientFeatures {
-            lnex_phase1: true,
-            ..Default::default()
-        }
-        .encode_to_vec(),
-        [0x20, 1]
-    );
+fn v5_session_without_legacy_tags_defaults_to_no_capabilities() {
+    let session = v5::Session::decode(&[][..]).unwrap();
+    assert!(!session.node_admin);
+    assert!(session.capabilities.is_empty());
+    let session = v5::Session {
+        node_admin: true,
+        capabilities: vec![v5::Capability::Forums as i32],
+        ..Default::default()
+    };
+    let encoded = session.encode_to_vec();
+    assert_eq!(v5::Session::decode(encoded.as_slice()).unwrap(), session);
 }

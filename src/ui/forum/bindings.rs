@@ -2,14 +2,14 @@
 use slint::ComponentHandle;
 
 use crate::AppState;
+use crate::proto::types::ForumOperation;
 use crate::proto::types::NetCommand;
-use crate::proto::wire;
 use crate::ui::slint::MainWindow;
 
 use std::{cell::RefCell, rc::Rc};
 
 use super::{request, select, send, visible};
-fn perform(state: &Rc<RefCell<AppState>>, operation: wire::ForumOperation, offset: u32) {
+fn perform(state: &Rc<RefCell<AppState>>, operation: ForumOperation, offset: u32) {
     let mut s = state.borrow_mut();
     let net = s.net.clone();
     request(&mut s.ui, &net, operation, offset);
@@ -67,9 +67,9 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
                     return;
                 }
                 let operation = if s.ui.forum.topic_id.is_some() {
-                    wire::ForumOperation::Open
+                    ForumOperation::Open
                 } else {
-                    wire::ForumOperation::List
+                    ForumOperation::List
                 };
                 let net = s.net.clone();
                 request(&mut s.ui, &net, operation, 0);
@@ -93,13 +93,13 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
         let state = state.clone();
         window
             .global::<crate::ui::slint::ChatState>()
-            .on_forum_submit_topic(move || perform(&state, wire::ForumOperation::Create, 0));
+            .on_forum_submit_topic(move || perform(&state, ForumOperation::Create, 0));
     }
     {
         let state = state.clone();
         window
             .global::<crate::ui::slint::ChatState>()
-            .on_forum_submit_reply(move || perform(&state, wire::ForumOperation::Reply, 0));
+            .on_forum_submit_reply(move || perform(&state, ForumOperation::Reply, 0));
     }
     {
         let state = state.clone();
@@ -108,7 +108,7 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
             .on_forum_load_more_topics(move || {
                 let offset = state.borrow().ui.forum.topics_offset;
                 if let Some(offset) = offset {
-                    perform(&state, wire::ForumOperation::List, offset);
+                    perform(&state, ForumOperation::List, offset);
                 }
             });
     }
@@ -119,7 +119,7 @@ pub fn wire(window: &MainWindow, state: &Rc<RefCell<AppState>>) {
             .on_forum_load_more_replies(move || {
                 let offset = state.borrow().ui.forum.posts_offset;
                 if let Some(offset) = offset {
-                    perform(&state, wire::ForumOperation::Open, offset);
+                    perform(&state, ForumOperation::Open, offset);
                 }
             });
     }

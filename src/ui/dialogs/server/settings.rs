@@ -2,7 +2,6 @@
 use crate::AppState;
 use crate::proto::types::NetCommand;
 use crate::proto::types::NetEvent;
-use crate::proto::wire;
 use crate::ui::slint::MainWindow;
 use crate::ui::state::ConnState;
 use crate::ui::state::UiState;
@@ -75,12 +74,14 @@ fn request(ui: &mut UiState, update: bool) -> Option<NetCommand> {
     ui.server_settings.error.clear();
     Some(NetCommand::ForSession {
         session_id,
-        command: Box::new(NetCommand::NodeSettingsRequest(wire::NodeSettingsRequest {
-            request_id: id,
-            update,
-            display_name: if update { name } else { String::new() },
-            description: if update { description } else { String::new() },
-        })),
+        command: Box::new(NetCommand::NodeSettingsRequest(
+            crate::proto::types::NodeSettingsRequest {
+                request_id: id,
+                update,
+                display_name: if update { name } else { String::new() },
+                description: if update { description } else { String::new() },
+            },
+        )),
     })
 }
 /// Open authorized node settings and retrieve current persisted metadata.

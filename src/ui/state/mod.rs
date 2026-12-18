@@ -156,7 +156,7 @@ mod refreshed_profile_tests;
 
 impl UiState {
     /// Apply signed gateway metadata without changing any channel/device subscription.
-    pub fn apply_member_profile(&mut self, profile: crate::proto::wire::ProfileUpdated) {
+    pub fn apply_member_profile(&mut self, profile: crate::proto::types::ProfileUpdated) {
         if !profile.nickname.trim().is_empty() {
             self.user_names
                 .insert(profile.account_id.clone(), profile.nickname.clone());

@@ -1,5 +1,5 @@
 use super::UiState;
-use vnox_client::proto::{payloads::GuildMemberInfoPayload, types::NetEvent};
+use vnox_client::proto::types::{GuildMemberInfo, NetEvent};
 
 #[test]
 fn primary_roles_are_scoped_to_guild_and_resolved_through_account_identity() {
@@ -11,7 +11,7 @@ fn primary_roles_are_scoped_to_guild_and_resolved_through_account_identity() {
         &mut state,
         NetEvent::GuildMemberList {
             guild_id: "guild".into(),
-            members: vec![GuildMemberInfoPayload {
+            members: vec![GuildMemberInfo {
                 user_id: "account".into(),
                 role_name: "Moderators".into(),
                 ..Default::default()
