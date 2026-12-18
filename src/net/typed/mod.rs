@@ -1,5 +1,5 @@
 //! Typed LNEx v5 request state, request correlation and push mapping.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use anyhow::Result;
 use tokio::sync::mpsc;
@@ -10,8 +10,11 @@ use crate::proto::{
     v5::ClientFrame,
 };
 
+mod chat;
 mod social;
 mod wire;
+
+const SEEN_MESSAGES_LIMIT: usize = 128;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Pending {
@@ -32,12 +35,48 @@ enum Pending {
     UnblockUser(String),
     ListBlocks,
     UpdatePresence,
+    JoinChannel,
+    LeaveChannel,
+    CreateChannel,
+    DeleteChannel,
+    EditChannel,
+    ListChannels,
+    SendChatMessage,
+    AddReaction,
+    RemoveReaction,
+    EditMessage,
+    DeleteMessage,
+    StartTyping,
+    UpdateReadReceipt,
 }
 
-/// Outstanding typed social requests keyed by the frame request id.
+impl Pending {
+    fn is_chat(&self) -> bool {
+        matches!(
+            self,
+            Self::JoinChannel
+                | Self::LeaveChannel
+                | Self::CreateChannel
+                | Self::DeleteChannel
+                | Self::EditChannel
+                | Self::ListChannels
+                | Self::SendChatMessage
+                | Self::AddReaction
+                | Self::RemoveReaction
+                | Self::EditMessage
+                | Self::DeleteMessage
+                | Self::StartTyping
+                | Self::UpdateReadReceipt
+        )
+    }
+}
+
+/// Outstanding typed requests keyed by the frame request id.
 #[derive(Default)]
 pub struct State {
     pending: HashMap<u64, Pending>,
+    seen_messages: HashSet<String>,
+    seen_order: VecDeque<String>,
 }
 
 impl State {
@@ -45,7 +84,7 @@ impl State {
         Self::default()
     }
 
-    /// Encode and send one typed social request. Returns `false` when the command
+    /// Encode and send one typed command. Returns `false` when the command
     /// belongs to another group and no wire bytes were written.
     pub async fn write_command(
         &mut self,
@@ -55,7 +94,9 @@ impl State {
         command: &NetCommand,
         _events: &mpsc::Sender<NetEvent>,
     ) -> Result<bool> {
-        let Some((body, pending)) = social::command_body(command) else {
+        let Some((body, pending)) =
+            social::command_body(command).or_else(|| chat::command_body(command))
+        else {
             return Ok(false);
         };
         let request_id = framing::next_request_id(seq)?;
@@ -83,11 +124,37 @@ impl State {
         }
         let body = packet.typed.clone()?;
         if packet.request_id == 0 {
-            return social::push_event(body);
+            if let Some(event) = social::push_event(body.clone()) {
+                return Some(event);
+            }
+            let event = chat::push_event(body)?;
+            return self.record_chat(event);
         }
         let kind = self.pending.get(&packet.request_id)?.clone();
-        let event = social::result_event(&kind, body)?;
+        let event = if kind.is_chat() {
+            chat::result_event(&kind, body)?
+        } else {
+            social::result_event(&kind, body)?
+        };
         self.pending.remove(&packet.request_id);
-        event
+        event.and_then(|event| self.record_chat(event))
+    }
+
+    fn record_chat(&mut self, event: NetEvent) -> Option<NetEvent> {
+        if let NetEvent::ChatMessage { message_id, .. } = &event
+            && !message_id.is_empty()
+        {
+            if self.seen_messages.contains(message_id) {
+                return None;
+            }
+            if self.seen_order.len() == SEEN_MESSAGES_LIMIT
+                && let Some(old) = self.seen_order.pop_front()
+            {
+                self.seen_messages.remove(&old);
+            }
+            self.seen_order.push_back(message_id.clone());
+            self.seen_messages.insert(message_id.clone());
+        }
+        Some(event)
     }
 }

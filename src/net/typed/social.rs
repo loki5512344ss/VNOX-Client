@@ -9,9 +9,7 @@ use super::{
     wire::{activity_text, activity_to_wire, presence_status_text, presence_status_to_wire},
 };
 
-pub(super) fn command_body(
-    command: &crate::proto::types::NetCommand,
-) -> Option<(Out, Pending)> {
+pub(super) fn command_body(command: &crate::proto::types::NetCommand) -> Option<(Out, Pending)> {
     use crate::proto::types::NetCommand as Cmd;
     let pair = match command {
         Cmd::DmStart { target_user_id } => (
@@ -138,7 +136,7 @@ fn dm_message(message: v5::DmMessage) -> ChatMsg {
 }
 
 pub(super) fn result_event(kind: &Pending, body: In) -> Option<Option<NetEvent>> {
-    let event = match (kind, body) {
+    match (kind, body) {
         (Pending::StartDm, In::StartDmResult(result)) => Some(Some(NetEvent::DmStart {
             dm_id: result.dm_id,
             other_user_id: result.other_user_id,
@@ -161,7 +159,9 @@ pub(super) fn result_event(kind: &Pending, body: In) -> Option<Option<NetEvent>>
         }
         (Pending::AckDmRead, In::AckDmReadResult(_)) => Some(None),
         (Pending::ExchangeE2eeDmKey, In::ExchangeE2eeDmKeyResult(result)) => {
-            Some(Some(NetEvent::E2eeDmKeyExchangeAck { dm_id: result.dm_id }))
+            Some(Some(NetEvent::E2eeDmKeyExchangeAck {
+                dm_id: result.dm_id,
+            }))
         }
         (Pending::AckE2eeDmKeyExchange, In::AckE2eeDmKeyExchangeResult(_)) => Some(None),
         (Pending::SendE2eeDm, In::SendE2eeDmResult(result)) => {
@@ -182,20 +182,18 @@ pub(super) fn result_event(kind: &Pending, body: In) -> Option<Option<NetEvent>>
         (Pending::AcceptFriend, In::AcceptFriendResult(_)) => Some(None),
         (Pending::DeclineFriend, In::DeclineFriendResult(_)) => Some(None),
         (Pending::RemoveFriend, In::RemoveFriendResult(_)) => Some(None),
-        (Pending::ListFriends, In::ListFriendsResult(result)) => {
-            Some(Some(NetEvent::FriendList {
-                friends: result
-                    .friends
-                    .into_iter()
-                    .map(|friend| crate::proto::types::FriendInfo {
-                        user_id: friend.user_id,
-                        nickname: friend.nickname,
-                        status: presence_status_text(friend.status),
-                        since: friend.since,
-                    })
-                    .collect(),
-            }))
-        }
+        (Pending::ListFriends, In::ListFriendsResult(result)) => Some(Some(NetEvent::FriendList {
+            friends: result
+                .friends
+                .into_iter()
+                .map(|friend| crate::proto::types::FriendInfo {
+                    user_id: friend.user_id,
+                    nickname: friend.nickname,
+                    status: presence_status_text(friend.status),
+                    since: friend.since,
+                })
+                .collect(),
+        })),
         (Pending::BlockUser(user_id), In::BlockUserResult(_)) => {
             Some(Some(NetEvent::BlockedUser {
                 user_id: user_id.clone(),
@@ -206,15 +204,12 @@ pub(super) fn result_event(kind: &Pending, body: In) -> Option<Option<NetEvent>>
                 user_id: user_id.clone(),
             }))
         }
-        (Pending::ListBlocks, In::ListBlocksResult(result)) => {
-            Some(Some(NetEvent::BlockList {
-                blocked: result.blocked,
-            }))
-        }
+        (Pending::ListBlocks, In::ListBlocksResult(result)) => Some(Some(NetEvent::BlockList {
+            blocked: result.blocked,
+        })),
         (Pending::UpdatePresence, In::UpdatePresenceResult(_)) => Some(None),
         _ => None,
-    };
-    event
+    }
 }
 
 pub(super) fn push_event(body: In) -> Option<NetEvent> {

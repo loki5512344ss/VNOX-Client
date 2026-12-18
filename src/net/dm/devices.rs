@@ -22,6 +22,8 @@ use crate::proto::{
 pub struct Negotiated {
     pub device_delivery: bool,
     pub livekit_voice: bool,
+    pub channel_structure: bool,
+    pub forums: bool,
 }
 
 impl Negotiated {
@@ -29,6 +31,8 @@ impl Negotiated {
         Self {
             device_delivery: true,
             livekit_voice: true,
+            channel_structure: true,
+            forums: true,
         }
     }
 }

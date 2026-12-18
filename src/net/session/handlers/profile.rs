@@ -1,13 +1,11 @@
 //! Coalesced profile refresh helpers. HTTP runs in a separate task, never in the UDP loop.
+use crate::net::dm::devices::Negotiated;
 use crate::{
     crypto::identity::Identity,
     proto::{
         framing,
-        payloads::{
-            ChatMessagePayload, JoinChannelPayload, PID_ATTACHMENT_UPLOAD, PID_CHAT_MESSAGE,
-            PID_JOIN_CHANNEL, PID_PROFILE_UPDATE,
-        },
-        types::NetCommand,
+        payloads::{PID_ATTACHMENT_UPLOAD, PID_PROFILE_UPDATE},
+        types::{NetCommand, NetEvent},
         wire,
     },
 };
@@ -15,6 +13,7 @@ use anyhow::{Context, Result};
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncWrite, AsyncWriteExt};
+use tokio::sync::mpsc;
 
 #[derive(Default)]
 pub(super) struct RefreshTask {
@@ -115,40 +114,35 @@ pub(super) async fn send(
 pub(super) async fn actions(
     stream: &mut (impl AsyncWrite + Unpin),
     seq: &mut u32,
-    identity: &Identity,
     channels: &mut Vec<String>,
     pending: &mut VecDeque<NetCommand>,
+    typed: &mut crate::net::typed::State,
+    negotiated: Negotiated,
+    events: &mpsc::Sender<NetEvent>,
 ) -> Result<()> {
     while let Some(action) = pending.pop_front() {
         match action {
             NetCommand::ForumRequest(request) => {
                 crate::net::features::forum::write(stream, seq, &request).await?;
             }
-            NetCommand::JoinChannel { channel_id } => {
-                super::core::track_channel(channels, &channel_id);
-                framing::write(
-                    stream,
-                    PID_JOIN_CHANNEL,
-                    seq,
-                    &wire::encode(&JoinChannelPayload { channel_id })?,
-                )
-                .await?;
+            command @ NetCommand::JoinChannel { .. } => {
+                if let NetCommand::JoinChannel { channel_id } = &command {
+                    super::core::track_channel(channels, channel_id);
+                }
+                if !typed
+                    .write_command(negotiated, stream, seq, &command, events)
+                    .await?
+                {
+                    anyhow::bail!("join channel must use a typed v5 body");
+                }
             }
-            NetCommand::SendChat {
-                channel_id,
-                content,
-                reply_to,
-            } => {
-                let message = ChatMessagePayload {
-                    message_id: super::core::uuid_v4(),
-                    channel_id,
-                    sender_id: identity.pubkey_hex.clone(),
-                    content,
-                    timestamp: super::core::now_ms(),
-                    edited: false,
-                    reply_to,
-                };
-                framing::write(stream, PID_CHAT_MESSAGE, seq, &wire::encode(&message)?).await?;
+            command @ NetCommand::SendChat { .. } => {
+                if !typed
+                    .write_command(negotiated, stream, seq, &command, events)
+                    .await?
+                {
+                    anyhow::bail!("send chat must use a typed v5 body");
+                }
             }
             NetCommand::AttachmentUpload {
                 request_id,

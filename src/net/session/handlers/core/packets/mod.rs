@@ -6,11 +6,9 @@ use crate::net::dm::devices::{Negotiated, State, Writer};
 use crate::net::features::internal;
 use crate::proto::{
     framing::RawPacket,
-    payloads::{
-        ChannelStatePayload, PID_CHANNEL_STATE, PID_NODE_SETTINGS_RESULT, PID_VOICE_SESSION,
-        PID_VOICE_STATE,
-    },
+    payloads::{PID_NODE_SETTINGS_RESULT, PID_VOICE_SESSION},
     types::NetEvent,
+    v5::{VoiceConnectionState, server_frame},
     wire,
 };
 use anyhow::Result;
@@ -71,8 +69,47 @@ pub(super) async fn handle(
         routing.deliver(event).await?;
         return Ok(());
     }
+    if pkt.request_id == 0
+        && pkt.error.is_none()
+        && let Some(server_frame::Body::VoiceStateEvent(event)) = &pkt.typed
+    {
+        if event.state == VoiceConnectionState::Disconnected as i32
+            && event.user_id == identity.pubkey_hex
+        {
+            if voice_state.as_ref().and_then(|value| value.channel_id())
+                == Some(event.channel_id.as_str())
+            {
+                *voice_state = None;
+                *voice_endpoint = None;
+            }
+            channels.retain(|id| id != &event.channel_id);
+            let _ = event_tx
+                .send(NetEvent::VoiceRevoked {
+                    channel_id: event.channel_id.clone(),
+                })
+                .await;
+        }
+        return Ok(());
+    }
     if pkt.typed.is_some() || pkt.error.is_some() {
         if let Some(event) = typed.incoming(&pkt) {
+            if let NetEvent::ChannelState {
+                kind,
+                voice_endpoint: endpoint_text,
+                ..
+            } = &event
+                && kind == "voice"
+                && !endpoint_text.is_empty()
+            {
+                let mut endpoint: std::net::SocketAddr = endpoint_text.parse()?;
+                if endpoint.ip().is_unspecified() {
+                    endpoint.set_ip(peer.ip());
+                }
+                *voice_endpoint = Some(endpoint);
+                if let Some(voice) = voice_state.as_mut() {
+                    voice.set_endpoint(endpoint).await?;
+                }
+            }
             let _ = event_tx.send(event).await;
         }
         return Ok(());
@@ -97,24 +134,6 @@ pub(super) async fn handle(
         *voice_state = Some(voice);
         return Ok(());
     }
-    if pkt.packet_id == PID_VOICE_STATE {
-        let state: wire::VoiceState = wire::decode(&pkt.payload)?;
-        if state.state == "disconnected" && state.user_id == identity.pubkey_hex {
-            if voice_state.as_ref().and_then(|value| value.channel_id())
-                == Some(state.channel_id.as_str())
-            {
-                *voice_state = None;
-                *voice_endpoint = None;
-            }
-            channels.retain(|id| id != &state.channel_id);
-            let _ = event_tx
-                .send(NetEvent::VoiceRevoked {
-                    channel_id: state.channel_id,
-                })
-                .await;
-        }
-        return Ok(());
-    }
     if pkt.packet_id == PID_NODE_SETTINGS_RESULT && node_settings {
         let result = wire::decode(&pkt.payload)?;
         let _ = event_tx
@@ -124,20 +143,6 @@ pub(super) async fn handle(
             })
             .await;
         return Ok(());
-    }
-    if pkt.packet_id == PID_CHANNEL_STATE
-        && let Ok(p) = wire::decode::<ChannelStatePayload>(&pkt.payload)
-        && p.kind == "voice"
-        && !p.voice_endpoint.is_empty()
-    {
-        let mut endpoint: std::net::SocketAddr = p.voice_endpoint.parse()?;
-        if endpoint.ip().is_unspecified() {
-            endpoint.set_ip(peer.ip());
-        }
-        *voice_endpoint = Some(endpoint);
-        if let Some(voice) = voice_state.as_mut() {
-            voice.set_endpoint(endpoint).await?;
-        }
     }
     internal::dispatch::incoming(pkt.packet_id, &pkt.payload, event_tx).await?;
     Ok(())

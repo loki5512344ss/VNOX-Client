@@ -38,9 +38,7 @@ impl Harness {
             .await
             .unwrap();
         assert!(handled, "{command:?} must use a typed v5 body");
-        framing::read_client_frame(&mut self.server)
-            .await
-            .unwrap()
+        framing::read_client_frame(&mut self.server).await.unwrap()
     }
 
     pub async fn respond(&mut self, request_id: u64, body: server_frame::Body) -> Option<NetEvent> {

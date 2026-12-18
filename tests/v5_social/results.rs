@@ -292,5 +292,4 @@ async fn friend_block_and_presence_results_correlate_by_request_id() {
         .await
         .is_none()
     );
-
 }

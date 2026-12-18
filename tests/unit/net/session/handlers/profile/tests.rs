@@ -1,8 +1,18 @@
 use super::{
-    Duration, Instant, NetCommand, PID_ATTACHMENT_UPLOAD, PID_CHAT_MESSAGE, PID_JOIN_CHANNEL,
-    PID_PROFILE_UPDATE, RefreshTask, VecDeque, actions, cancel, cancel_channel, due, enqueue,
-    framing, send, wire,
+    Duration, Instant, NetCommand, PID_ATTACHMENT_UPLOAD, PID_PROFILE_UPDATE, RefreshTask,
+    VecDeque, actions, cancel, cancel_channel, due, enqueue, framing, send, wire,
 };
+use crate::net::dm::devices::Negotiated;
+use crate::net::typed::State;
+use crate::proto::v5::{ClientFrame, client_frame};
+use tokio::sync::mpsc;
+
+fn legacy_id(frame: &ClientFrame) -> Option<u16> {
+    match frame.body.as_ref()? {
+        client_frame::Body::Legacy(packet) => Some(packet.packet_id as u16),
+        _ => None,
+    }
+}
 
 #[tokio::test]
 async fn legacy_session_without_live_profiles_sends_chat_voice_and_image_without_profile_packet() {
@@ -12,8 +22,8 @@ async fn legacy_session_without_live_profiles_sends_chat_voice_and_image_without
         !due(legacy.live_profiles, None),
         "legacy actions never wait for profile HTTP"
     );
-    let identity = crate::crypto::identity::generate("legacy");
     let (mut stream, mut peer) = tokio::io::duplex(65536);
+    let (tx, _rx) = mpsc::channel(8);
     let mut seq = 2;
     let mut sent = None;
     send(
@@ -41,18 +51,32 @@ async fn legacy_session_without_live_profiles_sends_chat_voice_and_image_without
             data: vec![1, 2, 3],
         },
     ]);
+    let mut typed = State::new();
     actions(
         &mut stream,
         &mut seq,
-        &identity,
         &mut vec!["general".into()],
         &mut pending,
+        &mut typed,
+        Negotiated::all(),
+        &tx,
     )
     .await
     .unwrap();
-    for expected in [PID_CHAT_MESSAGE, PID_JOIN_CHANNEL, PID_ATTACHMENT_UPLOAD] {
-        assert_eq!(framing::read(&mut peer).await.unwrap().packet_id, expected);
-    }
+    let chat = framing::read_client_frame(&mut peer).await.unwrap();
+    assert_ne!(chat.request_id, 0);
+    assert!(matches!(
+        chat.body,
+        Some(client_frame::Body::SendChatMessage(_))
+    ));
+    let join = framing::read_client_frame(&mut peer).await.unwrap();
+    assert!(join.request_id > chat.request_id);
+    assert!(matches!(
+        join.body,
+        Some(client_frame::Body::JoinChannel(_))
+    ));
+    let image = framing::read_client_frame(&mut peer).await.unwrap();
+    assert_eq!(legacy_id(&image), Some(PID_ATTACHMENT_UPLOAD));
 }
 #[test]
 fn image_actions_share_bounded_byte_budget_and_leave_cancels_upload() {
@@ -80,8 +104,9 @@ fn image_actions_share_bounded_byte_budget_and_leave_cancels_upload() {
 #[tokio::test]
 async fn disconnect_switch_and_session_drop_cancel_refresh_and_never_replay_pending_actions() {
     for session_end in [false, true] {
-        let identity = crate::crypto::identity::generate("test");
         let (mut stream, mut peer) = tokio::io::duplex(65536);
+        let (tx, _rx) = mpsc::channel(8);
+        let mut typed = State::new();
         let mut pending = VecDeque::from([
             NetCommand::SendChat {
                 channel_id: "old-node-channel".into(),
@@ -108,9 +133,17 @@ async fn disconnect_switch_and_session_drop_cancel_refresh_and_never_replay_pend
         tokio::task::yield_now().await;
         assert!(aborted.is_finished());
         let mut channels = vec!["new-node-channel".to_owned()];
-        actions(&mut stream, &mut 2, &identity, &mut channels, &mut pending)
-            .await
-            .unwrap();
+        actions(
+            &mut stream,
+            &mut 2,
+            &mut channels,
+            &mut pending,
+            &mut typed,
+            Negotiated::all(),
+            &tx,
+        )
+        .await
+        .unwrap();
         assert_eq!(channels, vec!["new-node-channel"]);
         assert!(
             tokio::time::timeout(Duration::from_millis(5), framing::read(&mut peer))
@@ -154,8 +187,9 @@ fn pending_actions_are_bounded_coalesce_duplicate_joins_and_leave_cancels_channe
 }
 #[tokio::test]
 async fn fresh_proof_precedes_chat_and_voice_join_without_disconnect_or_duplicate_join() {
-    let identity = crate::crypto::identity::generate("old");
     let (mut stream, mut peer) = tokio::io::duplex(65536);
+    let (tx, _rx) = mpsc::channel(8);
+    let mut typed = State::new();
     let mut pending = VecDeque::from([
         NetCommand::SendChat {
             channel_id: "general".into(),
@@ -186,28 +220,28 @@ async fn fresh_proof_precedes_chat_and_voice_join_without_disconnect_or_duplicat
     actions(
         &mut stream,
         &mut seq,
-        &identity,
         &mut channels,
         &mut pending,
+        &mut typed,
+        Negotiated::all(),
+        &tx,
     )
     .await
     .unwrap();
-    assert_eq!(
-        framing::read(&mut peer).await.unwrap().packet_id,
-        PID_PROFILE_UPDATE
-    );
-    assert_eq!(
-        framing::read(&mut peer).await.unwrap().packet_id,
-        PID_CHAT_MESSAGE
-    );
-    assert_eq!(
-        framing::read(&mut peer).await.unwrap().packet_id,
-        PID_JOIN_CHANNEL
-    );
-    assert_eq!(
-        framing::read(&mut peer).await.unwrap().packet_id,
-        PID_ATTACHMENT_UPLOAD
-    );
+    let proof = framing::read_client_frame(&mut peer).await.unwrap();
+    assert_eq!(legacy_id(&proof), Some(PID_PROFILE_UPDATE));
+    let chat = framing::read_client_frame(&mut peer).await.unwrap();
+    assert!(matches!(
+        chat.body,
+        Some(client_frame::Body::SendChatMessage(_))
+    ));
+    let join = framing::read_client_frame(&mut peer).await.unwrap();
+    assert!(matches!(
+        join.body,
+        Some(client_frame::Body::JoinChannel(_))
+    ));
+    let image = framing::read_client_frame(&mut peer).await.unwrap();
+    assert_eq!(legacy_id(&image), Some(PID_ATTACHMENT_UPLOAD));
     assert!(pending.is_empty());
     assert_eq!(channels, vec!["general", "voice-room"]);
     assert!(!due(true, Some(Instant::now())));

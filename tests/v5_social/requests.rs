@@ -127,10 +127,7 @@ async fn social_requests_use_typed_v5_bodies_with_unique_nonzero_request_ids() {
                 user_id: "user-b".into(),
             }),
         ),
-        (
-            NetCommand::FriendList,
-            Out::ListFriends(v5::ListFriends {}),
-        ),
+        (NetCommand::FriendList, Out::ListFriends(v5::ListFriends {})),
         (
             NetCommand::BlockUser {
                 user_id: "user-b".into(),
@@ -147,10 +144,7 @@ async fn social_requests_use_typed_v5_bodies_with_unique_nonzero_request_ids() {
                 user_id: "user-b".into(),
             }),
         ),
-        (
-            NetCommand::BlockList,
-            Out::ListBlocks(v5::ListBlocks {}),
-        ),
+        (NetCommand::BlockList, Out::ListBlocks(v5::ListBlocks {})),
     ];
     for (index, (cmd, expected)) in cases.into_iter().enumerate() {
         let frame = h.send(&cmd).await;

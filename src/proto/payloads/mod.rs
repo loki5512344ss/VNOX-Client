@@ -4,25 +4,6 @@ pub const PID_AUTH: u16 = 0x0002;
 pub const PID_SESSION: u16 = 0x0003;
 pub const PID_PING: u16 = 0x0004;
 pub const PID_PONG: u16 = 0x0005;
-pub const PID_VOICE_PACKET: u16 = 0x0010;
-pub const PID_CHAT_MESSAGE: u16 = 0x0020;
-pub const PID_CHAT_HISTORY: u16 = 0x0021;
-pub const PID_JOIN_CHANNEL: u16 = 0x0030;
-pub const PID_LEAVE_CHANNEL: u16 = 0x0031;
-pub const PID_CHANNEL_STATE: u16 = 0x0032;
-pub const PID_CHANNEL_CREATE: u16 = 0x0033;
-pub const PID_CHANNEL_DELETE: u16 = 0x0034;
-pub const PID_CHANNEL_LIST: u16 = 0x0035;
-pub const PID_CHANNEL_EDIT: u16 = 0x0036;
-pub const PID_USER_JOIN: u16 = 0x0040;
-pub const PID_USER_LEAVE: u16 = 0x0041;
-pub const PID_MESSAGE_REACTION_ADD: u16 = 0x0066;
-pub const PID_MESSAGE_REACTION_REMOVE: u16 = 0x0067;
-pub const PID_MESSAGE_EDIT: u16 = 0x0068;
-pub const PID_MESSAGE_DELETE: u16 = 0x0069;
-pub const PID_READ_RECEIPT: u16 = 0x0064;
-pub const PID_READ_RECEIPT_BROADCAST: u16 = 0x0065;
-pub const PID_TYPING_START: u16 = 0x0070;
 pub const PID_GUILD_CREATE: u16 = 0x0100;
 pub const PID_GUILD_DELETE: u16 = 0x0101;
 pub const PID_GUILD_LIST: u16 = 0x0102;
@@ -70,8 +51,6 @@ pub const PID_WEBHOOK_LIST_RESULT: u16 = 0x0205;
 pub const PID_WEBHOOK_ERROR_RESULT: u16 = 0x0206;
 
 pub const PID_VOICE_SESSION: u16 = 0x0012;
-
-pub const PID_VOICE_STATE: u16 = 0x0011;
 
 pub const PID_ATTACHMENT_UPLOAD: u16 = 0x0220;
 pub const PID_ATTACHMENT_FETCH: u16 = 0x0221;

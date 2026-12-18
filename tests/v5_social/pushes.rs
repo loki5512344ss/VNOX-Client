@@ -80,7 +80,9 @@ async fn social_pushes_use_zero_request_id_and_map_to_existing_events() {
         )
         .await
         .unwrap();
-    assert!(matches!(event, NetEvent::FriendRequested { user_id, nickname } if user_id == "bob" && nickname == "Bob"));
+    assert!(
+        matches!(event, NetEvent::FriendRequested { user_id, nickname } if user_id == "bob" && nickname == "Bob")
+    );
 
     let event = h
         .respond(
@@ -93,7 +95,9 @@ async fn social_pushes_use_zero_request_id_and_map_to_existing_events() {
         )
         .await
         .unwrap();
-    assert!(matches!(event, NetEvent::FriendAccepted { user_id, nickname } if user_id == "carol" && nickname == "Carol"));
+    assert!(
+        matches!(event, NetEvent::FriendAccepted { user_id, nickname } if user_id == "carol" && nickname == "Carol")
+    );
 
     let event = h
         .respond(
@@ -182,9 +186,7 @@ async fn social_errors_are_top_level_errors_with_v5_codes_and_pending_cleanup() 
         "error must clear the pending request"
     );
 
-    let frame = h
-        .send(&NetCommand::FriendList)
-        .await;
+    let frame = h.send(&NetCommand::FriendList).await;
     let event = h
         .respond(
             frame.request_id,
