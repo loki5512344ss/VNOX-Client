@@ -2,7 +2,7 @@
 use super::Pending;
 use crate::proto::{
     framing,
-    types::{NetCommand, NetEvent},
+    types::{AttachmentResult, NetCommand, NetEvent},
     v5::{self, ClientFrame, Permission, client_frame::Body as Out, server_frame::Body as In},
 };
 
@@ -35,6 +35,28 @@ fn permissions_wire(bits: Option<u64>) -> Vec<i32> {
         values.push(Permission::Administrator as i32);
     }
     values
+}
+
+fn attachment_error(kind: &Pending, message: String) -> Option<NetEvent> {
+    let (id, channel, attachment) = match kind {
+        Pending::UploadAttachment {
+            request_id,
+            channel_id,
+        } => (request_id, channel_id, ""),
+        Pending::FetchAttachment {
+            request_id,
+            channel_id,
+            attachment_id,
+        } => (request_id, channel_id, attachment_id.as_str()),
+        _ => return None,
+    };
+    Some(NetEvent::AttachmentResult(AttachmentResult {
+        request_id: id.clone(),
+        channel_id: channel.clone(),
+        attachment_id: attachment.into(),
+        error: message,
+        ..Default::default()
+    }))
 }
 
 pub(super) fn command_body(command: &NetCommand) -> Option<(Out, Pending)> {

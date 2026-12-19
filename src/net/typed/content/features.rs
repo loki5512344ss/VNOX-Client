@@ -118,6 +118,7 @@ pub(super) fn command_body(command: &NetCommand) -> Option<(Out, Pending)> {
             Pending::FetchAttachment {
                 request_id: request_id.clone(),
                 channel_id: channel_id.clone(),
+                attachment_id: attachment_id.clone(),
             },
         ),
         Cmd::NodeSettingsRequest(NodeSettingsRequest {
@@ -167,19 +168,9 @@ pub(super) fn error_event(kind: &Pending, error: &v5::Error) -> Option<NetEvent>
             code,
             message,
         })),
-        Pending::UploadAttachment {
-            request_id,
-            channel_id,
+        Pending::UploadAttachment { .. } | Pending::FetchAttachment { .. } => {
+            super::attachment_error(kind, message)
         }
-        | Pending::FetchAttachment {
-            request_id,
-            channel_id,
-        } => Some(NetEvent::AttachmentResult(AttachmentResult {
-            request_id: request_id.clone(),
-            channel_id: channel_id.clone(),
-            error: message,
-            ..Default::default()
-        })),
         Pending::UpdateNodeSettings { request_id } => Some(NetEvent::NodeSettingsResult {
             session_id: String::new(),
             result: NodeSettingsResult {

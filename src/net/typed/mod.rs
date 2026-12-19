@@ -52,6 +52,7 @@ enum Pending {
     FetchAttachment {
         request_id: String,
         channel_id: String,
+        attachment_id: String,
     },
     ManageForum {
         request_id: String,
