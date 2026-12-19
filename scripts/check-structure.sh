@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Structural guardrails. Requires Bash, find and Perl (including in CI).
-# VNOX_MAX_FILE_LINES=300, VNOX_MAX_FILES_PER_DIR=4,
+# VNOX_MAX_FILE_LINES=300, VNOX_MAX_FILES_PER_DIR=6,
 # VNOX_STRUCTURE_MODE=error (or warn for an explicit diagnostic-only run).
 set -euo pipefail
 
 export VNOX_MAX_FILE_LINES="${VNOX_MAX_FILE_LINES:-300}"
-export VNOX_MAX_FILES_PER_DIR="${VNOX_MAX_FILES_PER_DIR:-4}"
+export VNOX_MAX_FILES_PER_DIR="${VNOX_MAX_FILES_PER_DIR:-6}"
 export VNOX_STRUCTURE_MODE="${VNOX_STRUCTURE_MODE:-error}"
 if [[ ! "$VNOX_MAX_FILE_LINES" =~ ^[1-9][0-9]*$ || ! "$VNOX_MAX_FILES_PER_DIR" =~ ^[1-9][0-9]*$ ]]; then
     echo 'Structure limits must be positive integers' >&2

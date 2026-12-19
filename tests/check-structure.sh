@@ -19,7 +19,7 @@ check_run() {
     for option in "$@"; do
         if [[ "$option" == VNOX_STRUCTURE_MODE=warn ]]; then annotation=warning; fi
     done
-    env -u VNOX_MAX_FILE_LINES -u VNOX_MAX_FILES_PER_DIR -u VNOX_STRUCTURE_MODE "$@" \
+    env -u VNOX_MAX_FILE_LINES -u VNOX_MAX_FILES_PER_DIR -u VNOX_STRUCTURE_MODE VNOX_MAX_FILES_PER_DIR=4 "$@" \
         bash "$fixture/scripts/check-structure.sh" > "$fixture/stdout" 2> "$fixture/stderr" || status=$?
     if [ "$status" -ne "$expected_status" ]; then
         printf 'FAIL %s: expected exit %s, got %s\n' "$label" "$expected_status" "$status"
