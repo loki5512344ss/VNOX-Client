@@ -1,8 +1,10 @@
 //! Network events: connection lifecycle plus feature notifications.
 mod connection;
+mod content;
 mod webhooks;
 
 use super::info::{ChannelListItem, ChatMsg, FriendInfo, GuildInfo, MemberInfo, PresenceInfo};
+pub use content::*;
 use std::net::SocketAddr;
 pub use webhooks::WebhookManagementResult;
 
@@ -161,15 +163,15 @@ connection::network_events! {
     },
     GuildAuditLog {
         guild_id: String,
-        entries: Vec<crate::proto::payloads::AuditLogEntryPayload>,
+        entries: Vec<crate::proto::types::AuditLogEntry>,
     },
     GuildMemberList {
         guild_id: String,
-        members: Vec<crate::proto::payloads::GuildMemberInfoPayload>,
+        members: Vec<crate::proto::types::GuildMemberInfo>,
     },
     GuildRoleList {
         guild_id: String,
-        roles: Vec<crate::proto::payloads::GuildRoleInfoPayload>,
+        roles: Vec<crate::proto::types::RoleInfo>,
     },
     UserColor {
         user_id: String,

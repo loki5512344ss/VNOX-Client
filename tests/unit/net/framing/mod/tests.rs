@@ -1,15 +1,14 @@
 use super::{decode_frame, encode_frame};
-use crate::proto::payloads::PID_PING;
 use crate::proto::v5::frame::{MAX_FRAME_LEN, parse_frame_len};
 
 #[test]
 fn encode_decode_roundtrip() {
     let payload = br#"{"ping":true}"#;
     let mut seq = 7u32;
-    let frame = encode_frame(PID_PING, &mut seq, payload).unwrap();
+    let frame = encode_frame(0x7777, &mut seq, payload).unwrap();
     assert_eq!(seq, 8, "request_id counter starts at one and increments");
     let pkt = decode_frame(&frame).unwrap();
-    assert_eq!(pkt.packet_id, PID_PING);
+    assert_eq!(pkt.packet_id, 0x7777);
     assert_eq!(pkt.request_id, 8);
     assert_eq!(pkt.payload, payload);
 }
@@ -28,7 +27,7 @@ fn decode_rejects_zero_length() {
 #[test]
 fn decode_rejects_truncated_body() {
     let mut seq = 0u32;
-    let frame = encode_frame(PID_PING, &mut seq, b"x").unwrap();
+    let frame = encode_frame(0x7777, &mut seq, b"x").unwrap();
     let truncated = &frame[..frame.len() - 1];
     assert!(decode_frame(truncated).is_err());
 }
@@ -46,5 +45,5 @@ fn boundary_length_is_accepted_and_one_byte_more_is_rejected() {
     );
     let mut seq = 0u32;
     let oversized = vec![0u8; MAX_FRAME_LEN as usize + 1];
-    assert!(encode_frame(PID_PING, &mut seq, &oversized).is_err());
+    assert!(encode_frame(0x7777, &mut seq, &oversized).is_err());
 }

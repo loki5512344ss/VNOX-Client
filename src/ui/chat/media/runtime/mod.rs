@@ -8,7 +8,7 @@ pub use model::refresh_language;
 use model::{DECODING_IMAGE, Entry, Media, Ready};
 pub use tick::tick;
 thread_local! { static MEDIA: RefCell<Media> = RefCell::new(Media::default()); }
-pub fn receive(result: vnox_client::proto::wire::AttachmentResult) {
+pub fn receive(result: vnox_client::proto::types::AttachmentResult) {
     MEDIA.with(|m| {
         let mut m = m.borrow_mut();
         if let Some(p) = m.pending.as_mut()

@@ -2,12 +2,7 @@
 use crate::net::dm::devices::Negotiated;
 use crate::{
     crypto::identity::Identity,
-    proto::{
-        framing,
-        payloads::{PID_ATTACHMENT_UPLOAD, PID_PROFILE_UPDATE},
-        types::{NetCommand, NetEvent},
-        wire,
-    },
+    proto::types::{NetCommand, NetEvent},
 };
 use anyhow::{Context, Result};
 use std::collections::VecDeque;
@@ -98,15 +93,7 @@ pub(super) async fn send(
     last_sent: &mut Option<Vec<u8>>,
 ) -> Result<()> {
     if enabled && last_sent.as_ref() != Some(&proof) {
-        framing::write(
-            stream,
-            PID_PROFILE_UPDATE,
-            seq,
-            &wire::encode(&wire::ProfileUpdate {
-                account_proof: proof.clone(),
-            })?,
-        )
-        .await?;
+        crate::net::typed::write_update_profile(stream, seq, proof.clone()).await?;
         *last_sent = Some(proof);
     }
     Ok(())
@@ -122,8 +109,13 @@ pub(super) async fn actions(
 ) -> Result<()> {
     while let Some(action) = pending.pop_front() {
         match action {
-            NetCommand::ForumRequest(request) => {
-                crate::net::features::forum::write(stream, seq, &request).await?;
+            command @ NetCommand::ForumRequest(_) => {
+                if !typed
+                    .write_command(negotiated, stream, seq, &command, events)
+                    .await?
+                {
+                    anyhow::bail!("forum request must use a typed v5 body");
+                }
             }
             command @ NetCommand::JoinChannel { .. } => {
                 if let NetCommand::JoinChannel { channel_id } = &command {
@@ -144,22 +136,13 @@ pub(super) async fn actions(
                     anyhow::bail!("send chat must use a typed v5 body");
                 }
             }
-            NetCommand::AttachmentUpload {
-                request_id,
-                channel_id,
-                data,
-            } => {
-                framing::write(
-                    stream,
-                    PID_ATTACHMENT_UPLOAD,
-                    seq,
-                    &wire::encode(&wire::AttachmentUpload {
-                        request_id,
-                        channel_id,
-                        data,
-                    })?,
-                )
-                .await?;
+            command @ NetCommand::AttachmentUpload { .. } => {
+                if !typed
+                    .write_command(negotiated, stream, seq, &command, events)
+                    .await?
+                {
+                    anyhow::bail!("attachment upload must use a typed v5 body");
+                }
             }
             _ => unreachable!(
                 "only chat, image, forum mutation and join commands can wait for profile refresh"

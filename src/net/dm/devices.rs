@@ -12,7 +12,6 @@ use super::{
 use crate::proto::{
     devices::{self, local_error},
     framing::{self, RawPacket},
-    payloads::PID_ERROR,
     types::{NetCommand, NetEvent},
     v5::{ClientFrame, ErrorCode},
 };
@@ -24,6 +23,7 @@ pub struct Negotiated {
     pub livekit_voice: bool,
     pub channel_structure: bool,
     pub forums: bool,
+    pub node_settings: bool,
 }
 
 impl Negotiated {
@@ -33,6 +33,7 @@ impl Negotiated {
             livekit_voice: true,
             channel_structure: true,
             forums: true,
+            node_settings: true,
         }
     }
 }
@@ -124,9 +125,6 @@ impl State {
     /// Correlate one incoming frame by its echoed `request_id` and decode its body.
     pub fn incoming(&mut self, packet: &RawPacket) -> Option<NetEvent> {
         if let Some(error) = packet.error.clone() {
-            if packet.packet_id != PID_ERROR {
-                return None;
-            }
             let kind = self.pending.remove(&packet.request_id)?;
             return Some(device_wire::error_event(&kind, error));
         }

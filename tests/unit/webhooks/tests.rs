@@ -1,8 +1,8 @@
 use super::{Controller, Error, Form, Kind, Scope};
 
 use crate::proto::types::NetCommand;
+use crate::proto::types::WebhookInfo;
 use crate::proto::types::WebhookOperation;
-use crate::proto::wire::WebhookInfo;
 use std::time::{Duration, Instant};
 fn scope(channel: &str) -> Scope {
     Scope {
@@ -39,7 +39,7 @@ fn permission_gate_requires_successful_server_response() {
     let mut c = Controller::default();
     let id = request_id(c.open(scope("target"), true).unwrap());
     assert!(!c.allowed());
-    assert!(c.receive_error(&id, 4));
+    assert!(c.receive_error(&id, 5));
     assert!(!c.allowed());
     assert_eq!(c.error(), Some(Error::PermissionDenied));
     assert!(matches!(

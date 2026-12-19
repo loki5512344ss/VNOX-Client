@@ -35,7 +35,7 @@ pub fn wire(
 }
 
 /// Forward authenticated media events from the existing network/UI event pump.
-pub fn on_event(event: vnox_client::proto::wire::MediaEvent) {
+pub fn on_event(event: vnox_client::proto::types::MediaEvent) {
     #[cfg(all(target_os = "linux", feature = "screen-capture"))]
     native::route(event);
     #[cfg(not(all(target_os = "linux", feature = "screen-capture")))]

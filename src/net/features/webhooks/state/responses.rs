@@ -87,12 +87,12 @@ impl Controller {
         self.hide_secret();
         self.confirmation = None;
         self.error = Some(match code {
-            4 => {
+            5 => {
                 self.allowed = false;
                 self.hooks.clear();
                 Error::PermissionDenied
             }
-            6 => Error::RateLimited,
+            8 => Error::RateLimited,
             _ => Error::RequestFailed,
         });
         true

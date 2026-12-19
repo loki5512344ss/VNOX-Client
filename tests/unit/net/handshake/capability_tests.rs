@@ -2,7 +2,6 @@ use crate::proto::v5::{
     self, Capability, Session,
     codes::{capability_numbers, error_code_or_internal, negotiate},
 };
-use crate::proto::wire;
 use prost::Message;
 
 #[test]
@@ -29,15 +28,19 @@ fn v5_session_capabilities_roundtrip_and_negotiation_drops_unknown() {
 }
 
 #[test]
-fn legacy_desktop_features_remain_wire_compatible() {
-    let legacy: wire::Session = wire::decode(&[10, 1, b's', 18, 1, b't']).unwrap();
-    assert!(!legacy.node_admin);
-    assert!(!legacy.live_profiles);
-    assert!(!legacy.lnex_phase1);
-    let mut privileged = legacy;
-    privileged.node_admin = true;
-    privileged.live_profiles = true;
-    let bytes = wire::encode(&privileged).unwrap();
-    assert!(wire::decode::<wire::Session>(&bytes).unwrap().node_admin);
-    assert!(wire::decode::<wire::Session>(&bytes).unwrap().live_profiles);
+fn session_defaults_and_capabilities_roundtrip() {
+    let default = Session::decode(&[][..]).unwrap();
+    assert!(!default.node_admin);
+    assert!(default.capabilities.is_empty());
+    let privileged = Session {
+        session_id: "s".into(),
+        token: "t".into(),
+        node_admin: true,
+        capabilities: capability_numbers(&[Capability::LiveProfiles, Capability::Forums]),
+        ..Default::default()
+    };
+    let bytes = privileged.encode_to_vec();
+    let decoded = Session::decode(bytes.as_slice()).unwrap();
+    assert!(decoded.node_admin);
+    assert_eq!(decoded.capabilities, privileged.capabilities);
 }

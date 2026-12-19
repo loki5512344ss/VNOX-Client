@@ -1,11 +1,11 @@
 mod events;
-use crate::proto::wire;
+use crate::proto::types::{ForumOperation, ForumPost, ForumRequest, ForumTopic};
 use std::time::{Duration, Instant};
 
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
 struct Pending {
-    request: wire::ForumRequest,
+    request: ForumRequest,
     started: Instant,
 }
 
@@ -15,8 +15,8 @@ pub struct ForumState {
     pub supported: bool,
     pub channel_id: Option<String>,
     pub joined: bool,
-    pub topics: Vec<wire::ForumTopic>,
-    pub posts: Vec<wire::ForumPost>,
+    pub topics: Vec<ForumTopic>,
+    pub posts: Vec<ForumPost>,
     pub topic_id: Option<String>,
     pub creating: bool,
     pub title_draft: String,
@@ -100,21 +100,17 @@ impl ForumState {
         self.posts.clear();
         self.error.clear();
     }
-    pub fn request(
-        &mut self,
-        operation: wire::ForumOperation,
-        offset: u32,
-    ) -> Option<wire::ForumRequest> {
+    pub fn request(&mut self, operation: ForumOperation, offset: u32) -> Option<ForumRequest> {
         if !self.supported || !self.joined || self.pending() {
             return None;
         }
         let channel_id = self.channel_id.clone()?;
-        let mut request = wire::ForumRequest {
+        let mut request = ForumRequest {
             request_id: uuid::Uuid::new_v4().to_string(),
             channel_id,
             operation: operation as i32,
             offset,
-            limit: if operation == wire::ForumOperation::List {
+            limit: if operation == ForumOperation::List {
                 20
             } else {
                 50
@@ -122,15 +118,15 @@ impl ForumState {
             ..Default::default()
         };
         match operation {
-            wire::ForumOperation::List => (),
-            wire::ForumOperation::Open => {
+            ForumOperation::List => (),
+            ForumOperation::Open => {
                 request.topic_id = self.topic_id.clone()?;
                 if offset == 0 {
                     self.posts.clear();
                     self.posts_offset = None;
                 }
             }
-            wire::ForumOperation::Create => {
+            ForumOperation::Create => {
                 let title = self.title_draft.trim();
                 let content = self.body_draft.trim();
                 if !valid_title(title) || !valid_body(content) {
@@ -148,7 +144,7 @@ impl ForumState {
                 request.title = title.to_owned();
                 request.content = content.to_owned();
             }
-            wire::ForumOperation::Reply => {
+            ForumOperation::Reply => {
                 if !valid_body(self.reply_draft.trim()) {
                     self.error = "Enter a reply (1–16000 characters).".into();
                     return None;
@@ -169,7 +165,7 @@ impl ForumState {
         });
         Some(request)
     }
-    pub fn open(&mut self, id: &str) -> Option<wire::ForumRequest> {
+    pub fn open(&mut self, id: &str) -> Option<ForumRequest> {
         if self.pending() || !self.topics.iter().any(|topic| topic.topic_id == id) {
             return None;
         }
@@ -179,7 +175,7 @@ impl ForumState {
         self.reply_draft.clear();
         self.reply_message_id = None;
         self.posts_offset = None;
-        self.request(wire::ForumOperation::Open, 0)
+        self.request(ForumOperation::Open, 0)
     }
     pub fn timeout(&mut self) {
         if self

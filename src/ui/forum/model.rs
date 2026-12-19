@@ -1,7 +1,7 @@
 //! Separate forum threads; all data and mutation acknowledgements come from Gateway.
 use slint::ComponentHandle;
 
-use crate::proto::wire;
+use crate::proto::types::ForumAuthor;
 use crate::ui::{
     slint::{ForumTopicItem, MainWindow, MessageItem},
     state::UiState,
@@ -9,7 +9,7 @@ use crate::ui::{
 use slint::{Model, ModelRc, SharedString, VecModel};
 
 use super::visible;
-fn author(ui: &UiState, snapshot: Option<&wire::MemberInfo>) -> String {
+fn author(ui: &UiState, snapshot: Option<&ForumAuthor>) -> String {
     snapshot
         .map(|author| {
             ui.user_names

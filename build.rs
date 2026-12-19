@@ -1,13 +1,9 @@
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // LNEx v4 legacy bodies (temporarily carried inside v5 LegacyPacket).
+    // LNEx v4 legacy structs still used by local storage and UDP voice.
     println!("cargo:rerun-if-changed=protocol/lnex.proto");
-    println!("cargo:rerun-if-changed=protocol/legacy.proto");
     prost_build::Config::new()
         .type_attribute(".", "#[derive(serde::Serialize, serde::Deserialize)]")
-        .compile_protos(
-            &["protocol/lnex.proto", "protocol/legacy.proto"],
-            &["protocol"],
-        )?;
+        .compile_protos(&["protocol/lnex.proto"], &["protocol"])?;
     println!("cargo:rerun-if-changed=protocol/lnex/v5");
     prost_build::compile_protos(
         &[

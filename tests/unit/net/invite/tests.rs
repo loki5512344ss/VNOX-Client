@@ -2,10 +2,10 @@ use super::{
     InviteFailure, bind, handle_invite_result, invite_ui_offered, normalize_code,
     parse_proof_envelope,
 };
+use crate::proto::framing;
 use crate::proto::v5::{
     self, BindInviteResult, Error, ErrorCode, ServerFrame, client_frame, server_frame,
 };
-use crate::proto::{framing, wire};
 use crate::util::encoding::hex;
 
 fn valid_code() -> String {
@@ -265,27 +265,18 @@ fn invite_ui_hidden_only_for_known_external_nodes() {
 }
 
 #[test]
-fn session_and_client_features_carry_embedded_central_flag() {
-    use crate::proto::payloads::SessionPayload;
-    // Legacy session bytes without tag 10 decode as external mode.
-    let legacy: SessionPayload = wire::decode(&[10, 1, b's', 18, 1, b't']).unwrap();
-    assert!(!legacy.embedded_central);
-    let mut embedded = legacy;
-    embedded.embedded_central = true;
-    let bytes = wire::encode(&embedded).unwrap();
-    assert!(
-        wire::decode::<SessionPayload>(&bytes)
-            .unwrap()
-            .embedded_central
-    );
-    // ClientFeatures tag 5 round-trips and defaults to false.
-    let legacy_features: wire::ClientFeatures = wire::decode(&[]).unwrap();
-    assert!(!legacy_features.embedded_central);
-    let features = wire::ClientFeatures {
-        embedded_central: true,
+fn v5_session_carries_capabilities_and_admin_flag() {
+    use prost::Message;
+    let session: v5::Session = v5::Session {
+        session_id: "s".into(),
+        token: "t".into(),
+        node_admin: true,
+        capabilities: vec![v5::Capability::Forums as i32],
         ..Default::default()
     };
-    let decoded: wire::ClientFeatures = wire::decode(&wire::encode(&features).unwrap()).unwrap();
-    assert!(decoded.embedded_central);
-    assert!(!decoded.forums);
+    let bytes = session.encode_to_vec();
+    let decoded = v5::Session::decode(bytes.as_slice()).unwrap();
+    assert_eq!(decoded, session);
+    assert!(decoded.node_admin);
+    assert_eq!(decoded.capabilities, vec![v5::Capability::Forums as i32]);
 }

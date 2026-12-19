@@ -4,7 +4,6 @@ pub use exchange::{PROTOCOL_VERSION, run, run_with_proof};
 pub(crate) use proof::validate_supplied_proof;
 
 use crate::proto::v5::Capability;
-use crate::proto::wire;
 
 /// What the handshake learned about the server and the new session.
 #[derive(Debug, Clone)]
@@ -42,22 +41,6 @@ impl Outcome {
     }
     pub fn livekit_voice(&self) -> bool {
         self.has(Capability::LivekitVoice)
-    }
-
-    /// Report supported optional features only when advertised by this gateway.
-    pub fn client_features(&self) -> Option<wire::ClientFeatures> {
-        (self.node_settings()
-            || self.channel_structure()
-            || self.forums()
-            || self.device_delivery()
-            || self.embedded_central)
-            .then_some(wire::ClientFeatures {
-                node_settings: self.node_settings(),
-                channel_structure: self.channel_structure(),
-                forums: self.forums(),
-                lnex_phase1: self.device_delivery(),
-                embedded_central: self.embedded_central,
-            })
     }
 }
 

@@ -167,7 +167,7 @@ fn wave2_unknown_peer_is_not_presented_as_a_full_account_id() {
 #[test]
 fn wave2_profile_update_refreshes_an_already_open_dm_name() {
     let mut ui = ready_ui();
-    ui.apply_member_profile(vnox_client::proto::wire::ProfileUpdated {
+    ui.apply_member_profile(vnox_client::proto::types::ProfileUpdated {
         user_id: "bb".repeat(32),
         account_id: ACCOUNT.into(),
         nickname: "Новое имя".into(),

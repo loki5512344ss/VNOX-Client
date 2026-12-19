@@ -88,7 +88,7 @@ impl State {
             sequence: 0,
         })
     }
-    pub async fn configure(&mut self, session: crate::proto::wire::VoiceSession) -> Result<()> {
+    pub async fn configure(&mut self, session: crate::proto::v5::VoiceSessionEvent) -> Result<()> {
         let credentials = Credentials::try_from(session)?;
         if self
             .credentials

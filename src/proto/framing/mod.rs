@@ -5,9 +5,8 @@ use anyhow::{Context, Result, bail};
 use prost::Message;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
-use crate::proto::payloads::{PID_DISCONNECT, PID_ERROR, PID_PONG};
+use crate::proto::error as v5_error;
 use crate::proto::v5::{self, ClientFrame, LegacyPacket, ServerFrame, client_frame, server_frame};
-use crate::proto::{error as v5_error, wire};
 
 /// A session payload exposed to the rest of the client after hiding the v5 envelope.
 #[derive(Debug, Clone)]
@@ -141,57 +140,38 @@ fn server_frame_to_packet(frame: ServerFrame) -> Result<RawPacket> {
                 typed: None,
             })
         }
-        Some(server_frame::Body::Pong(pong)) => Ok(RawPacket {
-            packet_id: PID_PONG,
-            payload: wire::encode(&wire::Pong {
-                timestamp: pong.timestamp,
-            })?,
+        Some(server_frame::Body::Error(error)) => Ok(RawPacket {
+            packet_id: 0,
+            payload: Vec::new(),
             request_id,
-            error: None,
+            error: Some(v5_error::normalize(&error)),
             typed: None,
         }),
-        Some(server_frame::Body::Disconnect(disconnect)) => Ok(RawPacket {
-            packet_id: PID_DISCONNECT,
-            payload: wire::encode(&wire::Disconnect {
-                reason: disconnect.reason,
-            })?,
-            request_id,
-            error: None,
-            typed: None,
-        }),
-        Some(server_frame::Body::Error(error)) => {
-            let normalized = v5_error::normalize(&error);
-            let payload = wire::encode(&wire::Error {
-                code: normalized.code as u32,
-                message: normalized.message.clone(),
-            })?;
-            Ok(RawPacket {
-                packet_id: PID_ERROR,
-                payload,
-                request_id,
-                error: Some(normalized),
-                typed: None,
-            })
+        Some(server_frame::Body::ServerHello(_)) | Some(server_frame::Body::Session(_)) => {
+            bail!("unexpected handshake frame on an authenticated session")
         }
-        Some(
-            body @ (server_frame::Body::RegisterDeviceResult(_)
-            | server_frame::Body::ListDevicesResult(_)
-            | server_frame::Body::PublishPrekeysResult(_)
-            | server_frame::Body::ClaimPrekeyResult(_)
-            | server_frame::Body::CountPrekeysResult(_)
-            | server_frame::Body::SendToDeviceResult(_)
-            | server_frame::Body::PullToDeviceResult(_)
-            | server_frame::Body::AckToDeviceResult(_)
-            | server_frame::Body::PutBlobResult(_)
-            | server_frame::Body::GetBlobResult(_)
-            | server_frame::Body::DeleteBlobResult(_)
-            | server_frame::Body::BindInviteResult(_)
-            | server_frame::Body::MediaSession(_)),
-        ) => {
-            anyhow::ensure!(
-                body.encoded_len() <= 1_048_576,
-                "device response exceeds byte limit"
-            );
+        Some(body) => {
+            if matches!(
+                body,
+                server_frame::Body::RegisterDeviceResult(_)
+                    | server_frame::Body::ListDevicesResult(_)
+                    | server_frame::Body::PublishPrekeysResult(_)
+                    | server_frame::Body::ClaimPrekeyResult(_)
+                    | server_frame::Body::CountPrekeysResult(_)
+                    | server_frame::Body::SendToDeviceResult(_)
+                    | server_frame::Body::PullToDeviceResult(_)
+                    | server_frame::Body::AckToDeviceResult(_)
+                    | server_frame::Body::PutBlobResult(_)
+                    | server_frame::Body::GetBlobResult(_)
+                    | server_frame::Body::DeleteBlobResult(_)
+                    | server_frame::Body::BindInviteResult(_)
+                    | server_frame::Body::MediaSession(_)
+            ) {
+                anyhow::ensure!(
+                    body.encoded_len() <= 1_048_576,
+                    "device response exceeds byte limit"
+                );
+            }
             Ok(RawPacket {
                 packet_id: 0,
                 payload: Vec::new(),
@@ -200,69 +180,6 @@ fn server_frame_to_packet(frame: ServerFrame) -> Result<RawPacket> {
                 typed: Some(body),
             })
         }
-        Some(
-            body @ (server_frame::Body::StartDmResult(_)
-            | server_frame::Body::SendDmResult(_)
-            | server_frame::Body::GetDmHistoryResult(_)
-            | server_frame::Body::AckDmReadResult(_)
-            | server_frame::Body::ExchangeE2eeDmKeyResult(_)
-            | server_frame::Body::AckE2eeDmKeyExchangeResult(_)
-            | server_frame::Body::SendE2eeDmResult(_)
-            | server_frame::Body::GetE2eeDmHistoryResult(_)
-            | server_frame::Body::RequestFriendResult(_)
-            | server_frame::Body::AcceptFriendResult(_)
-            | server_frame::Body::DeclineFriendResult(_)
-            | server_frame::Body::RemoveFriendResult(_)
-            | server_frame::Body::ListFriendsResult(_)
-            | server_frame::Body::BlockUserResult(_)
-            | server_frame::Body::UnblockUserResult(_)
-            | server_frame::Body::ListBlocksResult(_)
-            | server_frame::Body::UpdatePresenceResult(_)
-            | server_frame::Body::SyncPresenceResult(_)
-            | server_frame::Body::DmMessageEvent(_)
-            | server_frame::Body::E2eeDmKeyExchangeEvent(_)
-            | server_frame::Body::E2eeDmKeyExchangeAckEvent(_)
-            | server_frame::Body::E2eeDmMessageEvent(_)
-            | server_frame::Body::FriendEvent(_)
-            | server_frame::Body::PresenceEvent(_)
-            | server_frame::Body::ChatMessageEvent(_)
-            | server_frame::Body::SendChatMessageResult(_)
-            | server_frame::Body::ChatHistoryEvent(_)
-            | server_frame::Body::JoinChannelResult(_)
-            | server_frame::Body::UserJoinEvent(_)
-            | server_frame::Body::UserLeaveEvent(_)
-            | server_frame::Body::TypingEvent(_)
-            | server_frame::Body::ReadReceiptEvent(_)
-            | server_frame::Body::StartTypingResult(_)
-            | server_frame::Body::UpdateReadReceiptResult(_)
-            | server_frame::Body::AddReactionResult(_)
-            | server_frame::Body::RemoveReactionResult(_)
-            | server_frame::Body::ReactionAddedEvent(_)
-            | server_frame::Body::ReactionRemovedEvent(_)
-            | server_frame::Body::MessageEditedEvent(_)
-            | server_frame::Body::MessageDeletedEvent(_)
-            | server_frame::Body::EditMessageResult(_)
-            | server_frame::Body::DeleteMessageResult(_)
-            | server_frame::Body::LeaveChannelResult(_)
-            | server_frame::Body::CreateChannelResult(_)
-            | server_frame::Body::DeleteChannelResult(_)
-            | server_frame::Body::EditChannelResult(_)
-            | server_frame::Body::ListChannelsResult(_)
-            | server_frame::Body::ChannelCreatedEvent(_)
-            | server_frame::Body::ChannelEditedEvent(_)
-            | server_frame::Body::ChannelDeletedEvent(_)
-            | server_frame::Body::VoiceStateEvent(_)),
-        ) => Ok(RawPacket {
-            packet_id: 0,
-            payload: Vec::new(),
-            request_id,
-            error: None,
-            typed: Some(body),
-        }),
-        Some(server_frame::Body::ServerHello(_)) | Some(server_frame::Body::Session(_)) => {
-            bail!("unexpected handshake frame on an authenticated session")
-        }
-        Some(_) => bail!("unsupported ServerFrame body"),
         None => bail!("unknown or empty ServerFrame body"),
     }
 }

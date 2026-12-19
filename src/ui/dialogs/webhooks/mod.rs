@@ -15,7 +15,7 @@ use vnox_client::net::features::webhooks::Form;
 use vnox_client::net::features::webhooks::Kind;
 use vnox_client::net::features::webhooks::Scope;
 use vnox_client::proto::types::NetCommand;
-use vnox_client::proto::wire::WebhookInfo;
+use vnox_client::proto::types::WebhookInfo;
 
 type Send = Rc<dyn Fn(NetCommand)>;
 /// Keep this bridge alive for the lifetime of the application. The caller feeds correlated network responses.

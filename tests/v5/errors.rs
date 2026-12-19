@@ -1,7 +1,7 @@
 use vnox_client::crypto::identity::{self, Identity};
 use vnox_client::net::handshake;
 use vnox_client::proto::v5::{self, Error, ErrorCode, ServerFrame, server_frame};
-use vnox_client::proto::{error as v5_error, framing, wire};
+use vnox_client::proto::{error as v5_error, framing};
 
 #[tokio::test]
 async fn unsupported_version_error_shows_update_and_range() {
@@ -89,11 +89,10 @@ async fn framing_maps_unknown_error_frame_to_internal_payload() {
         .unwrap();
     });
     let packet = framing::read(&mut client).await.unwrap();
-    assert_eq!(packet.packet_id, vnox_client::proto::payloads::PID_ERROR);
+    assert_eq!(packet.packet_id, 0);
+    assert!(packet.payload.is_empty());
     assert_eq!(packet.request_id, 7);
     assert_eq!(packet.error.unwrap().code, ErrorCode::Internal as i32);
-    let payload: wire::Error = wire::decode(&packet.payload).unwrap();
-    assert_eq!(payload.code, ErrorCode::Internal as u32);
     sender.await.unwrap();
 }
 

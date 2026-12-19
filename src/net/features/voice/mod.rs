@@ -24,9 +24,9 @@ pub struct Credentials {
     pub s2c_key: [u8; 32],
     pub channel_id: String,
 }
-impl TryFrom<crate::proto::wire::VoiceSession> for Credentials {
+impl TryFrom<crate::proto::v5::VoiceSessionEvent> for Credentials {
     type Error = anyhow::Error;
-    fn try_from(value: crate::proto::wire::VoiceSession) -> Result<Self> {
+    fn try_from(value: crate::proto::v5::VoiceSessionEvent) -> Result<Self> {
         if value.channel_id.is_empty() {
             bail!("empty voice channel");
         }

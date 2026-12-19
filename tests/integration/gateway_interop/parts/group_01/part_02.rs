@@ -112,7 +112,7 @@ async fn native_network_connects_signed_v4_over_tls_and_exchanges_protobuf_chat(
     )
     .await;
     use vnox_client::proto::types::WebhookOperation;
-    use vnox_client::proto::wire::WebhookRequest;
+    use vnox_client::proto::types::WebhookRequest;
     alice
         .send(NetCommand::Webhook {
             operation: WebhookOperation::Create,
@@ -212,7 +212,7 @@ async fn native_network_connects_signed_v4_over_tls_and_exchanges_protobuf_chat(
             },
         })
         .await;
-    event(&guest,|e|matches!(e,NetEvent::WebhookError(result) if result.request_id=="denied-fixture" && result.code==4)).await;
+    event(&guest,|e|matches!(e,NetEvent::WebhookError(result) if result.request_id=="denied-fixture" && result.code==5)).await;
     alice
         .send(NetCommand::FriendRequest {
             target_user_id: guest_user_id.clone(),

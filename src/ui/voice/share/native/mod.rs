@@ -15,7 +15,7 @@ use vnox_client::media::CaptureSession;
 
 use vnox_client::media::peer::broadcast::BroadcastManager;
 
-use vnox_client::proto::wire::MediaEvent;
+use vnox_client::proto::types::MediaEvent;
 
 mod broadcast;
 mod capture;
